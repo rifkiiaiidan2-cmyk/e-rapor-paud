@@ -273,6 +273,72 @@ export const TEKS = {
       belumAdaVersi: "Belum ada template kurikulum yang bisa dibuka.",
     },
   },
+  imporAnak: {
+    judul: "Impor anak dari Excel",
+    langkahUnggah: "Langkah 1 dari 3: unggah berkas",
+    langkahPeriksa: "Langkah 2 dari 3: periksa",
+    langkahSelesai: "Langkah 3 dari 3: selesai",
+    labelKelas: "Masukkan ke kelas",
+    kelasBantuan: "Semua anak di berkas masuk ke kelas ini pada tahun ajaran kelas itu.",
+    tanpaKelas: "Belum ada kelas. Buat kelas dulu di menu Kelas dan anak.",
+    tarikBerkas: "Tarik berkas Excel ke sini",
+    bantuanBerkas: (batas: number) => `Format .xlsx sesuai templat. Satu baris satu anak, sampai ${batas} baris.`,
+    pilihBerkas: "Pilih berkas Excel",
+    hapusBerkas: "Hapus berkas",
+    catatanTemplat: "Belum punya templat? Unduh templat, isi kolom yang bertanda wajib, lalu unggah lagi.",
+    unduhTemplat: "Unduh templat",
+    periksaBaris: (jumlah: number) => (jumlah === 1 ? "Periksa 1 baris" : `Periksa ${jumlah} baris`),
+    kembali: "Kembali",
+    imporAnak: (jumlah: number) => (jumlah === 1 ? "Impor 1 anak" : `Impor ${jumlah} anak`),
+    imporSelesai: (jumlah: number, kelas: string) =>
+      jumlah === 1
+        ? `1 anak diimpor ke ${kelas}. Buka kelas itu untuk melihatnya.`
+        : `${jumlah} anak diimpor ke ${kelas}. Buka kelas itu untuk melihatnya.`,
+    siapDiimpor: (siap: number, bermasalah: number) =>
+      bermasalah === 0
+        ? `${siap} baris siap diimpor.`
+        : `${siap} baris siap diimpor. ${bermasalah} baris bermasalah dilewati; perbaiki di Excel lalu impor lagi, atau isi manual nanti.`,
+    barisBermasalah: (jumlah: number) => (jumlah === 1 ? "1 baris bermasalah" : `${jumlah} baris bermasalah`),
+    menampilkanSebagian: (tampil: number, total: number) =>
+      `Menampilkan ${tampil} dari ${total} baris. Baris bermasalah ditampilkan lebih dulu.`,
+    kolomDiabaikan: (kolom: string[]) =>
+      `Kolom yang tidak dikenal dilewati: ${kolom.join(", ")}. Kolom lain tetap diimpor.`,
+    kolom: {
+      baris: "Baris",
+      nama: "Nama lengkap",
+      panggilan: "Panggilan",
+      tanggalLahir: "Tanggal lahir",
+      keadaan: "Keadaan",
+    },
+    keadaanSiap: "Siap",
+    keadaanBermasalah: "Perlu diperbaiki",
+    galat: {
+      wajib: "Kolom ini wajib diisi.",
+      namaTerlaluPendek: "Nama paling sedikit 2 huruf.",
+      tanggalTidakAda: "Tanggal ini tidak ada di kalender. Tulis hari/bulan/tahun yang benar.",
+      jenisKelamin: "Jenis kelamin hanya L atau P. Tulis Laki-laki atau Perempuan.",
+      kelompokUsia: "Kelompok usia hanya 2-3, 3-4, 4-5, atau 5-6.",
+      terlaluPanjang: (maks: number) => `Isi kolom ini paling panjang ${maks} karakter.`,
+      nisnHilangNolDepan:
+        "NISN ini terbaca sebagai angka, jadi angka nol di depan hilang. Ubah format kolom NISN menjadi Teks di Excel.",
+      berkasKosong: "Berkas kosong. Pilih berkas Excel yang berisi data anak.",
+      berkasKebesaran: "Berkas Excel paling besar 5 MB. Periksa apakah berkasnya benar.",
+      bukanXlsx: "Berkas ini bukan Excel .xlsx. Simpan ulang sebagai .xlsx lalu unggah lagi.",
+      lembarKosong: "Berkas Excel ini tidak punya lembar yang bisa dibaca.",
+      tanpaBarisData: "Belum ada baris data di berkas ini. Isi minimal satu anak di bawah judul kolom.",
+      barisKelebihan: (batas: number, ada: number) =>
+        `Berkas ini berisi ${ada} baris, sedangkan satu impor paling banyak ${batas} baris. Bagi menjadi beberapa berkas.`,
+      kolomWajibHilang: (kolom: string[]) =>
+        `Kolom wajib belum ada di berkas: ${kolom.join(", ")}. Unduh templat lalu salin judul kolomnya.`,
+      kelasTidakDipilih: "Pilih kelas tujuan dulu sebelum memeriksa berkas.",
+      kuotaTidakCukup: (sisa: number, diminta: number) =>
+        `Sisa kuota ${sisa} anak, sedangkan ${diminta} anak siap diimpor. Impor sebagian dengan memperbaiki berkas, atau hubungi penjual map untuk menambah kuota.`,
+      tidakAdaYangSiap: "Tidak ada baris yang siap diimpor. Perbaiki baris bermasalah di Excel lalu unggah lagi.",
+      pratinjauKedaluwarsa:
+        "Pratinjau ini sudah tidak berlaku karena data berubah. Unggah berkasnya lagi untuk memeriksa ulang.",
+    },
+  },
+
   duaLangkah: {
     judul: "Verifikasi dua langkah",
     sub: "Masukkan 6 angka dari aplikasi autentikator Anda.",

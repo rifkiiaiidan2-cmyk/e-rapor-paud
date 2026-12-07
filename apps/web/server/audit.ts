@@ -26,6 +26,12 @@ export type AksiAudit =
   | "token.failed"
   | "quota.add"
   | "student.delete"
+  /*
+   * Impor anak dari Excel (langkah 4). PRD bagian "Log audit wajib" tidak menyebutnya, tetapi
+   * satu impor menambah puluhan anak sekaligus dan ikut memakai kuota, jadi dicatat dengan
+   * alasan yang sama seperti student.delete: perubahan jumlah anak harus bisa ditelusuri.
+   */
+  | "student.import"
   | "curriculum.import"
   /* T-016: akun guru lahir dari tautan undangan, bukan dari pendaftaran bebas. */
   | "invitation.accept";

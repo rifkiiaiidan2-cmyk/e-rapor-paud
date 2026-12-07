@@ -2,12 +2,12 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-08, oleh: backend-rapor (laporan 015)
+Diperbarui: 2026-12-08, oleh: backend-rapor (laporan 016)
 
 ## Sekarang
 
 - Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
-- Sedang dikerjakan: server A + T-019/T-020/T-021 ditutup di laporan 015, menunggu tinjauan; tampilan A1-A6 oleh ui-rapor; impor Excel sesi terpisah. T-009 untuk /kelas-anak, T-005 untuk langkah 12.
+- Sedang dikerjakan: server A diterima (014, 015). Server B impor Excel selesai dan menunggu tinjauan (016): templat unduhan, baca di memori, validasi per baris, pratinjau, satu transaksi, batas kuota; 30 anak 0,11 detik. Berikutnya: layar A1-A6 (ui-rapor), lalu pasfoto (menunggu MinIO). Terbuka: T-009 untuk layar langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -16,7 +16,7 @@ Diperbarui: 2026-12-08, oleh: backend-rapor (laporan 015)
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
 | 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002-006, 008). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | diterima (007, 009, 010). SARAN P3 (T-012..T-014) ditutup di 011, T-015 di 012; menunggu tinjauan |
-| 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | dikerjakan (014: server A, skema, kuota, T-003, T-018; 015: T-019, T-020, T-021). Sisa: impor Excel, tampilan, pasfoto |
+| 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | dikerjakan (014: server A, skema, kuota, T-003, T-018; 015: T-019, T-020, T-021; 016: impor Excel server B, 30 anak 0,11 dtk). Sisa: tampilan A1-A6, pasfoto |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
 | 7 | Bank narasi, penyusunan narasi, ganti dan edit kalimat | F09, F10, F12 | Semua tes unit algoritma lulus | belum |
