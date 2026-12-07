@@ -2,6 +2,8 @@ name: CI
 
 # Langkah 1 dan 2 (PRD Urutan pembangunan): install, typecheck, lint, cek:desain, test.
 # Playwright menjalankan dua layar acuan di lebar 375 dan 1280 pada server dev yang ia nyalakan sendiri.
+# .env tidak ada di CI: next.config.mjs memuat .env AKAR repo bila ada, dan di sini nilainya
+# datang dari env job di bawah (T-015).
 # Tes integrasi (token, undangan, Better Auth, koneksi) memakai layanan postgres di bawah; tes itu
 # menerapkan migrasi db/migrations sendiri dan mengosongkan tabelnya di setiap tes.
 on:
@@ -24,6 +26,9 @@ jobs:
       # Rahasia contoh, hanya untuk CI. Produksi memakai nilai sungguhan di server.
       BETTER_AUTH_SECRET: rahasia-ci-erapor-paud-jangan-dipakai-di-produksi
       BETTER_AUTH_URL: http://localhost:3000
+      # Email pengelola platform untuk e2e/kurikulum.spec.ts. Palsu dan hanya berlaku di CI:
+      # akunnya dibuat oleh tes itu sendiri lalu dihapus lagi (T-015).
+      SUPER_ADMIN_EMAILS: pengelola-ci@example.invalid
       CI: true
 
     services:
