@@ -2,21 +2,21 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 009)
+Diperbarui: 2026-12-07, oleh: ui-rapor (laporan 010)
 
 ## Sekarang
 
 - Langkah aktif: 3. Template kurikulum (langkah 2 diterima)
-- Sedang dikerjakan: sisi server langkah 3 diterima (laporan 007); halaman P3 belum
-- Tertahan: tidak ada. T-010 ditutup di [008] (`pnpm lint` lolos) dan T-011 di [009] (FK kurikulum jadi restrict, migrasi 0002). Terbuka: T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
+- Sedang dikerjakan: langkah 3 lengkap, menunggu tinjauan. Server [007] diterima; halaman P3 [010] selesai
+- Tertahan: tidak ada. T-010 dan T-011 diterima (CI hijau). Terbuka: T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
 | No | Langkah | Fitur | Syarat selesai | Keadaan |
 |---|---|---|---|---|
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
-| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002-006); lint merah (T-010) ditutup di [008]. M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
-| 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | dikerjakan: server [007] diterima, halaman P3 belum |
+| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002-006, 008). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
+| 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | selesai (menunggu tinjauan): server [007] diterima, halaman P3 [010] |
 | 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | belum |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
@@ -46,13 +46,13 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 Kurikulum (laporan 007): tabel curriculum_versions + curriculum_nodes GLOBAL (tanpa institution_id), dijaga authorize("kurikulum.kelola"). Versi baru langsung aktif dan yang lama diarsip; kode template yang sudah diimpor ditolak CONFLICT. Validator (lib/kurikulum/) menolak kode ganda, sub-elemen tanpa TP, judul kosong; teks TP ganda DITERIMA (3.D.I TP 4 dan 5). "Dipakai N lembaga" baru diisi di langkah 4 dari academic_years.
 - 2026-12-07 Admin lembaga TIDAK mengisi ceklis, data semester, narasi, atau mengajukan rapor. Sudah tertulis di tabel hak akses Spesifikasi teknis (kolom Admin: Tidak), jadi bukan pertanyaan terbuka. Akun pertama tetap bisa karena juga memegang kepala_satuan.
 - 2026-12-07 T-010 (laporan 008): isian M6-1 dibaca PenjagaToken lalu dioper ke FormAkun sebagai prop (bukan useSyncExternalStore), dan /undangan/<id> membaca undangan lewat `bacaUndanganUntukLayar` di server/layanan/undangan.ts yang juga memeriksa 7 hari, sehingga tidak ada setState di badan effect dan tidak ada Date.now() saat render.
-
 - 2026-12-07 Kurikulum T-011 (laporan 009): kunci asing curriculum_nodes (version_id, parent_id) memakai ON DELETE restrict lewat migrasi 0002; versi hanya diarsip, tidak dihapus. Aturan untuk langkah 5+: setiap FK baru yang menunjuk curriculum_nodes juga restrict.
+- 2026-12-07 Halaman P3 (laporan 010): tabel versi di atas, pohon dilipat per elemen (<details> asli) di tengah, formulir impor di bawah dengan satu Tombol utama; kepala layar tanpa tombol karena Dialog Radix belum ada di kit. UnggahBerkas masuk kit (tabel DESIGN.md 5).
 
 ## Butuh keputusan pemilik produk
-
 - 2026-12-07 (dari laporan 004) "Tahun ajaran berjalan" diisi saat aktivasi (M6-1, seperti gambar acuan) atau cukup dibuat admin di A6 langkah 4? Sementara: tidak diisi saat aktivasi.
 - 2026-12-07 (dari laporan 004) Tombol butir 2-4 di M6-3 (Buat kelas, Masukkan anak, Undang guru): dibiarkan nonaktif dengan catatan penjelas sampai layarnya ada di langkah 4, atau disembunyikan? Sementara: nonaktif.
+- 2026-12-07 (dari laporan 010) `.env` ada di akar repo, sedangkan `pnpm dev` menjalankan Next di `apps/web`, jadi SUPER_ADMIN_EMAILS tidak terbaca dan layar pengelola selalu mengalihkan ke `/`. Sementara: `apps/web/.env` (gitignored) disalin dari akar. Pindahkan berkasnya, atau muat env akar (mis. dari next.config.mjs)?
 
 ## Data yang belum siap
 
