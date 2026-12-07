@@ -39,7 +39,7 @@ export async function siapkanDb(): Promise<void> {
 /** Mengosongkan semua tabel aplikasi dan Better Auth, termasuk nomor urut audit_logs. */
 export async function kosongkanDb(): Promise<void> {
   await db.execute(
-    sql`truncate table audit_logs, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
+    sql`truncate table audit_logs, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
   );
 }
 

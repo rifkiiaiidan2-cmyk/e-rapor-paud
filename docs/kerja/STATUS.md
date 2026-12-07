@@ -2,13 +2,13 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 006)
+Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 007)
 
 ## Sekarang
 
 - Langkah aktif: 3. Template kurikulum (langkah 2 diterima)
-- Sedang dikerjakan: belum ada
-- Tertahan: tidak ada. T-006 dan T-008 sudah dikerjakan (laporan 006, menunggu tinjauan). Masih terbuka: T-003 untuk langkah 4, T-005 untuk langkah 12.
+- Sedang dikerjakan: sisi server langkah 3 selesai (laporan 007, menunggu tinjauan); halaman P3 dikerjakan ui-rapor (task-1)
+- Tertahan: tidak ada. T-004, T-006, T-007, T-008 diterima. Masih terbuka: T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -16,7 +16,7 @@ Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 006)
 |---|---|---|---|---|
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
 | 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002, 003, 004). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
-| 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | belum |
+| 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | dikerjakan: server [007] selesai, halaman P3 menyusul |
 | 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | belum |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
@@ -43,6 +43,7 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 Server langkah 2 (laporan 002): Better Auth 1.7 + plugin organization, peran lembaga `admin`/`kepala_satuan`/`guru` di `member.role` berkoma, super admin dari SUPER_ADMIN_EMAILS. Akun pertama = `admin,kepala_satuan`. 11 tabel + migrasi 0000_awal. `authorize` 17 aksi, `scoped` wajib. Token sekali pakai diuji (termasuk dua aktivasi bersamaan). Undangan guru 7 hari, tautan dikembalikan (belum ada SMTP).
 - 2026-12-07 Layar langkah 2 (laporan 004, dirapikan di 005): isian M6-1 DAN kode token disimpan di sessionStorage sampai akun dibuat (token baru terpakai di M6-2). Kode token tidak pernah dibawa di URL; /aktivasi/data dan /aktivasi/akun memeriksanya lewat cekTokenAction di PenjagaToken, dan aktifkanToken memeriksa ulang di server. M4 hanya mengganti lembaga aktif dan menu; hak akses tetap dari seluruh peran akun di server. Beranda: kepala/admin ke /kelas-anak, guru ke /.
 - 2026-12-07 Halaman tidak membaca tabel sendiri (laporan 006): nama lembaga dan kuota lewat `server/layanan/lembaga.ts` (`bacaNamaLembaga`, `bacaRingkasLembaga`) yang memanggil `authorize` dan `scoped`. /kelas-anak memakai aksi `token.lihat` dan menampilkan `sisa`, bukan `total`. Tes koneksi PostgreSQL (`db/koneksi.test.ts`) hanya dilewati bila sambungan gagal; di CI kegagalan sambungan = tes gagal.
+- 2026-12-07 Kurikulum (laporan 007): tabel curriculum_versions + curriculum_nodes GLOBAL (tanpa institution_id), dijaga authorize("kurikulum.kelola"). Versi baru langsung aktif dan yang lama diarsip; kode template yang sudah diimpor ditolak CONFLICT. Validator (lib/kurikulum/) menolak kode ganda, sub-elemen tanpa TP, judul kosong; teks TP ganda DITERIMA (3.D.I TP 4 dan 5). "Dipakai N lembaga" baru diisi di langkah 4 dari academic_years.
 - 2026-12-07 Admin lembaga TIDAK mengisi ceklis, data semester, narasi, atau mengajukan rapor. Sudah tertulis di tabel hak akses Spesifikasi teknis (kolom Admin: Tidak), jadi bukan pertanyaan terbuka. Akun pertama tetap bisa karena juga memegang kepala_satuan.
 
 ## Butuh keputusan pemilik produk

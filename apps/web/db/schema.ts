@@ -28,6 +28,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 /* ------------------------------------------------------------------ *
@@ -259,5 +260,79 @@ export const auditLogs = pgTable(
   (t) => [
     check("audit_logs_actor_kind_check", sql`${t.actorKind} in ('pengguna','orang_tua','sistem')`),
     index("audit_logs_institution_created_idx").on(t.institutionId, t.createdAt),
+  ],
+);
+
+/* ------------------------------------------------------------------ *
+ * 3. Template kurikulum (langkah 3, F04)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Template kurikulum global berversi. Satu versi = satu berkas JSON di packages/curriculum/
+ * yang sudah lolos validator (lib/kurikulum/). Tabel ini GLOBAL: tidak punya institution_id
+ * karena dipakai semua lembaga, dan hanya pengelola platform (aksi `kurikulum.kelola`)
+ * yang boleh menulisnya. Rapor yang sudah terbit tidak ikut berubah saat versi baru diimpor:
+ * tahun ajaran menyimpan curriculum_version_id-nya sendiri (langkah 4).
+ *
+ * Tambahan di luar PRD (dipakai layar P3): `version_number` untuk kolom "Versi" dan
+ * `status` untuk kolom "Keadaan" (aktif/arsip).
+ */
+export const curriculumVersions = pgTable(
+  "curriculum_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** kode berkas, mis. 'buku-lacp-paud-2025'; satu kode hanya boleh diimpor sekali */
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    sourceNote: text("source_note"),
+    /** nomor versi berurutan 1, 2, 3, ... yang tampil di layar P3 */
+    versionNumber: integer("version_number").notNull(),
+    /** 'aktif' = versi untuk tahun ajaran baru; 'arsip' = tetap dibaca rapor lama */
+    status: text("status").notNull().default("aktif"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("curriculum_versions_status_check", sql`${t.status} in ('aktif','arsip')`),
+    uniqueIndex("curriculum_versions_nomor_idx").on(t.versionNumber),
+  ],
+);
+
+/**
+ * Simpul pohon kurikulum: elemen -> capaian -> sub-elemen -> TP (objective), ditambah
+ * 8 dimensi kokurikuler dan 7 butir tumbuh kembang yang berdiri di akar (parent_id null).
+ * Urutan tampil memakai sort_order, sesuai urutan di berkas JSON.
+ *
+ * Keunikan kode:
+ * - simpul berinduk: unique (version_id, parent_id, code).
+ * - simpul akar: parent_id null, dan di PostgreSQL NULL tidak pernah bentrok, jadi
+ *   keunikan akar dijaga indeks parsial (version_id, kind, code). kind ikut dihitung
+ *   karena elemen "1" dan dimensi "1" memang sama-sama ada.
+ */
+export const curriculumNodes = pgTable(
+  "curriculum_nodes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => curriculumVersions.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id").references((): AnyPgColumn => curriculumNodes.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    /** '1', 'A', 'I', '1' — sesuai buku; TP memakai nomor urutnya sebagai kode */
+    code: text("code").notNull(),
+    title: text("title").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+  },
+  (t) => [
+    check(
+      "curriculum_nodes_kind_check",
+      sql`${t.kind} in ('element','outcome','subelement','objective','dimension','growth_item')`,
+    ),
+    uniqueIndex("curriculum_nodes_induk_kode_idx").on(t.versionId, t.parentId, t.code),
+    uniqueIndex("curriculum_nodes_akar_kode_idx")
+      .on(t.versionId, t.kind, t.code)
+      .where(sql`${t.parentId} is null`),
+    index("curriculum_nodes_version_idx").on(t.versionId, t.sortOrder),
+    index("curriculum_nodes_parent_idx").on(t.parentId),
   ],
 );

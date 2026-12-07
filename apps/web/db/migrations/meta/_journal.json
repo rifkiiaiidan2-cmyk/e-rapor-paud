@@ -8,6 +8,13 @@
       "when": 1796644774917,
       "tag": "0000_awal",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796652002569,
+      "tag": "0001_abandoned_diamondback",
+      "breakpoints": true
     }
   ]
 }
