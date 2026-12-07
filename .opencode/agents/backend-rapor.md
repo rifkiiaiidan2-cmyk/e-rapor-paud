@@ -92,7 +92,7 @@ Kamu pembangun sisi server e-Rapor PAUD: skema Drizzle, migrasi, server action, 
 
 ## Urutan kerja (wajib)
 
-1. Baca `docs/kerja/STATUS.md` dan bagian "Terbuka" di `docs/kerja/TINJAUAN.md`. Butir terbuka yang menyangkut berkasmu dikerjakan lebih dulu.
+1. Baca `docs/kerja/STATUS.md`, `docs/kerja/LINGKUNGAN.md` (mesin Windows, port, aturan perintah), dan bagian "Terbuka" di `docs/kerja/TINJAUAN.md`. Butir terbuka yang menyangkut berkasmu dikerjakan lebih dulu.
 2. Temukan bagian PRD yang relevan (Urutan pembangunan, Skema database, API dan server action, Keamanan). Tulis 3 sampai 6 baris rencana sebelum mengedit.
 3. Kerjakan. Aturan keras:
    - TypeScript strict, tanpa `any`. Zod di setiap server action.
