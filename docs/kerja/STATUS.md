@@ -2,21 +2,21 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 007)
+Diperbarui: 2026-12-07, oleh: ui-rapor (laporan 008)
 
 ## Sekarang
 
 - Langkah aktif: 3. Template kurikulum (langkah 2 diterima)
-- Sedang dikerjakan: sisi server langkah 3 selesai (laporan 007, menunggu tinjauan); halaman P3 dikerjakan ui-rapor (task-1)
-- Tertahan: tidak ada. T-004, T-006, T-007, T-008 diterima. Masih terbuka: T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
+- Sedang dikerjakan: sisi server langkah 3 diterima (laporan 007); halaman P3 belum
+- Tertahan: tidak ada. T-010 ditutup di [008]: `pnpm lint` lolos tanpa mematikan aturan. Terbuka: T-011 (FK kurikulum), T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
 | No | Langkah | Fitur | Syarat selesai | Keadaan |
 |---|---|---|---|---|
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
-| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002, 003, 004). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
-| 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | dikerjakan: server [007] selesai, halaman P3 menyusul |
+| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002-006); lint merah (T-010) ditutup di [008]. M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
+| 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | dikerjakan: server [007] diterima, halaman P3 belum |
 | 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | belum |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
@@ -45,6 +45,7 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 Halaman tidak membaca tabel sendiri (laporan 006): nama lembaga dan kuota lewat `server/layanan/lembaga.ts` (`bacaNamaLembaga`, `bacaRingkasLembaga`) yang memanggil `authorize` dan `scoped`. /kelas-anak memakai aksi `token.lihat` dan menampilkan `sisa`, bukan `total`. Tes koneksi PostgreSQL (`db/koneksi.test.ts`) hanya dilewati bila sambungan gagal; di CI kegagalan sambungan = tes gagal.
 - 2026-12-07 Kurikulum (laporan 007): tabel curriculum_versions + curriculum_nodes GLOBAL (tanpa institution_id), dijaga authorize("kurikulum.kelola"). Versi baru langsung aktif dan yang lama diarsip; kode template yang sudah diimpor ditolak CONFLICT. Validator (lib/kurikulum/) menolak kode ganda, sub-elemen tanpa TP, judul kosong; teks TP ganda DITERIMA (3.D.I TP 4 dan 5). "Dipakai N lembaga" baru diisi di langkah 4 dari academic_years.
 - 2026-12-07 Admin lembaga TIDAK mengisi ceklis, data semester, narasi, atau mengajukan rapor. Sudah tertulis di tabel hak akses Spesifikasi teknis (kolom Admin: Tidak), jadi bukan pertanyaan terbuka. Akun pertama tetap bisa karena juga memegang kepala_satuan.
+- 2026-12-07 T-010 (laporan 008): isian M6-1 dibaca PenjagaToken lalu dioper ke FormAkun sebagai prop (bukan useSyncExternalStore), dan /undangan/<id> membaca undangan lewat `bacaUndanganUntukLayar` di server/layanan/undangan.ts yang juga memeriksa 7 hari, sehingga tidak ada setState di badan effect dan tidak ada Date.now() saat render.
 
 ## Butuh keputusan pemilik produk
 

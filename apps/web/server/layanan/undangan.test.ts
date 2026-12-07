@@ -4,7 +4,12 @@ import { invitation, member, organization } from "@/db/schema";
 import { buatPengguna, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
 import { db } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
-import { MASA_BERLAKU_UNDANGAN_HARI, terimaUndangan, undangGuru } from "@/server/layanan/undangan";
+import {
+  MASA_BERLAKU_UNDANGAN_HARI,
+  bacaUndanganUntukLayar,
+  terimaUndangan,
+  undangGuru,
+} from "@/server/layanan/undangan";
 import { bacaPeran, tulisPeran, apakahSuperAdmin, daftarSuperAdmin } from "@/server/peran";
 
 /**
@@ -167,6 +172,37 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
     const [anggota] = await db.select().from(member).where(eq(member.userId, guruId));
     expect(anggota?.role).toBe("guru");
     expect(guru.peran).toEqual(["guru"]);
+  });
+
+  /* Layar M2 (/undangan/<id>) membaca keadaan undangan lewat satu fungsi di layanan. */
+  it("layar undangan yang berlaku menyebut pengundang dan lembaga", async () => {
+    const dibuat = await undangGuru(konteksAdmin(adminId), { email: "guru@contoh.invalid" });
+    if (!dibuat.ok) throw new Error(dibuat.message);
+
+    const layar = await bacaUndanganUntukLayar(dibuat.data.id);
+    expect(layar.status).toBe("berlaku");
+    if (layar.status !== "berlaku") return;
+    expect(layar.undanganId).toBe(dibuat.data.id);
+    expect(layar.email).toBe("guru@contoh.invalid");
+    expect(layar.pengundang).toBe("Admin Uji");
+    expect(layar.lembaga).toBe("KB Tunas Melati");
+  });
+
+  it("layar undangan membedakan tidak ditemukan, sudah dipakai, dan kedaluwarsa", async () => {
+    expect((await bacaUndanganUntukLayar("undangan-tidak-ada")).status).toBe("tidakDitemukan");
+
+    const dibuat = await undangGuru(konteksAdmin(adminId), { email: "guru@contoh.invalid" });
+    if (!dibuat.ok) throw new Error(dibuat.message);
+
+    await db.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, dibuat.data.id));
+    expect((await bacaUndanganUntukLayar(dibuat.data.id)).status).toBe("sudahDipakai");
+
+    /* Mundurkan masa berlaku 8 hari: undangan kembali "pending" tetapi sudah lewat 7 hari. */
+    await db
+      .update(invitation)
+      .set({ status: "pending", expiresAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
+      .where(eq(invitation.id, dibuat.data.id));
+    expect((await bacaUndanganUntukLayar(dibuat.data.id)).status).toBe("kedaluwarsa");
   });
 });
 

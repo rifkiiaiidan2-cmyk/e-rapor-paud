@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
-import { invitation, member, user } from "@/db/schema";
+import { invitation, member, organization, user } from "@/db/schema";
 import { wajibBoleh } from "@/server/authorize";
 import { db as dbBawaan, type BasisData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
@@ -85,6 +85,64 @@ export async function undangGuru(
 
     return { id, email: isi.email, tautan: `/undangan/${id}`, kedaluwarsa };
   });
+}
+
+/* ------------------------------------------------------------------ *
+ * Layar M2: membaca satu undangan untuk halaman /undangan/<id>
+ * ------------------------------------------------------------------ */
+
+export type KeadaanUndanganLayar =
+  | {
+      status: "berlaku";
+      undanganId: string;
+      email: string;
+      /** nama admin/kepala yang mengundang; "" bila barisnya sudah tidak ada */
+      pengundang: string;
+      lembaga: string;
+    }
+  | { status: "tidakDitemukan" | "sudahDipakai" | "kedaluwarsa" };
+
+/**
+ * Membaca undangan untuk layar M2 (tautan /undangan/<id>). TANPA sesi: tautannya sendiri yang
+ * menjadi bukti, sama seperti layar M0. Yang dikembalikan hanya keadaan undangan dan nama
+ * pengundang/lembaga; email yang diundang ikut karena formulir menampilkannya terkunci.
+ *
+ * Kedaluwarsa (7 hari) diperiksa DI SINI, bukan di halaman: halaman tidak boleh memanggil
+ * Date.now() saat render (aturan react-hooks/purity) dan tidak membaca tabel sendiri
+ * (pola T-006). Halaman hanya memetakan status ke teks.
+ */
+export async function bacaUndanganUntukLayar(token: string, db: BasisData = dbBawaan): Promise<KeadaanUndanganLayar> {
+  if (token.trim().length === 0) return { status: "tidakDitemukan" };
+
+  const [undangan] = await db
+    .select({
+      id: invitation.id,
+      email: invitation.email,
+      status: invitation.status,
+      expiresAt: invitation.expiresAt,
+      organizationId: invitation.organizationId,
+      inviterId: invitation.inviterId,
+    })
+    .from(invitation)
+    .where(eq(invitation.id, token));
+
+  if (!undangan) return { status: "tidakDitemukan" };
+  if (undangan.status !== "pending") return { status: "sudahDipakai" };
+  if (undangan.expiresAt.getTime() < Date.now()) return { status: "kedaluwarsa" };
+
+  const [lembaga] = await db
+    .select({ nama: organization.name })
+    .from(organization)
+    .where(eq(organization.id, undangan.organizationId));
+  const [pengundang] = await db.select({ nama: user.name }).from(user).where(eq(user.id, undangan.inviterId));
+
+  return {
+    status: "berlaku",
+    undanganId: undangan.id,
+    email: undangan.email,
+    pengundang: pengundang?.nama ?? "",
+    lembaga: lembaga?.nama ?? "",
+  };
 }
 
 /**

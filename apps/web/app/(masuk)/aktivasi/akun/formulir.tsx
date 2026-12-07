@@ -8,7 +8,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
 import { authClient } from "@/lib/auth-client";
-import { bacaDataAktivasi, hapusDataAktivasi, type DataAktivasi } from "@/lib/aktivasi";
+import { hapusDataAktivasi, type DataAktivasi } from "@/lib/aktivasi";
 import { aktifkanTokenAction } from "@/server/actions/token";
 import { TEKS } from "@/messages/id";
 
@@ -17,26 +17,27 @@ import { TEKS } from "@/messages/id";
  * lalu pengguna langsung masuk dan mendarat di beranda lembaga (M6-3).
  * Kode token tidak diterima lewat URL: dibaca dari perangkat (lib/aktivasi.ts), tempat M6-1
  * menyimpannya bersama data lembaga.
+ *
+ * Data lembaga datang sebagai prop dari PenjagaToken, yang membacanya dari perangkat sebelum
+ * layar ini dibuka. Formulir tidak membaca perangkat sendiri supaya tidak perlu menyetel state
+ * di badan effect (aturan react-hooks/set-state-in-effect).
  */
-export function FormAkun() {
+export function FormAkun({ data }: { data: DataAktivasi | null }) {
   const router = useRouter();
-  const [data, setData] = useState<DataAktivasi | null>(null);
-  const [nama, setNama] = useState("");
+  const [nama, setNama] = useState(data?.lembaga.namaKepala ?? "");
   const [email, setEmail] = useState("");
   const [sandi, setSandi] = useState("");
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | undefined>(undefined);
   const [galatBidang, setGalatBidang] = useState<{ nama?: string; email?: string; sandi?: string }>({});
 
+  /*
+   * Isian langkah 1 tidak ada di perangkat (mis. halaman ini dibuka langsung tanpa mengisi data
+   * PAUD): kembali ke awal aktivasi. Effect ini hanya berpindah halaman, tidak menyetel state.
+   */
   useEffect(() => {
-    const tersimpan = bacaDataAktivasi();
-    if (!tersimpan) {
-      router.replace("/aktivasi");
-      return;
-    }
-    setData(tersimpan);
-    setNama(tersimpan.lembaga.namaKepala ?? "");
-  }, [router]);
+    if (!data) router.replace("/aktivasi");
+  }, [data, router]);
 
   async function kirim(peristiwa: FormEvent<HTMLFormElement>) {
     peristiwa.preventDefault();
