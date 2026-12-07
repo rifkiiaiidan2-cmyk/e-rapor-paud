@@ -13,7 +13,7 @@ Stack: TypeScript strict (tanpa `any`), Next.js App Router, Tailwind CSS v4, Rad
 ## Fakta produk yang sering salah dipahami
 
 1. **Tidak ada tagihan, pembayaran, invoice, atau langganan di aplikasi.** PAUD membeli map rapor di luar aplikasi dan mendapat SATU token berisi kuota anak (= jumlah map). PAUD mengaktifkan token sendiri (layar M0), lalu mengisi data lembaga dan akun pertama (M6). Hanya super admin yang membuat token dan menambah kuota. Tabel: `access_tokens`, `quota_changes`.
-2. Satu kuota = satu anak sampai lulus. Kuota terpakai = jumlah `students` lembaga dengan `deleted_at is null`. Kuota habis hanya menahan penambahan anak baru, tidak mengunci rapor yang ada.
+2. Satu kuota = satu anak sampai lulus. Kuota terpakai = jumlah `students` lembaga dengan `deleted_at is null`. Anak lulus atau keluar tetap dihitung. Hapus karena salah input (mengembalikan kuota) hanya boleh selama rapor anak itu belum pernah dicetak. Kuota habis hanya menahan penambahan anak baru, tidak mengunci rapor yang ada.
 3. Isi rapor = buku "Laporan Asesmen Capaian Pembelajaran Murid PAUD" milik lembaga. Data lengkapnya sudah ada: `packages/curriculum/buku-lacp-paud-2025.json` (3 elemen, 14 capaian, 45 sub-elemen, 266 TP, 8 dimensi, 7 butir tumbuh kembang). Jangan mengarang TP.
 4. Skala ceklis dan kokurikuler: KM, SM, K. Tumbuh kembang: K, C, B. Bukan BB/MB/BSH/BSB.
 5. Narasi disusun per SUB-ELEMEN dan tingkat dari bank kalimat, bukan per TP, dan bukan ditulis AI saat runtime.

@@ -2,13 +2,13 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 001)
+Diperbarui: 2026-12-07, oleh: Claude (jawaban pemilik produk atas 4 keputusan)
 
 ## Sekarang
 
 - Langkah aktif: 2. Masuk, aktivasi token dan isian awal PAUD (M0, M6)
 - Sedang dikerjakan: belum ada
-- Tertahan: MinIO belum bisa dinyalakan (Docker Hub menolak gambar minio/minio; lihat laporan 001 "Butuh keputusan")
+- Tertahan: belum ada (MinIO ditunda ke langkah 4, lihat Keputusan)
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -22,7 +22,7 @@ Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 001)
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
 | 7 | Bank narasi, penyusunan narasi, ganti dan edit kalimat | F09, F10, F12 | Semua tes unit algoritma lulus | belum |
 | 8 | Anti-kembar, pengajuan, persetujuan, status, log audit | F11, F13, F19 | Paragraf kembar menahan pengajuan (tes e2e) | belum |
-| 9 | Cetak halaman 1–7, antrean, unduhan | F14 | Gambar acuan disetujui pemilik produk, 15 anak < 60 detik | belum |
+| 9 | Cetak halaman 1–7, antrean, unduhan, lembar isian kosong | F14 | Gambar acuan disetujui pemilik produk, 15 anak < 60 detik | belum |
 | 10 | Tautan orang tua, PIN, refleksi | F15, F16 | Kunci setelah 5 PIN salah, refleksi tercetak di hal. 7 | belum |
 | 11 | Dasbor super admin: daftar token, tambah kuota, pantau lembaga (P1, P2) | F17, F18 | Token, batas kuota, dan tambah kuota lulus tes | belum |
 | 12 | Pengerasan keamanan, uji beban, staging pilot | | k6 lulus, staging berisi data palsu siap demo | belum |
@@ -36,13 +36,14 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 Model akses: token per PAUD + kuota anak, dibuat super admin. TIDAK ada tagihan, pembayaran, atau invoice di aplikasi (PRD bagian Model bisnis).
 - 2026-12-07 Susunan TP buku boleh dipakai (buku milik lembaga).
 - 2026-12-07 Fondasi: Next 16.5, React 19.3, Tailwind 4.3, Drizzle 0.45, Vitest 5.1, Playwright 1.65, TS 5.9 (bukan 7.x). Skrip lewat Node (.mjs) agar jalan di PowerShell dan Git Bash.
+- 2026-12-07 Kuota (dijawab pemilik produk, PRD menyusul): anak lulus atau keluar tidak mengembalikan kuota; anak dihapus karena salah input mengembalikan kuota, TAPI hapus salah input hanya diizinkan selama rapor anak itu belum pernah dicetak (map fisik belum terpakai). Setelah pernah dicetak, anak hanya bisa ditandai keluar dan tetap dihitung. Rumus kuota terpakai tetap `deleted_at is null`; aturan ini dijaga di aksi hapus (langkah 4, dites).
+- 2026-12-07 Lembar isian kosong untuk tulis tangan: PERLU, dikerjakan sebagai tambahan langkah 9 memakai mesin cetak yang sama. Jangan dikerjakan sebelum langkah 9.
+- 2026-12-07 MinIO: ditunda. Langkah 2 dan 3 tidak menyimpan berkas, jadi tidak butuh MinIO. Cari gambar pengganti di awal langkah 4 (pasfoto, impor Excel); `profiles: ["minio"]` di docker-compose dibiarkan.
+- 2026-12-07 Web tidak jadi layanan Docker Compose dulu: cukup `pnpm dev`. Dockerfile web dan worker dibuat di langkah 12 (staging).
 
 ## Butuh keputusan pemilik produk
 
-- Tafsiran kuota: anak lulus tidak mengembalikan kuota; anak dihapus karena salah input mengembalikan kuota. Bangun sesuai ini sampai dijawab.
-- Lembar isian kosong untuk tulis tangan: perlu atau tidak (belum masuk langkah mana pun).
-- MinIO: Docker Hub menolak gambar minio/minio dan minio/mc (7 Des 2026). Pakai cermin lain atau tunda ke langkah 4?
-- Web sebagai layanan Docker Compose: perlu sekarang (butuh Dockerfile) atau cukup `pnpm dev` sampai staging langkah 12?
+- (kosong)
 
 ## Data yang belum siap
 

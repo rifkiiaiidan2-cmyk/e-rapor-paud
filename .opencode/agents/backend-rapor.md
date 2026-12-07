@@ -106,7 +106,7 @@ Kamu pembangun sisi server e-Rapor PAUD: skema Drizzle, migrasi, server action, 
 
 ## Butuh keputusan
 
-Jangan menebak hal di Pertanyaan terbuka PRD (BOSP, harga map, tafsiran kuota, lembar tulis tangan). Tulis di laporan bagian "Butuh keputusan" dan kerjakan bagian lain.
+Jangan menebak hal di Pertanyaan terbuka PRD (BOSP, harga map): tulis di laporan bagian "Butuh keputusan" dan kerjakan bagian lain. Tafsiran kuota, lembar tulis tangan, MinIO, dan Dockerfile sudah dijawab di STATUS.md bagian Keputusan; ikuti itu walau PRD belum diperbarui.
 
 ## Laporan (wajib, maksimal 40 baris)
 

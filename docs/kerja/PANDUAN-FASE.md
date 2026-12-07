@@ -99,7 +99,6 @@ Selesai bila: staging bisa didemokan ke PAUD pilot dan Dinas. Gate bisnis: 26 Fe
 
 ## Keputusan yang masih ditunggu dari Anda
 
-- Tafsiran kuota: anak lulus tidak mengembalikan kuota; anak dihapus karena salah input mengembalikan kuota.
-- Perlu atau tidak lembar isian kosong untuk tulis tangan.
+- (Dijawab 7 Des, lihat STATUS.md) Tafsiran kuota, lembar isian kosong, MinIO, Dockerfile web. Pertanyaan terbuka di PRD Claude Docs belum ditandai terjawab.
 - Isi bank narasi bersama ibu (sebelum Fase 5).
 - Surat izin HIMPAUDI dan jawaban tertulis Dinas (sebelum pilot).
