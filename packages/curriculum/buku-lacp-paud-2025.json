@@ -1,0 +1,664 @@
+{
+  "code": "buku-lacp-paud-2025",
+  "name": "Laporan Asesmen Capaian Pembelajaran Murid PAUD",
+  "source_note": "Transkripsi dari buku rapor milik lembaga (scan 29 halaman, 6 Desember 2026). Ejaan disalin apa adanya.",
+  "elements": [
+    {
+      "code": "1",
+      "title": "Nilai Agama dan Budi Pekerti",
+      "outcomes": [
+        {
+          "code": "A",
+          "title": "Murid percaya kepada Tuhan Yang Maha Esa, sebagai pencipta dirinya, makhluk lain dan alam, serta mulai mengenal dan mempraktikkan ajaran pokok sesuai dengan agama dan kepercayaannya",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Mengenal Ajaran Agama/Kepercayaan yang Dianut",
+              "objectives": [
+                "Murid mulai senang mendengar cerita sederhana tentang Allah Sang Maha Pencipta",
+                "Murid mengenal nama Tuhannya sesuai dengan agama yang dianutnya",
+                "Murid dapat menyebutkan nama Tuhannya dan agama yang dipeluknya",
+                "Murid dapat mengenal ciptaan Tuhan",
+                "Murid dapat menyebut ciptaan Tuhan",
+                "Murid mengenal simbol yang berkaitan dengan agama yang dianut",
+                "Murid membedakan kegiatan ibadah sesuai dengan agama yang dianutnya",
+                "Murid menerapkan nilai-nilai ajaran agama dalam kehidupan sehari-hari"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Mempraktikkan Ajaran Pokok Sesuai Agama/Kepercayaan",
+              "objectives": [
+                "Murid mulai mengenal kegiatan ibadah menurut agama yang dianutnya",
+                "Murid dapat menyebutkan kegiatan ibadah menurut agama dan kepercayaannya",
+                "Murid mulai dapat meniru mengucapkan doa sehari-hari",
+                "Murid meniru praktik ibadah sederhana sesuai agama/kepercayaannya",
+                "Murid mempraktikkan kegiatan ibadah sesuai agama/kepercayaannya dengan bimbingan",
+                "Murid mempraktikkan kegiatan ibadah sesuai agama/kepercayaannya secara mandiri",
+                "Murid dapat memahami cara melaksanakan ibadah sesuai dengan agama dan kepercayaannya",
+                "Murid dapat mengidentifikasi kegiatan-kegiatan ibadah sesuai agama dan kepercayaannya"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "B",
+          "title": "Murid menghargai diri sendiri dan memiliki rasa syukur terhadap Tuhan YME sehingga dapat berpartisipasi aktif dalam menjaga kebersihan, kesehatan, dan keselamatan dirinya",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Kebersihan Diri",
+              "objectives": [
+                "Murid mengenali kondisi tubuhnya saat bersih dan kotor",
+                "Murid mulai mengetahui cara menjaga kebersihan diri",
+                "Murid menjelaskan cara melakukan kegiatan bina diri",
+                "Murid melakukan kegiatan bina diri (misal: bersih diri BAK/BAB, mencuci tangan, menggosok gigi, memakai pakaian, memakai pakaian bersih, dsb) dengan bantuan orang dewasa",
+                "Murid menerapkan kegiatan bina diri",
+                "Murid dapat menyebutkan karakteristik diri yang bersih (misal: mengekspresikan rasa tidak nyaman ketika berada dalam kondisi tidak bersih)",
+                "Murid merefleksikan pentingnya kebersihan diri sebagai bentuk rasa syukur kepada Tuhan Yang Maha Esa"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Kesehatan Diri",
+              "objectives": [
+                "Murid mengenali ciri-ciri tubuh yang sehat",
+                "Murid dapat mengekspresikan kebutuhan dasar diri (contohnya rasa lapar, tidak nyaman ketika sakit, dan lainnya)",
+                "Murid dapat menyebutkan hal-hal yang dapat memenuhi kebutuhan dasar diri (misalnya, makanan dan minuman yang bergizi, istirahat, olahraga, dan lainnya)",
+                "Murid menjelaskan cara merawat kesehatan diri",
+                "Murid dapat menjelaskan cara menjaga kesehatan diri sebagai rasa syukur kepada Tuhan Yang Maha Esa",
+                "Murid dapat menerapkan cara menjaga kesehatan diri",
+                "Murid merefleksi pentingnya menjaga kesehatan diri sebagai bentuk rasa syukur kepada Tuhan Yang Maha Esa"
+              ]
+            },
+            {
+              "code": "III",
+              "title": "Keselamatan Diri",
+              "objectives": [
+                "Murid mulai mengenali hal yang dapat mengancam keselamatan diri",
+                "Murid mengenali hal-hal yang dapat mengancam keselamatan diri",
+                "Murid membedakan hal-hal yang mengancam dan mendukung keselamatan diri",
+                "Murid menerapkan tindakan yang mendukung keselamatan diri",
+                "Murid merefleksi pentingnya menjaga keselamatan dirinya sebagai bentuk rasa syukur kepada Tuhan Yang Maha Esa"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "C",
+          "title": "Murid menghargai sesama manusia dengan berbagai perbedaannya sehingga mempraktikkan perilaku baik dan berakhlak mulia",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Menghargai Sesama Manusia",
+              "objectives": [
+                "Murid mengenali persamaan dan perbedaan ciri fisik dengan orang lain",
+                "Murid menyebutkan persamaan (misalnya, sama-sama tinggal di daerah tertentu, sama-sama dari suku tertentu, dan lainnya",
+                "Murid mengidentifikasi persamaan dan perbedaan ciri nonfisik antara diri dengan orang lain",
+                "Murid bersedia melakukan kegiatan dengan teman yang berbeda-beda",
+                "Murid mulai bisa menerima perbedaan dirinya dan orang lain",
+                "Murid merefleksi perbedaan sesama manusia agar dapat saling menghargai"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Perilaku Akhlak Mulia dalam Kehidupan Sehari-Hari",
+              "objectives": [
+                "Murid mulai mengenal contoh perilaku baik",
+                "Murid menyebutkan contoh perilaku baik",
+                "Murid menjelaskan perilaku akhlak mulia",
+                "Murid dapat mengucap salam dan menjawab salam dengan benar",
+                "Murid mempraktikkan perilaku akhlak mulia",
+                "Murid merefleksikan pentingnya perilaku akhlak mulia dalam kehidupan sehari-hari"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "D",
+          "title": "Murid menghargai alam dan seluruh makhluk hidup ciptaan Tuhan Yang Maha Esa",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Menghargai Alam",
+              "objectives": [
+                "Murid mulai mengenali alam di sekitarnya",
+                "Murid mengenal alam di sekitarnya",
+                "Murid menjelaskan cara menjaga alam",
+                "Murid menerapkan cara menjaga alam",
+                "Murid merefleksi dampak dari kerusakan alam dan cara mencegahnya"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Menghargai Seluruh Makhluk Hidup Ciptaan Tuhan Yang Maha Esa",
+              "objectives": [
+                "Murid mulai mengenal makhluk hidup di sekitarnya",
+                "Murid mengenal makhluk hidup di sekitarnya",
+                "Murid menjelaskan cara merawat seluruh makhluk ciptaan Tuhan",
+                "Murid menerapkan cara merawat seluruh makhluk ciptaan Tuhan",
+                "Murid merefleksi merawat seluruh makhluk ciptaan Tuhan"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "2",
+      "title": "Jati Diri",
+      "outcomes": [
+        {
+          "code": "A",
+          "title": "Murid mengenali identitas dirinya yang terbentuk oleh karakteristik fisik dan gender, minat, kebutuhan, agama dan sosial budaya",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Mengenali Identitas Dirinya (nama, jenis kulit, bentuk rambut, gender, agama, budaya)",
+              "objectives": [
+                "Murid mulai mengenal identitas dirinya",
+                "Murid mengenal ciri fisik diri",
+                "Murid menyebutkan informasi tentang dirinya",
+                "Murid menjelaskan identitas dirinya",
+                "Murid bisa membedakan identitas diri berdasarkan jenis kelamin",
+                "Murid mampu menghubungkan identitas dirinya dengan lingkungan"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Mengenal Minat dan Kebutuhan Dirinya",
+              "objectives": [
+                "Murid mulai mengenal kesukaannya",
+                "Murid menunjukkan ketertarikan terhadap kesukaannya",
+                "Murid mampu menyebutkan kesukaan dan/atau kebutuhannya",
+                "Murid mampu menyebutkan kebutuhannya",
+                "Murid mampu menghubungkan minat dan kebutuhannya dengan lingkungan dan orang lain",
+                "Murid merefleksikan minat dan kebutuhannya untuk memilih serta mengambil keputusan sederhana"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "B",
+          "title": "Murid mengenali kebiasaan-kebiasaan di lingkungan keluarga, satuan pendidikan, dan masyarakat",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Mengenali Kebiasaaan di Lingkungan Keluarga",
+              "objectives": [
+                "Murid mulai mengenal rutinitas sederhana di keluarga",
+                "Murid mengenali rutinitas di keluarga",
+                "Murid menjelaskan kebiasaan di keluarga",
+                "Mulai membedakan kebiasaan di keluarga yang berbeda",
+                "Murid menghubungkan kebiasaan di keluarga dengan nilai-nilai di lingkungan"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Mengenali Kebiasaaan di Lingkungan Pendidikan",
+              "objectives": [
+                "Murid mulai mengenal rutinitas sederhana di sekolah",
+                "Murid mengenali rutinitas di sekolah",
+                "Murid menjelaskan kebiasaan di sekolah",
+                "Mulai membedakan kebiasaan di sekolah yang berbeda",
+                "Murid menghubungkan kebiasaan di sekolah dengan nilai-nilai di lingkungan"
+              ]
+            },
+            {
+              "code": "III",
+              "title": "Mengenali Kebiasaaan di Lingkungan Masyarakat",
+              "objectives": [
+                "Murid mulai mengenal kebiasaan di lingkungan masyarakat",
+                "Murid mengenal kebiasaan di lingkungan masyarakat",
+                "Murid menjelaskan kebiasaan di lingkungan masyarakat",
+                "Mulai membedakan kebiasaan di rumah dan di lingkungan masyarakat"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "C",
+          "title": "Murid mengenali, mengekspresikan, dan mengelola emosi diri, serta membangun hubungan sosial secara sehat",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Mengenal Berbagai Ragam Emosi",
+              "objectives": [
+                "Murid mulai mengenali beberapa emosi dasar",
+                "Murid mengenali beragam emosi dasar",
+                "Murid membedakan ciri dari ragam emosi dasar",
+                "Murid menjelaskan sebab-akibat emosi yang dirasakan",
+                "Murid mengetahui dan mempraktikkan strategi yang adaptif ketika terjadi perubahan di lingkungan"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Mengekspresikan Emosi",
+              "objectives": [
+                "Murid mulai mengenal cara mengekspresikan emosi dengan beberapa cara",
+                "Murid mengekspresikan emosi dengan berbagai cara",
+                "Murid menyampaikan secara verbal emosi yang dirasakan",
+                "Murid merefleksikan emosi yang ia rasakan dengan ekspresi dan respons tubuhnya"
+              ]
+            },
+            {
+              "code": "III",
+              "title": "Mengelola Emosi",
+              "objectives": [
+                "Murid mulai mengenali reaksi emosi",
+                "Murid mengenali reaksi emosi spontan",
+                "Murid menghubungkan emosi dengan penyebab dan cara meresponsnya",
+                "Murid memilih strategi sederhana untuk mengelola emosi",
+                "Murid menerapkan strategi regulasi emosi untuk memecahkan masalah"
+              ]
+            },
+            {
+              "code": "IV",
+              "title": "Membangun Hubungan Sosial secara Sehat",
+              "objectives": [
+                "Murid mulai mengenali adanya interaksi dengan teman",
+                "Murid mengenali adanya interaksi dengan teman saat beraktivitas",
+                "Murid melakukan interaksi sosial secara sederhana",
+                "Murid menerima ajakan dan beraktivitas bersama teman",
+                "Murid berkolaborasi dan berkomunikasi dalam melakukan aktivitas",
+                "Murid merefleksi pentingnya beraktivitas bersama dengan teman"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "D",
+          "title": "Murid mengenali perannya sebagai bagian dari keluarga, sekolah, masyarakat, dan warga negara Indonesia sehingga dapat menyesuaikan diri dengan lingkungan, aturan dan norma yang berlaku, dan mengetahui keberadaan negara lain di dunia",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Mengenali Perannya sebagai Bagian dari Keluarga, Sekolah, dan Masyarakat",
+              "objectives": [
+                "Murid mulai mengenal dirinya mempunyai keluarga",
+                "Murid mengenali dirinya bagian dari keluarga",
+                "Murid mengenal perannya di keluarga, sekolah, dan masyarakat",
+                "Murid mengenal perannya di sekolah, dan masyarakat",
+                "Murid mengenal aturan di keluarga",
+                "Murid membedakan aturan dan norma yang berlaku di keluarga",
+                "Murid membedakan aturan dan norma yang berlaku di sekolah dan masyarakat",
+                "Murid mengetahui aturan dan norma yang berlaku di keluarga",
+                "Murid mengetahui aturan dan norma yang berlaku di sekolah dan masyarakat",
+                "Murid menerapkan aturan dan norma yang berlaku di keluarga, sekolah, dan masyarakat",
+                "Murid merefleksikan perannya di keluarga, sekolah, dan masyarakat"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Mengenali Perannya sebagai Warga Negara Indonesia dan Mengetahui Keberadaan Negara Lain di Dunia",
+              "objectives": [
+                "Murid mulai mengenal simbol-simbol negara",
+                "Murid mengenal simbol-simbol negara",
+                "Murid mengidentifikasi identitas negara",
+                "Murid mengetahui adanya negara lain di dunia",
+                "Murid merefleksi bahwa dirinya bagian dari warga dunia"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "E",
+          "title": "Murid memiliki fungsi gerak (motorik kasar, halus, dan taktil) untuk merawat dirinya, membangun kemandirian dan berkegiatan",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Motorik Kasar",
+              "objectives": [
+                "Murid mulai menunjukkan minat untuk bergerak dengan bimbingan",
+                "Murid menunjukkan minat untuk bergerak dengan bimbingan",
+                "Murid mulai menunjukkan minat untuk bergerak bebas",
+                "Murid melakukan gerakan motorik kasar",
+                "Murid melakukan gerakan motorik kasar dengan melibatkan keseimbangan dan kekuatan koordinasi",
+                "Murid mengontrol dan mengoordinasikan gerakan motorik kasar"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Motorik Halus",
+              "objectives": [
+                "Murid mulai menunjukkan minat untuk menggerakkan jari dan pergelangan tangan dengan bimbingan",
+                "Murid menunjukkan minat untuk menggerakkan jari dan pergelangan tangan",
+                "Murid melakukan gerakan motorik halus (koordinasi mata dan tangan)",
+                "Murid mengontrol dan mengoordinasikan gerakan motorik halus"
+              ]
+            },
+            {
+              "code": "III",
+              "title": "Taktil",
+              "objectives": [
+                "Murid mulai mengenali jenis tekstur",
+                "Murid mengenali berbagai jenis tekstur",
+                "Murid membedakan reaksi taktil terhadap aktivitas dan lingkungan",
+                "Murid merespons taktil sesuai dengan konteks aktivitas dan lingkungan"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "3",
+      "title": "Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni",
+      "outcomes": [
+        {
+          "code": "A",
+          "title": "Murid mengenali dan memahami berbagai informasi, mengomunikasikan perasaan dan pikiran secara lisan, tulisan, atau menggunakan berbagai media serta membangun percakapan, menunjukkan minat, dan berpartisipasi dalam kegiatan pramembaca",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Mengenali, Menyimak, dan Memahami Berbagai Informasi",
+              "objectives": [
+                "Murid mengenali informasi yang disampaikan kepada dirinya",
+                "Murid menyimak informasi yang disampaikan kepada dirinya",
+                "Murid menunjukkan ketertarikan terhadap informasi dalam tuturan singkat",
+                "Murid menunjukkan minat terhadap tuturan yang lebih panjang tentang cerita atau teks informasi sederhana",
+                "Murid menunjukkan minat terhadap tuturan yang lebih kompleks, termasuk teks naratif atau informasi yang dibacakan",
+                "Murid memahami berbagai informasi yang disampaikan"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Mengomunikasikan Perasaan dan Pikiran",
+              "objectives": [
+                "Murid menyebutkan perasaan dan pikirannya dengan gestur",
+                "Murid menyampaikan perasaan dan pikirannya menggunakan kata maupun frasa sederhana",
+                "Murid menjelaskan perasaan dan pikirannya menggunakan kalimat sederhana",
+                "Murid merespons pesan/petunjuk sederhana dengan berbagai cara",
+                "Murid merespons berbagai ucapan dan pesan lebih kompleks, serta petunjuk dan instruksi bertingkat dengan berbagai cara (misalnya, pendidik memberi instruksi untuk memberikan suatu kertas ke orang tua dan anak melakukannya)",
+                "Murid merespons pesan yang diterima dengan berbagai cara sesuai dengan konteks",
+                "Murid menjelaskan perasaan dan pikirannya secara lisan dengan menyertakan alasan"
+              ]
+            },
+            {
+              "code": "III",
+              "title": "Membangun Percakapan",
+              "objectives": [
+                "Murid mulai merespons pertanyaan atau pernyataan secara singkat dengan bimbingan",
+                "Murid merespons pertanyaan atau pernyataan secara singkat",
+                "Murid merespons pertanyaan atau pernyataan sesuai dengan pikiran dan perasaan",
+                "Murid menyampaikan pendapatnya dalam kata atau frasa dengan suara yang dapat didengar oleh lawan bicara",
+                "Murid mengomunikasikan pikiran dan perasaan secara bergantian",
+                "Murid mengomunikasikan pikiran dan perasaan dengan komunikasi dua arah",
+                "Murid mengekspresikan kebutuhan, perasaan, dan ide dengan kalimat sederhana hingga frasa atau kalimat yang lebih panjang"
+              ]
+            },
+            {
+              "code": "IV",
+              "title": "Minat terhadap Teks",
+              "objectives": [
+                "Murid mulai menunjukkan ketertarikan terhadap gambar yang diperlihatkan",
+                "Murid menunjukkan ketertarikan terhadap gambar dengan bimbingan",
+                "Murid menunjukkan ketertarikan terhadap gambar",
+                "Murid menunjukkan ketertarikan terhadap teks sederhana yang bergambar",
+                "Murid menunjukkan ketertarikan terhadap teks sederhana",
+                "Murid menunjukkan ketertarikan terhadap teks dengan berbagai cara",
+                "Murid menunjukkan minat terhadap buku dibacakan dan mulai memahami bahwa teks dan gambar mewakili makna dari buku",
+                "Murid menunjukkan minatnya melalui komentar, pertanyaan tentang bacaan menggunakan kosakata yang diingatnya dari bacaan"
+              ]
+            },
+            {
+              "code": "V",
+              "title": "Kemampuan Membaca",
+              "objectives": [
+                "Murid mengenal bahwa simbol memiliki makna dengan bimbingan",
+                "Murid mengenal bahwa simbol memiliki makna",
+                "Murid mengenal huruf memiliki makna",
+                "Murid mengenal bunyi huruf (fonetik) dan atau mulai merangkai beberapa bunyi huruf",
+                "Murid memahami makna dari kata sederhana"
+              ]
+            },
+            {
+              "code": "VI",
+              "title": "Kemampuan Dasar untuk Menulis",
+              "objectives": [
+                "Murid mulai senang membuat coretan",
+                "Murid membuat coretan yang bermakna",
+                "Murid meniru bentuk/simbol",
+                "Murid membuat rangkaian kata sederhana",
+                "Murid menulis kata menjadi kalimat",
+                "Murid menulis kata menjadi kalimat yang bermakna"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "B",
+          "title": "Murid memiliki kepekaan bilangan; mengidentifikasi pola; memiliki kesadaran tentang bentuk, posisi, dan ruang; menyadari adanya persamaan dan perbedaan karakteristik antarobjek; mampu melakukan pengukuran dengan satuan tidak baku; dan memiliki kesadaran mengenai waktu",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Kepekaan Bilangan",
+              "objectives": [
+                "Murid mulai senang menunjukkan bentuk lambang bilangan",
+                "Murid mulai mengenali beberapa nama lambang bilangan",
+                "Murid mulai senang menunjuk lambang bilangan yang disebut",
+                "Murid menyebutkan bilangan secara berurutan (membilang/rote counting).",
+                "Murid membandingkan jumlah (banyak-sedikit) benda yang ada di sekitarnya tanpa membilang (subitasi)",
+                "Murid menunjukkan pemahaman korespondensi satu ke satu menggunakan benda konkret",
+                "Murid memahami bilangan terakhir yang disebut menunjukkan jumlah benda yang dihitung",
+                "Murid memahami representasi bilangan dalam simbol yang berbeda (termasuk simbol angka)"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Operasi Hitung",
+              "objectives": [
+                "Murid mengenal penjumlahan sebagai menggabungkan",
+                "Murid mengenal pengurangan sebagai memisahkan",
+                "Murid memahami penjumlahan sebagai menggabungkan dan pengurangan sebagai memisahkan",
+                "Murid mulai melakukan penjumlahan atau pengurangan sederhana menggunakan alat bantu konkret",
+                "Murid melakukan penjumlahan atau pengurangan sederhana menggunakan alat bantu visual"
+              ]
+            },
+            {
+              "code": "III",
+              "title": "Bentuk",
+              "objectives": [
+                "Murid mulai tertarik mengenali bentuk geometri sederhana dua dimensi (segitiga, lingkaran, dan persegi)",
+                "Murid mulai tertarik mengenali bentuk geometri tiga dimensi (kubus, bola, dan tabung) yang dilihat",
+                "Murid mengenali bentuk geometri sederhana dua dimensi (segitiga, lingkaran, dan persegi) dan tiga dimensi (kubus, bola, dan tabung) yang dilihat",
+                "Murid membandingkan persamaan dan perbedaan dari bentuk geometri sederhana secara visual",
+                "Murid membandingkan bentuk bangun dua dimensi (segitiga, lingkaran, persegi) dan bangun tiga dimensi (kubus, bola, limas) yang dilihat",
+                "Murid menggabungkan dan mengurai bentuk geometri menjadi bentuk baru (tidak harus menjadi bentuk yang memiliki nama khusus)"
+              ]
+            },
+            {
+              "code": "IV",
+              "title": "Kesadaran Ruang dan Lokasi",
+              "objectives": [
+                "Murid mulai mengenali posisi dasar: atas, bawah, depan, belakang dengan bimbingan",
+                "Murid mengenali posisi dasar: atas, bawah, depan, belakang",
+                "Murid mengenali istilah posisi dan arah: samping, dalam, luar",
+                "Murid memahami perintah lokasi yang lebih kompleks"
+              ]
+            },
+            {
+              "code": "V",
+              "title": "Pengukuran",
+              "objectives": [
+                "Murid mulai mengenal salah satu atribut pengukuran",
+                "Murid mengenal bentuk uang",
+                "Murid mengenal simbol yang melambangkan uang",
+                "Murid mengenal beberapa atribut pengukuran: panjang, besar, dan banyak",
+                "Murid mengenal fungsi uang, barang, dan kebutuhan",
+                "Murid mengenal nilai uang",
+                "Murid membandingkan atribut dua benda secara langsung dan tidak langsung",
+                "Murid melakukan pengukuran dengan menggunakan satuan tidak baku untuk membandingkan atribut benda",
+                "Murid menggunakan bilangan untuk menyatakan ukuran atribut benda dengan satuan tidak baku"
+              ]
+            },
+            {
+              "code": "VI",
+              "title": "Waktu",
+              "objectives": [
+                "Murid mulai mengenal konsep pagi, siang, malam dengan simbol tertentu",
+                "Murid mengenal konsep pagi, siang, dan malam hari",
+                "Murid mengenal urutan kejadian",
+                "Murid membandingkan banyaknya aktivitas yang dapat dilakukan dalam satu waktu",
+                "Murid mengenal istilah satuan waktu baku"
+              ]
+            },
+            {
+              "code": "VII",
+              "title": "Pola (bentuk sederhana dari konsep aljabar)",
+              "objectives": [
+                "Murid mulai mengenali pola berulang sederhana dengan bimbingan",
+                "Murid mengenali pola berulang sederhana. (warna, bentuk, suara, gerakan)",
+                "Murid melanjutkan dua pola sederhana secara konsisten",
+                "Murid mengembangkan pola secara mandiri",
+                "Murid mengenali pola bilangan"
+              ]
+            },
+            {
+              "code": "VIII",
+              "title": "Analisis Data",
+              "objectives": [
+                "Murid mulai mengenal setiap objek/ benda memiliki sejumlah atribut dengan bimbingan",
+                "Murid mengenal setiap objek/benda memiliki sejumlah atribut",
+                "Murid menyortir objek/benda berdasarkan atribut tertentu",
+                "Murid mengelompokkan sejumlah objek/ benda menggunakan atribut yang sama",
+                "Murid menyimpulkan atribut benda dari sejumlah data"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "C",
+          "title": "Murid mampu mengamati, menyebutkan alasan, pilihan atau keputusannya, mampu memecahkan masalah sederhana, serta mengetahui hubungan sebab akibat dari suatu kondisi atau situasi yang dipengaruhi oleh hukum alam dan kondisi sosial",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Mengamati, Menyebutkan Alasan, Pilihan, atau Keputusannya",
+              "objectives": [
+                "Murid mulai senang mengamati objek, kejadian, atau situasi yang ada di lingkungan sekitarnya",
+                "Murid mengamati objek, kejadian, atau situasi yang ada di lingkungan sekitarnya",
+                "Murid menyebutkan ciri-ciri, persamaan, atau perbedaan dari objek dan situasi yang diamati",
+                "Murid menunjukkan rasa ingin tahu terhadap objek dan/atau peristiwa yang diamati",
+                "Murid menyampaikan pertanyaan atau rasa ingin tahunya tentang objek dan/atau peristiwa dengan berbagai cara",
+                "Murid menyampaikan pendapat atau alasan sederhana tentang objek, peristiwa, atau situasi yang diamati",
+                "Murid mengungkapkan pilihan atau keputusan sederhana serta menjelaskan alasan yang mendasarinya",
+                "Murid mengomunikasikan hasil pengamatan, alasan, pilihan, atau keputusannya kepada orang lain dengan cara yang dapat dipahami"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Memecahkan Masalah Sederhana",
+              "objectives": [
+                "Murid mengenali masalah sederhana yang ditemui dalam kegiatan bermain atau kehidupan sehari-hari",
+                "Murid menyampaikan apa yang menjadi masalah berdasarkan situasi yang dihadapi",
+                "Murid mengemukakan ide atau beberapa pilihan cara untuk mengatasi masalah sederhana",
+                "Murid memilih cara yang dianggap sesuai untuk menyelesaikan masalah sederhana",
+                "Murid mencoba menerapkan cara yang dipilih untuk menyelesaikan masalah sederhana",
+                "Murid mengomunikasikan alasan pemilihan cara, tindakan yang dilakukan, dan hasil penyelesaian masalah sederhana"
+              ]
+            },
+            {
+              "code": "III",
+              "title": "Mengetahui Hubungan Sebab Akibat dari Suatu Kondisi atau Situasi yang Dipengaruhi oleh Hukum Alam dan Kondisi Sosial",
+              "objectives": [
+                "Murid mulai senang mengamati perubahan atau peristiwa yang terjadi pada objek dan lingkungan sekitarnya",
+                "Murid mengamati perubahan atau peristiwa yang terjadi pada objek dan lingkungan sekitarnya",
+                "Murid mengenali hubungan sebab-akibat sederhana dari suatu kondisi atau peristiwa.",
+                "Murid menyebutkan alasan sederhana mengapa suatu peristiwa terjadi atau dampak yang ditimbulkannya",
+                "Murid terlibat dalam kegiatan eksplorasi atau eksperimen sederhana untuk mengetahui penyebab atau akibat suatu peristiwa",
+                "Murid menjelaskan hubungan sebab-akibat berdasarkan hasil pengamatan, eksplorasi, atau eksperimen sederhana",
+                "Murid mengomunikasikan hubungan sebab-akibat dan menjelaskan dampak suatu tindakan atau peristiwa terhadap lingkungan alam maupun kehidupan sosial"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "D",
+          "title": "Murid menunjukkan kemampuan awal menggunakan dan merekayasa teknologi serta untuk mencari informasi, gagasan, dan keterampilan secara aman dan bertanggung jawab",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Kemampuan Awal Menggunakan Teknologi Sederhana",
+              "objectives": [
+                "Murid mengenal beberapa teknologi sederhana dalam kehidupan sehari-hari",
+                "Murid memahami fungsi alat sederhana",
+                "Murid mengenal beberapa teknologi sederhana dalam kehidupan sehari-hari sesuai fungsinya",
+                "Murid memahami fungsi alat untuk memudahkan aktivitas dalam kehidupan sehari-hari",
+                "Murid memahami fungsi alat untuk memudahkan aktivitas dalam kehidupan sehari-hari",
+                "Murid menggunakan beberapa teknologi untuk mencari informasi, gagasan, dan keterampilan",
+                "Murid menggunakan teknologi secara aman dan bertanggung jawab, baik secara mandiri, maupun dalam kelompok",
+                "Murid merekayasa teknologi dengan cara-cara kreatif"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Kemampuan Awal Merekayasa Teknologi",
+              "objectives": [
+                "Murid mencoba menggunakan salah satu alat untuk memecahkan masalah sederhana",
+                "Murid mencoba menggunakan beberapa alat untuk memecahkan masalah sederhana",
+                "Murid menggunakan alat dan bahan yang tersedia di sekitarnya untuk memecahkan masalah sederhana",
+                "Murid merekayasa teknologi untuk memecahkan masalah",
+                "Murid merancang strategi pemecahan masalah dengan merekayasa teknologi",
+                "Murid berbagi strategi pemecahan masalah dengan merekayasa teknologi pada orang lain dengan cara menceritakan/ menggunakannya bersama"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "E",
+          "title": "Murid mengeksplorasi berbagai proses seni, mengekspresikannya serta mengapresiasi karya seni",
+          "subelements": [
+            {
+              "code": "I",
+              "title": "Mengeksplorasi Berbagai Proses Seni",
+              "objectives": [
+                "Murid mengenal berbagai media seni (visual, musik, tari, drama dan digital)",
+                "Murid mengeksplorasi berbagai media seni (visual, musik, tari, drama, dan digital) melalui kegiatan bermain",
+                "Murid mencoba berbagai teknik, alat, bahan, gerakan, bunyi, atau cara untuk menghasilkan pengalaman seni",
+                "Murid mengombinasikan alat, bahan, gerakan, bunyi, atau teknik yang berbeda untuk menemukan kemungkinan baru dalam berkarya seni"
+              ]
+            },
+            {
+              "code": "II",
+              "title": "Mengekspresikan Karya Seni",
+              "objectives": [
+                "Murid mengungkapkan pikiran dan perasaannya melalui berbagai media seni (visual, musik, tari, drama, dan digital)",
+                "Murid mengekspresikan pikiran dan perasaannya melalui berbagai bentuk karya seni",
+                "Murid memilih media, alat, bahan, atau cara yang sesuai untuk mengekspresikan ide dan perasaannya melalui karya seni",
+                "Murid mengembangkan dan memodifikasi karya seni berdasarkan ide, imajinasi, pengalaman, atau gagasannya sendiri"
+              ]
+            },
+            {
+              "code": "III",
+              "title": "Mengapresiasi Karya Seni",
+              "objectives": [
+                "Murid mengamati dan mengenali berbagai karya seni yang dibuat oleh dirinya maupun orang lain",
+                "Murid mengungkapkan tanggapan sederhana tentang karya seni yang diamati, seperti warna, bentuk, bunyi, gerakan, atau peran yang ditampilkan",
+                "Murid menghargai berbagai karya seni, baik yang dibuat oleh dirinya maupun orang lain",
+                "Murid menunjukkan sikap menghargai karya seni dengan memberikan apresiasi, mendengarkan pendapat orang lain, dan menjaga karya seni"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "dimensions": [
+    "Keimanan dan Ketakwaan terhadap Tuhan YME",
+    "Kewargaan",
+    "Penalaran Kritis",
+    "Kreativitas",
+    "Kolaborasi",
+    "Kemandirian",
+    "Kesehatan",
+    "Komunikasi"
+  ],
+  "growthItems": [
+    "Perkembangan Fisik",
+    "Penglihatan",
+    "Pendengaran",
+    "Kesehatan",
+    "Kebersihan",
+    "Kerapian",
+    "Keamanan"
+  ]
+}

@@ -1,0 +1,123 @@
+/*
+ * Token desain e-Rapor PAUD, arah "Lembar Resmi".
+ * Sumber kebenaran tunggal untuk warna, huruf, ukuran, radius, dan bayangan.
+ * Diimpor sekali di app/globals.css:  @import "tailwindcss"; @import "./tokens.css";
+ *
+ * Palet bawaan Tailwind sengaja dimatikan (--color-*: initial), jadi kelas
+ * seperti bg-blue-500 atau text-gray-600 tidak ada. Pakai nama di bawah.
+ * Jangan menambah warna di sini tanpa memperbarui docs/desain/DESIGN.md.
+ */
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* Teks */
+  --color-tinta: #1A2433;          /* teks utama */
+  --color-tinta-redup: #5A6678;    /* teks kedua, keterangan. 5,3:1 di latar */
+
+  /* Map (navy): menu samping, kepala tabel, kepala HP */
+  --color-map: #0F2340;
+  --color-map-aktif: #1C3458;      /* item menu terpilih */
+  --color-map-garis: #23395C;      /* pemisah di atas map */
+  --color-map-kontrol: #6F87AB;    /* garis tepi chip di atas map. 4,3:1 */
+  --color-map-teks: #C9D4E5;       /* teks menu biasa di atas map */
+  --color-map-teks-redup: #9FB0C9; /* keterangan kecil di atas map. 7,1:1 */
+
+  /* Pita biru: satu-satunya warna aksi, juga pita sub-elemen */
+  --color-pita: #1F5FAF;
+  --color-pita-tekan: #184C8C;     /* hover dan ditekan */
+  --color-pita-muda: #E8F0FB;      /* latar pita sub-elemen, kepala kotak narasi */
+  --color-pita-garis: #C9DAF2;
+
+  /* Permukaan */
+  --color-latar: #F2F4F7;          /* latar halaman */
+  --color-kertas: #FFFFFF;         /* panel, tabel, halaman rapor */
+  --color-garis: #D6DCE4;          /* garis panel dan pemisah */
+  --color-garis-muda: #EBEEF2;     /* pemisah baris tabel */
+  --color-garis-kontrol: #7D8797;  /* tepi kontrol yang belum dipilih. 3,6:1, wajib */
+
+  /* Makna. Selalu dipasangkan dengan ikon atau teks, tidak pernah warna saja */
+  --color-berhasil: #1E7A4C;
+  --color-berhasil-muda: #E6F4EC;
+  --color-perhatian: #A15C00;
+  --color-perhatian-muda: #FFF7E6;
+  --color-perhatian-garis: #F2D49B;
+  --color-bahaya: #B42318;
+  --color-bahaya-muda: #FDECEA;
+  --color-stempel: #5B3FA6;        /* disetujui kepala sekolah */
+  --color-stempel-muda: #EFEAFB;
+  --color-stabilo: #FFE45E;        /* garis bawah paragraf mirip */
+
+  --color-putih: #FFFFFF;
+  --color-transparan: transparent;
+
+  /* Huruf */
+  --font-ui: "Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif;
+  --font-rapor: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+
+  /* Skala huruf: hanya ukuran ini yang boleh dipakai */
+  --text-keterangan: 0.8125rem;    /* 13px: keterangan, label kolom */
+  --text-keterangan--line-height: 1.4;
+  --text-kecil: 0.875rem;          /* 14px: teks kedua, remah roti */
+  --text-kecil--line-height: 1.45;
+  --text-isi: 0.9375rem;           /* 15px: isi di laptop */
+  --text-isi--line-height: 1.5;
+  --text-isi-hp: 1rem;             /* 16px: isi di HP, batas minimum */
+  --text-isi-hp--line-height: 1.45;
+  --text-narasi: 0.90625rem;       /* 14,5px: paragraf rapor di pratinjau */
+  --text-narasi--line-height: 1.7;
+  --text-judul-kecil: 1.0625rem;   /* 17px: judul bagian, nama lembaga */
+  --text-judul-kecil--line-height: 1.3;
+  --text-judul-hp: 1.375rem;       /* 22px: judul layar di HP */
+  --text-judul-hp--line-height: 1.25;
+  --text-judul: 1.625rem;          /* 26px: judul layar di laptop */
+  --text-judul--line-height: 1.2;
+
+  /* Radius: tiga saja */
+  --radius-kecil: 4px;             /* tanda status */
+  --radius-sedang: 6px;            /* tombol, panel, input, tabel */
+  --radius-bulat: 9999px;          /* chip tab di HP, titik pilihan */
+
+  /* Bayangan: hanya untuk halaman rapor (kertas) */
+  --shadow-kertas: 0 1px 2px rgb(15 35 64 / 0.06);
+
+  /* Lebar tetap */
+  --spacing-menu: 232px;           /* menu samping laptop */
+  --spacing-sentuh: 44px;          /* target sentuh minimum */
+  --spacing-sentuh-hp: 48px;       /* tombol utama di HP */
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-latar);
+    color: var(--color-tinta);
+    font-family: var(--font-ui);
+    font-size: var(--text-isi);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (max-width: 767px) {
+    body { font-size: var(--text-isi-hp); }
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button, [role="button"], label:has(input[type="radio"]) { cursor: pointer; }
+  :focus-visible {
+    outline: 2px solid var(--color-pita);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  .angka { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

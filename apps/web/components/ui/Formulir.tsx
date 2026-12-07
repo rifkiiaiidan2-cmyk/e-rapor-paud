@@ -1,0 +1,130 @@
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
+
+/**
+ * Bidang formulir. Label selalu terlihat di atas (tidak pernah placeholder saja),
+ * bantuan di bawah label, galat di bawah bidang dan tersambung lewat aria-describedby.
+ * Validasi saat bidang ditinggalkan (onBlur), bukan setiap ketikan.
+ */
+const KOTAK =
+  "min-h-sentuh w-full rounded-sedang border border-garis-kontrol bg-kertas px-3 text-isi-hp text-tinta lg:text-isi " +
+  "aria-invalid:border-bahaya aria-invalid:border-2 disabled:bg-latar disabled:text-tinta-redup read-only:bg-latar";
+
+function Bingkai({ id, label, wajib, bantuan, galat, children }: { id: string; label: string; wajib?: boolean; bantuan?: string; galat?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-semibold">
+        {label}
+        {wajib && <span className="text-bahaya"> *<span className="sr-only"> wajib</span></span>}
+      </label>
+      {bantuan && <p id={`${id}-bantuan`} className="text-kecil text-tinta-redup">{bantuan}</p>}
+      {children}
+      {galat && <p id={`${id}-galat`} role="alert" className="text-kecil font-semibold text-bahaya">{galat}</p>}
+    </div>
+  );
+}
+
+function terangkan(id: string, bantuan?: string, galat?: string) {
+  return [bantuan && `${id}-bantuan`, galat && `${id}-galat`].filter(Boolean).join(" ") || undefined;
+}
+
+export interface BidangProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  bantuan?: string;
+  /** pesan galat: sebut sebabnya dan cara memperbaikinya, mis. "Isi tinggi badan dalam cm, mis. 108" */
+  galat?: string;
+  /** satuan di kanan, mis. "cm" atau "kg" */
+  satuan?: string;
+}
+
+export function Bidang({ label, bantuan, galat, satuan, required, className, id: idLuar, ...rest }: BidangProps) {
+  const idBawaan = useId();
+  const id = idLuar ?? idBawaan;
+  return (
+    <Bingkai id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          required={required}
+          aria-invalid={galat ? true : undefined}
+          aria-describedby={terangkan(id, bantuan, galat)}
+          className={cn(KOTAK, className)}
+          {...rest}
+        />
+        {satuan && <span className="text-tinta-redup">{satuan}</span>}
+      </div>
+    </Bingkai>
+  );
+}
+
+export interface BidangPilihProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  bantuan?: string;
+  galat?: string;
+  pilihan: { nilai: string; label: string }[];
+}
+
+export function BidangPilih({ label, bantuan, galat, pilihan, required, className, id: idLuar, ...rest }: BidangPilihProps) {
+  const idBawaan = useId();
+  const id = idLuar ?? idBawaan;
+  return (
+    <Bingkai id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+      <select
+        id={id}
+        required={required}
+        aria-invalid={galat ? true : undefined}
+        aria-describedby={terangkan(id, bantuan, galat)}
+        className={cn(KOTAK, className)}
+        {...rest}
+      >
+        {pilihan.map((p) => (
+          <option key={p.nilai} value={p.nilai}>{p.label}</option>
+        ))}
+      </select>
+    </Bingkai>
+  );
+}
+
+/** Kelompok bidang dengan judul, mis. "Ukuran badan" berisi berat, tinggi, lingkar kepala. */
+export function KelompokBidang({ judul, children }: { judul: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-4 rounded-sedang border border-garis bg-kertas p-4 lg:p-5">
+      <legend className="px-1 text-judul-kecil font-semibold text-map">{judul}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+/**
+ * Tabel data admin (daftar anak, token, lembaga, log). Kepala abu, bukan navy:
+ * kepala navy khusus tabel ceklis supaya ceklis terasa seperti buku.
+ * Di HP tabel digulir menyamping di dalam kotaknya, halaman tidak ikut melebar.
+ */
+export function TabelData({ judul, kolom, children }: { judul: string; kolom: string[]; children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto rounded-sedang border border-garis bg-kertas">
+      <table className="w-full border-collapse text-left">
+        <caption className="sr-only">{judul}</caption>
+        <thead>
+          <tr className="border-b border-garis bg-latar text-kecil text-tinta-redup">
+            {kolom.map((k) => (
+              <th key={k} scope="col" className="whitespace-nowrap px-4 py-2.5 font-semibold">{k}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="[&>tr]:border-b [&>tr]:border-garis-muda [&>tr:last-child]:border-b-0 [&_td]:px-4 [&_td]:py-3">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Keadaan kosong: sebut apa yang belum ada dan beri satu aksi. */
+export function Kosong({ judul, keterangan, aksi }: { judul: string; keterangan: string; aksi?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-sedang border border-dashed border-garis-kontrol bg-kertas px-5 py-6">
+      <p className="font-semibold">{judul}</p>
+      <p className="text-tinta-redup">{keterangan}</p>
+      {aksi}
+    </div>
+  );
+}
