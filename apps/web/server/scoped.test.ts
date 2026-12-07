@@ -1,10 +1,18 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { academicYears, classes, curriculumVersions } from "@/db/schema";
+import { academicYears, classes, curriculumVersions, enrollments, students } from "@/db/schema";
 import { dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
 import { db } from "@/server/db";
+import { eq } from "drizzle-orm";
 import { GalatAksi } from "@/server/galat";
-import { kelasTerlihat, lembagaAktif, milikLembaga, wajibKelasTerlihat } from "@/server/scoped";
+import {
+  kelasTerlihat,
+  lembagaAktif,
+  milikLembaga,
+  wajibAnakTerlihat,
+  wajibEnrollmentTerlihat,
+  wajibKelasTerlihat,
+} from "@/server/scoped";
 import { organization, accessTokens } from "@/db/schema";
 
 /**
@@ -149,5 +157,150 @@ describe.skipIf(!dbSiap)("wajibKelasTerlihat: kepemilikan kelas (T-003)", () => 
     const tanpa = konteksUji({ peran: ["kepala_satuan"], institutionId: null });
 
     await expect(wajibKelasTerlihat(tanpa, kelas)).rejects.toMatchObject({ galat: { code: "FORBIDDEN" } });
+  });
+});
+
+/** Satu tahun ajaran kosong (tanpa kelas) untuk lembaga tertentu. */
+let nomorTahunAnak = 0;
+
+async function buatTahunLembaga(institutionId: string): Promise<string> {
+  nomorTahunAnak += 1;
+  const [tahun] = await db
+    .insert(academicYears)
+    .values({
+      institutionId,
+      name: `20${30 + nomorTahunAnak}/20${31 + nomorTahunAnak}`,
+      startsOn: "2026-07-01",
+      endsOn: "2027-06-30",
+      curriculumVersionId: await buatVersiKurikulum(),
+    })
+    .returning({ id: academicYears.id });
+  if (!tahun) throw new Error("tahun ajaran uji gagal dibuat");
+  return tahun.id;
+}
+
+async function buatKelasDiTahun(institutionId: string, academicYearId: string, nama: string): Promise<string> {
+  const [kelas] = await db
+    .insert(classes)
+    .values({ institutionId, academicYearId, name: nama, ageGroup: "5-6" })
+    .returning({ id: classes.id });
+  if (!kelas) throw new Error("kelas uji gagal dibuat");
+  return kelas.id;
+}
+
+/** enrollmentId milik anak tertentu (untuk menguji penjaga berbasis enrollmentId). */
+async function leaseEnrollment(studentId: string): Promise<{ enrollmentId: string }> {
+  const [baris] = await db
+    .select({ enrollmentId: enrollments.id })
+    .from(enrollments)
+    .where(eq(enrollments.studentId, studentId));
+  if (!baris) throw new Error("enrollment uji tidak ada");
+  return baris;
+}
+
+/** Satu anak beserta enrollment-nya di kelas yang diberikan. */
+async function buatAnakDiKelas(institutionId: string, classId: string, academicYearId: string, nama: string): Promise<string> {
+  const [anak] = await db
+    .insert(students)
+    .values({ institutionId, fullName: nama, nickname: nama, birthDate: "2021-04-12", sex: "P" })
+    .returning({ id: students.id });
+  if (!anak) throw new Error("anak uji gagal dibuat");
+  await db.insert(enrollments).values({
+    institutionId,
+    studentId: anak.id,
+    classId,
+    academicYearId,
+    status: "aktif",
+  });
+  return anak.id;
+}
+
+describe.skipIf(!dbSiap)("wajibAnakTerlihat: identitas anak hanya untuk kelas yang ditugaskan (T-019)", () => {
+  beforeAll(async () => {
+    await siapkanDb();
+  });
+
+  beforeEach(async () => {
+    await kosongkanDb();
+  });
+
+  it("guru kelas A membaca anak kelas B di lembaga yang sama ditolak FORBIDDEN", async () => {
+    const lembaga = await buatLembaga("KB Tunas Melati");
+    const tahun = await buatTahunLembaga(lembaga);
+    const kelasA = await buatKelasDiTahun(lembaga, tahun, "Kelompok A");
+    const kelasB = await buatKelasDiTahun(lembaga, tahun, "Kelompok B");
+    const anakB = await buatAnakDiKelas(lembaga, kelasB, tahun, "Bima Pratama");
+
+    const guruA = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelasA] });
+    await expect(wajibAnakTerlihat(guruA, anakB)).rejects.toMatchObject({
+      galat: { code: "FORBIDDEN", message: expect.stringContaining("tidak ada di kelas yang ditugaskan") },
+    });
+  });
+
+  it("guru membaca anak kelasnya sendiri, juga dari tahun ajaran sebelumnya", async () => {
+    const lembaga = await buatLembaga("KB Tunas Melati");
+    const tahunLama = await buatTahunLembaga(lembaga);
+    const tahunBaru = await buatTahunLembaga(lembaga);
+    const kelasLama = await buatKelasDiTahun(lembaga, tahunLama, "Kelompok A");
+    const kelasBaru = await buatKelasDiTahun(lembaga, tahunBaru, "Kelompok A");
+    const anak = await buatAnakDiKelas(lembaga, kelasLama, tahunLama, "Naura Zahira");
+
+    /* guru mengampu KEDUA tahun ajaran: riwayat anak tetap terbaca */
+    const guru = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelasLama, kelasBaru] });
+    await expect(wajibAnakTerlihat(guru, anak)).resolves.toBeUndefined();
+  });
+
+  it("kepala satuan dan admin membaca semua anak lembaganya, tetapi bukan anak lembaga lain", async () => {
+    const a = await buatLembaga("KB A");
+    const b = await buatLembaga("KB B");
+    const tahunB = await buatTahunLembaga(b);
+    const kelasB = await buatKelasDiTahun(b, tahunB, "Kelompok B");
+    const anakB = await buatAnakDiKelas(b, kelasB, tahunB, "Bima Pratama");
+
+    for (const peran of ["kepala_satuan", "admin"] as const) {
+      const ctxB = konteksUji({ peran: [peran], institutionId: b, kelasGuru: [] });
+      await expect(wajibAnakTerlihat(ctxB, anakB)).resolves.toBeUndefined();
+
+      const ctxA = konteksUji({ peran: [peran], institutionId: a, kelasGuru: [] });
+      await expect(wajibAnakTerlihat(ctxA, anakB)).rejects.toMatchObject({ galat: { code: "FORBIDDEN" } });
+    }
+  });
+
+  it("guru tanpa penugasan kelas dan studentId karangan ditolak FORBIDDEN", async () => {
+    const lembaga = await buatLembaga("KB Tunas Melati");
+    const tahun = await buatTahunLembaga(lembaga);
+    const kelas = await buatKelasDiTahun(lembaga, tahun, "Kelompok A");
+    const anak = await buatAnakDiKelas(lembaga, kelas, tahun, "Naura Zahira");
+
+    const guru = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [] });
+    await expect(wajibAnakTerlihat(guru, anak)).rejects.toMatchObject({ galat: { code: "FORBIDDEN" } });
+
+    const kepala = konteksUji({ peran: ["kepala_satuan"], institutionId: lembaga });
+    await expect(wajibAnakTerlihat(kepala, "anak-karangan")).rejects.toMatchObject({ galat: { code: "FORBIDDEN" } });
+    await expect(wajibAnakTerlihat(kepala, randomUUID())).rejects.toMatchObject({ galat: { code: "FORBIDDEN" } });
+  });
+
+  it("wajibEnrollmentTerlihat memakai aturan yang sama lewat enrollmentId", async () => {
+    const lembaga = await buatLembaga("KB Tunas Melati");
+    const tahun = await buatTahunLembaga(lembaga);
+    const kelasA = await buatKelasDiTahun(lembaga, tahun, "Kelompok A");
+    const kelasB = await buatKelasDiTahun(lembaga, tahun, "Kelompok B");
+    const anakB = await buatAnakDiKelas(lembaga, kelasB, tahun, "Bima Pratama");
+    const enrollmentB = (await leaseEnrollment(anakB)).enrollmentId;
+    const kepala = konteksUji({ peran: ["kepala_satuan"], institutionId: lembaga });
+
+    await expect(wajibEnrollmentTerlihat(kepala, enrollmentB)).resolves.toMatchObject({
+      studentId: anakB,
+      classId: kelasB,
+    });
+
+    const guruA = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelasA] });
+    await expect(wajibEnrollmentTerlihat(guruA, enrollmentB)).rejects.toMatchObject({ galat: { code: "FORBIDDEN" } });
+
+    /* enrollmentId karangan dan milik lembaga lain dijawab FORBIDDEN yang sama */
+    await expect(wajibEnrollmentTerlihat(kepala, randomUUID())).rejects.toMatchObject({ galat: { code: "FORBIDDEN" } });
+    const lembagaLain = await buatLembaga("KB Lain");
+    const kepalaLain = konteksUji({ peran: ["kepala_satuan"], institutionId: lembagaLain });
+    await expect(wajibEnrollmentTerlihat(kepalaLain, enrollmentB)).rejects.toMatchObject({ galat: { code: "FORBIDDEN" } });
   });
 });

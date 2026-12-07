@@ -392,9 +392,10 @@ export const semesters = pgTable(
     institutionId: text("institution_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
+    /* restrict (T-021): semester menopang ceklis, data semester, dan narasi di langkah 5-7 */
     academicYearId: uuid("academic_year_id")
       .notNull()
-      .references(() => academicYears.id, { onDelete: "cascade" }),
+      .references(() => academicYears.id, { onDelete: "restrict" }),
     number: smallint("number").notNull(),
     startsOn: date("starts_on").notNull(),
     endsOn: date("ends_on").notNull(),
@@ -418,9 +419,10 @@ export const classes = pgTable(
     institutionId: text("institution_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
+    /* restrict (T-021): menghapus tahun ajaran tidak boleh ikut menghapus kelas dan rapornya */
     academicYearId: uuid("academic_year_id")
       .notNull()
-      .references(() => academicYears.id, { onDelete: "cascade" }),
+      .references(() => academicYears.id, { onDelete: "restrict" }),
     /** 'Kelompok B' */
     name: text("name").notNull(),
     /** kelompok usia; nilai sama dengan students.admitted_age_group */
@@ -434,10 +436,14 @@ export const classes = pgTable(
 );
 
 /**
- * Penugasan guru ke kelas = WALI KELAS. PRD tidak punya kolom "wali kelas" tersendiri: satu kelas
- * boleh dipegang lebih dari satu guru (mis. wali kelas dan guru pendamping), dan yang pertama
- * ditugaskan dipakai sebagai wali kelas di layar. Penugasan inilah yang mengisi
- * Konteks.kelasGuru (server/sesi.ts), satu-satunya sumber penyaringan kelas untuk guru.
+ * Penugasan guru ke kelas. Penugasan inilah yang mengisi Konteks.kelasGuru (server/sesi.ts),
+ * satu-satunya sumber penyaringan kelas untuk guru.
+ *
+ * Kolom role ada karena urutan baris PostgreSQL tidak bisa dipakai sebagai penanda (butir
+ * tinjauan T-020, keputusan pemilik produk 2026-12-08): TEPAT SATU guru per kelas berperan
+ * 'wali' - namanya yang tercetak di rapor - dan guru lain 'pendamping' dengan hak isi yang
+ * sama. Aturan "tepat satu" dijaga indeks unik parsial (class_id) WHERE role = 'wali',
+ * bukan oleh urutan insert.
  *
  * Kunci asing kelas memakai cascade (PRD), kunci asing pengguna juga cascade supaya akun guru
  * yang dihapus tidak meninggalkan penugasan yatim.
@@ -451,8 +457,18 @@ export const classTeachers = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /** 'wali' (tepat satu per kelas, namanya di rapor) atau 'pendamping' (hak isi sama) */
+    role: text("role").notNull().default("pendamping"),
   },
-  (t) => [primaryKey({ columns: [t.classId, t.userId] }), index("class_teachers_user_idx").on(t.userId)],
+  (t) => [
+    primaryKey({ columns: [t.classId, t.userId] }),
+    check("class_teachers_role_check", sql`${t.role} in ('wali','pendamping')`),
+    /* Satu kelas hanya boleh punya satu wali (T-020). */
+    uniqueIndex("class_teachers_satu_wali_idx")
+      .on(t.classId)
+      .where(sql`${t.role} = 'wali'`),
+    index("class_teachers_user_idx").on(t.userId),
+  ],
 );
 
 /**
@@ -538,9 +554,10 @@ export const enrollments = pgTable(
     classId: uuid("class_id")
       .notNull()
       .references(() => classes.id, { onDelete: "restrict" }),
+    /* restrict (T-021): enrollment adalah kunci rapor; tahun ajaran tidak boleh menyapunya */
     academicYearId: uuid("academic_year_id")
       .notNull()
-      .references(() => academicYears.id, { onDelete: "cascade" }),
+      .references(() => academicYears.id, { onDelete: "restrict" }),
     /** aktif = masih berjalan; keluar dan lulus tetap dihitung dalam kuota */
     status: text("status").notNull().default("aktif"),
   },

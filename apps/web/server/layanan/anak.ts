@@ -7,7 +7,7 @@ import { wajibBoleh } from "@/server/authorize";
 import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
-import { lembagaAktif, milikLembaga, wajibKelasTerlihat } from "@/server/scoped";
+import { lembagaAktif, milikLembaga, wajibAnakTerlihat, wajibKelasTerlihat } from "@/server/scoped";
 import { SkemaTanggal } from "@/server/validasi";
 import { bacaKuotaLembaga, hitungKuotaTerpakai, type KuotaToken } from "./token";
 import { TEKS } from "@/messages/id";
@@ -319,6 +319,8 @@ export async function ubahAnak(
     const isi = SkemaUbahAnak.parse(input);
     const { studentId, classId, ...bidang } = isi;
     if (classId) await wajibKelasTerlihat(ctx, classId, db);
+    /* Penjaga yang sama dengan bacaAnak (T-019): hak baca berlaku juga untuk hak ubah. */
+    await wajibAnakTerlihat(ctx, studentId, db);
 
     const [ada] = await db
       .select({ id: students.id })
@@ -365,6 +367,7 @@ export async function hapusAnak(
     const institutionId = lembagaAktif(ctx);
     const penggunaId = ctx.pengguna?.id ?? lempar(galat("FORBIDDEN", TEKS.galat.belumMasuk));
     const isi = SkemaHapusAnak.parse(input);
+    await wajibAnakTerlihat(ctx, isi.studentId, db);
 
     const [anak] = await db
       .select({ id: students.id, printedAt: students.printedAt, deletedAt: students.deletedAt })
@@ -426,6 +429,7 @@ export async function ubahKeadaanAnak(
     wajibBoleh(ctx, "anak.kelola");
     const institutionId = lembagaAktif(ctx);
     const isi = SkemaUbahKeadaanAnak.parse(input);
+    await wajibAnakTerlihat(ctx, isi.studentId, db);
 
     const [anak] = await db
       .select({ id: students.id })
@@ -484,7 +488,10 @@ export async function bacaAnak(
   return bungkus(async () => {
     wajibBoleh(ctx, "anak.baca");
     const institutionId = lembagaAktif(ctx);
-    return bacaSatuAnak(db, institutionId, z.string().uuid(TEKS.galat.anakTidakAda).parse(input.studentId));
+    const studentId = z.string().uuid(TEKS.galat.anakTidakAda).parse(input.studentId);
+    /* Butir tinjauan T-019: guru hanya boleh membuka anak di kelas yang ditugaskan kepadanya. */
+    await wajibAnakTerlihat(ctx, studentId, db);
+    return bacaSatuAnak(db, institutionId, studentId);
   });
 }
 

@@ -72,8 +72,13 @@ export const SkemaUbahKelas = z.object({
 
 export const SkemaAturWaliKelas = z.object({
   classId: z.string().uuid(TEKS.galat.kelasTidakAda),
-  /** urut penugasan; yang pertama dipakai sebagai wali kelas di layar */
-  userIds: z.array(z.string().min(1)).max(20),
+  /**
+   * TEPAT SATU wali per kelas (keputusan pemilik produk 2026-12-08, butir tinjauan T-020).
+   * Null hanya boleh bila kelas memang dikosongkan (tanpa wali dan tanpa pendamping).
+   */
+  waliUserId: z.string().min(1).nullable(),
+  /** guru pendamping; hak isi sama dengan wali, tetapi namanya tidak tercetak di rapor */
+  pendampingUserIds: z.array(z.string().min(1)).max(20).default([]),
 });
 
 export type InputBuatTahunAjaran = z.infer<typeof SkemaBuatTahunAjaran>;
@@ -236,8 +241,61 @@ export async function daftarTahunAjaran(ctx: Konteks, db: BasisData = dbBawaan):
 }
 
 /* ------------------------------------------------------------------ *
+ * Menghapus tahun ajaran
+ * ------------------------------------------------------------------ */
+
+/**
+ * Menghapus tahun ajaran yang SALAH DIBUAT (belum punya kelas, belum punya data).
+ *
+ * Butir tinjauan T-021: kunci asing semesters, classes, dan enrollments ke academic_years
+ * memakai restrict, jadi tahun ajaran yang sudah punya kelas tidak bisa dihapus — dan dengan
+ * begitu rapor setahun tidak ikut terhapus. Fungsi ini memeriksa hal yang sama di kode supaya
+ * pengguna mendapat pesan yang jelas, bukan galat kunci asing dari PostgreSQL.
+ */
+export async function hapusTahunAjaran(
+  ctx: Konteks,
+  input: { academicYearId: string },
+  db: BasisData = dbBawaan,
+): Promise<Hasil<{ academicYearId: string }>> {
+  return bungkus(async () => {
+    wajibBoleh(ctx, "tahunAjaran.kelola");
+    const institutionId = lembagaAktif(ctx);
+    const academicYearId = z.string().uuid(TEKS.galat.tahunAjaranTidakAda).parse(input.academicYearId);
+
+    const [tahun] = await db
+      .select({ id: academicYears.id, nama: academicYears.name })
+      .from(academicYears)
+      .where(and(eq(academicYears.id, academicYearId), milikLembaga(institutionId, academicYears.institutionId)));
+    if (!tahun) lempar(galat("NOT_FOUND", TEKS.galat.tahunAjaranTidakAda, { academicYearId: TEKS.galat.tahunAjaranTidakAda }));
+
+    const [kelas] = await db
+      .select({ id: classes.id })
+      .from(classes)
+      .where(and(eq(classes.academicYearId, academicYearId), milikLembaga(institutionId, classes.institutionId)))
+      .limit(1);
+    if (kelas) lempar(galat("CONFLICT", TEKS.galat.tahunAjaranPunyaKelas(tahun.nama)));
+
+    /* Semester ikut terhapus hanya setelah terbukti tidak ada kelas (T-021). */
+    await db.transaction(async (tx) => {
+      await tx.delete(semesters).where(eq(semesters.academicYearId, academicYearId));
+      await tx.delete(academicYears).where(eq(academicYears.id, academicYearId));
+    });
+
+    return { academicYearId };
+  });
+}
+
+/* ------------------------------------------------------------------ *
  * Kelas dan wali kelas
  * ------------------------------------------------------------------ */
+
+/** Satu guru yang ditugaskan ke kelas, beserta perannya di kelas itu. */
+export interface GuruKelas {
+  userId: string;
+  nama: string;
+  /** 'wali' = namanya tercetak di rapor (tepat satu per kelas); 'pendamping' = hak isi sama */
+  peran: "wali" | "pendamping";
+}
 
 export interface KelasTampil {
   id: string;
@@ -245,8 +303,13 @@ export interface KelasTampil {
   ageGroup: KelompokUsia;
   academicYearId: string;
   tahunAjaran: string;
-  /** guru yang ditugaskan; yang pertama = wali kelas */
-  waliKelas: { userId: string; nama: string }[];
+  /**
+   * Wali kelas: tepat satu atau null bila belum ditugaskan. Dibaca dari kolom class_teachers.role,
+   * BUKAN dari urutan baris (butir tinjauan T-020).
+   */
+  wali: { userId: string; nama: string } | null;
+  /** semua guru yang ditugaskan, wali lebih dulu lalu pendamping urut nama */
+  guru: GuruKelas[];
   jumlahAnak: number;
 }
 
@@ -266,10 +329,12 @@ async function bacaKelas(db: PangkalanData, institutionId: string, classId: stri
   if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
 
   const guru = await db
-    .select({ userId: classTeachers.userId, nama: user.name })
+    .select({ userId: classTeachers.userId, nama: user.name, peran: classTeachers.role })
     .from(classTeachers)
     .innerJoin(user, eq(user.id, classTeachers.userId))
-    .where(eq(classTeachers.classId, classId));
+    .where(eq(classTeachers.classId, classId))
+    /* urutan TIDAK dipakai untuk menentukan wali (T-020); ia hanya membuat tampilan tetap */
+    .orderBy(asc(user.name));
 
   const anak = await db
     .select({ id: enrollments.id })
@@ -279,13 +344,21 @@ async function bacaKelas(db: PangkalanData, institutionId: string, classId: stri
 
   const kelompok = KELOMPOK_USIA.find((k) => k === kelas.ageGroup) ?? "2-3";
 
+  const daftarGuru: GuruKelas[] = guru.map((g) => ({
+    userId: g.userId,
+    nama: g.nama,
+    peran: g.peran === "wali" ? "wali" : "pendamping",
+  }));
+  const wali = daftarGuru.find((g) => g.peran === "wali") ?? null;
+
   return {
     id: kelas.id,
     nama: kelas.nama,
     ageGroup: kelompok,
     academicYearId: kelas.academicYearId,
     tahunAjaran: kelas.tahunAjaran,
-    waliKelas: guru,
+    wali: wali ? { userId: wali.userId, nama: wali.nama } : null,
+    guru: daftarGuru,
     jumlahAnak: anak.length,
   };
 }
@@ -367,10 +440,15 @@ export async function ubahKelas(
 }
 
 /**
- * Menugaskan guru ke kelas (class_teachers) — inilah "wali kelas" di aplikasi ini. Daftar yang
- * dikirim MENGGANTIKAN penugasan lama, urut sesuai pilihan admin; yang pertama tampil sebagai
- * wali kelas. Setiap guru harus benar-benar anggota lembaga ini, supaya penugasan tidak bisa
- * dipakai membuka kelas lembaga lain.
+ * Menugaskan guru ke kelas (class_teachers). Daftar yang dikirim MENGGANTIKAN penugasan lama.
+ *
+ * Butir tinjauan T-020 (keputusan pemilik produk 2026-12-08): TEPAT SATU wali per kelas, guru
+ * lain pendamping dengan hak isi yang sama. Wali ditentukan oleh kolom class_teachers.role,
+ * bukan oleh urutan kiriman atau urutan baris PostgreSQL. Indeks unik parsial
+ * class_teachers_satu_wali_idx menjaga aturan ini juga di tingkat basis data.
+ *
+ * Setiap guru harus benar-benar anggota lembaga ini, supaya penugasan tidak bisa dipakai
+ * membuka kelas lembaga lain. Satu guru tidak boleh muncul dua kali (wali sekaligus pendamping).
  */
 export async function aturWaliKelas(
   ctx: Konteks,
@@ -383,22 +461,29 @@ export async function aturWaliKelas(
     const isi = SkemaAturWaliKelas.parse(input);
     await wajibKelasTerlihat(ctx, isi.classId, db);
 
-    const unik = [...new Set(isi.userIds)];
-    if (unik.length > 0) {
+    const pendamping = [...new Set(isi.pendampingUserIds)].filter((id) => id !== isi.waliUserId);
+    const semua = isi.waliUserId ? [isi.waliUserId, ...pendamping] : pendamping;
+
+    /* Kelas kosong tanpa wali dan tanpa pendamping tetap boleh: seluruh penugasan dicabut. */
+    if (semua.length > 0) {
       const anggota = await db
         .select({ userId: member.userId })
         .from(member)
-        .where(and(milikLembaga(institutionId, member.organizationId), inArray(member.userId, unik)));
-      if (anggota.length !== unik.length) {
-        lempar(galat("VALIDATION", TEKS.galat.waliKelasBukanAnggota, { userIds: TEKS.galat.waliKelasBukanAnggota }));
+        .where(and(milikLembaga(institutionId, member.organizationId), inArray(member.userId, semua)));
+      if (anggota.length !== semua.length) {
+        lempar(galat("VALIDATION", TEKS.galat.waliKelasBukanAnggota, { waliKelas: TEKS.galat.waliKelasBukanAnggota }));
       }
     }
 
     await db.transaction(async (tx) => {
       await tx.delete(classTeachers).where(eq(classTeachers.classId, isi.classId));
-      if (unik.length > 0) {
-        await tx.insert(classTeachers).values(unik.map((userId) => ({ classId: isi.classId, userId })));
-      }
+      const baris = semua.map((userId) => ({
+        classId: isi.classId,
+        userId,
+        role: userId === isi.waliUserId ? ("wali" as const) : ("pendamping" as const),
+      }));
+      if (baris.length > 0) await tx.insert(classTeachers).values(baris);
+      /* Seluruh penugasan dicabut bila keduanya kosong; kelas tanpa wali tetap sah (wali null). */
     });
 
     return bacaKelas(db, institutionId, isi.classId);

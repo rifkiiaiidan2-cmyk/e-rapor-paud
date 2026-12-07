@@ -15,6 +15,8 @@ export const TEKS = {
     peranTidakBerhak: "Peran Anda tidak berhak melakukan ini di lembaga ini.",
     tanpaKelas: "Kelas belum dipilih. Buka kelas yang Anda ampu lalu coba lagi.",
     bukanKelasAnda: "Kelas ini bukan kelas yang ditugaskan kepada Anda.",
+    bukanAnakKelasAnda: "Anak ini tidak ada di kelas yang ditugaskan kepada Anda.",
+    bukanAnakLembagaIni: "Data anak ini tidak ada di lembaga Anda.",
     khususOrangTua: "Halaman ini hanya bisa dibuka orang tua lewat tautan dan PIN.",
     tokenKodeSalah: "Token tidak dikenali. Periksa kembali 12 karakter pada kartu token Anda.",
     tokenSudahDipakai: "Token ini sudah dipakai mengaktifkan lembaga lain. Setiap token hanya berlaku sekali.",
@@ -45,6 +47,8 @@ export const TEKS = {
     kelasLembagaLain: "Kelas ini tidak ada di lembaga Anda. Buka menu Kelas dan anak untuk memilih kelas Anda.",
     tahunAjaranGanda: (nama: string) => `Tahun ajaran ${nama} sudah ada di lembaga ini. Pakai nama lain, misalnya 2027/2028.`,
     tahunAjaranTidakAda: "Tahun ajaran tidak ditemukan di lembaga Anda.",
+    tahunAjaranPunyaKelas: (nama: string) =>
+      `Tahun ajaran ${nama} sudah punya kelas, jadi tidak bisa dihapus. Hapus kelasnya dulu bila memang salah buat.`,
     tanggalTahunAjaranSalah: "Tanggal selesai harus setelah tanggal mulai.",
     tanggalTidakSah: "Tanggal belum benar. Tulis dengan bentuk tahun-bulan-hari, misalnya 2019-08-17.",
     tanggalLahirMasaDepan: "Tanggal lahir tidak boleh setelah hari ini.",

@@ -1,6 +1,6 @@
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { classes } from "@/db/schema";
+import { classes, enrollments, students } from "@/db/schema";
 import { db as dbBawaan, type BasisData } from "./db";
 import { galat, lempar } from "./galat";
 import type { Konteks } from "./konteks";
@@ -70,4 +70,78 @@ export async function wajibKelasTerlihat(ctx: Konteks, classId: string, db: Basi
   if (!menjangkauSemuaKelas && !ctx.kelasGuru.includes(classId)) {
     lempar(galat("FORBIDDEN", TEKS.galat.bukanKelasAnda));
   }
+}
+
+/**
+ * Memastikan identitas seorang anak boleh dibaca pemanggil (butir tinjauan T-019).
+ * Dipanggil SESUDAH authorize() oleh SETIAP fungsi yang menerima studentId, dan oleh setiap
+ * fungsi yang menerima enrollmentId sebelum barisnya dipakai.
+ *
+ * Guru hanya boleh membuka anak di kelas yang ditugaskan kepadanya (PRD, tabel hak akses:
+ * "kelas yang ditugaskan"). Tanpa penjaga ini, guru mana pun bisa membaca alamat, telepon,
+ * nama dan pekerjaan orang tua, serta NISN anak di kelas lain hanya dengan menebak studentId.
+ * Admin dan kepala satuan menjangkau semua anak lembaganya.
+ *
+ * Aturan yang dipakai, sama untuk semua peran:
+ * 1. Anak itu harus benar milik lembaga di SESI. Anak yang sudah dihapus (deleted_at terisi) TETAP
+ *    lolos di sini, karena aturan "sudah dihapus" dan "sudah pernah dicetak" punya pesan sendiri
+ *    di layanan anak (CONFLICT dan LOCKED); penjaga ini hanya menjaga KEPEMILIKAN.
+ * 2. Bila peran bukan admin/kepala satuan, anak itu wajib punya enrollment di salah satu kelas
+ *    dalam ctx.kelasGuru — tahun ajaran mana pun yang ia ampu, jadi riwayat kelas ikut terbaca.
+ *
+ * Id yang bukan uuid, anak lembaga lain, dan anak di luar kelas guru dijawab FORBIDDEN yang SAMA,
+ * supaya keberadaan anak lembaga lain tidak bisa ditebak dari beda pesan galat (pola yang sama
+ * dengan wajibKelasTerlihat).
+ */
+export async function wajibAnakTerlihat(ctx: Konteks, studentId: string, db: BasisData = dbBawaan): Promise<void> {
+  const institutionId = lembagaAktif(ctx);
+  if (!POLA_UUID.test(studentId)) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
+
+  const [anak] = await db
+    .select({ id: students.id })
+    .from(students)
+    .where(and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId)));
+  if (!anak) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
+
+  const menjangkauSemuaKelas = ctx.peran.some((p) => p === "kepala_satuan" || p === "admin");
+  if (menjangkauSemuaKelas) return;
+
+  const kelasGuru = ctx.kelasGuru;
+  if (kelasGuru.length === 0) lempar(galat("FORBIDDEN", TEKS.galat.bukanAnakKelasAnda));
+
+  const [milikKelas] = await db
+    .select({ id: enrollments.id })
+    .from(enrollments)
+    .where(
+      and(
+        eq(enrollments.studentId, studentId),
+        milikLembaga(institutionId, enrollments.institutionId),
+        inArray(enrollments.classId, kelasGuru),
+      ),
+    )
+    .limit(1);
+  if (!milikKelas) lempar(galat("FORBIDDEN", TEKS.galat.bukanAnakKelasAnda));
+}
+
+/**
+ * Versi wajibAnakTerlihat untuk fungsi yang menerima enrollmentId (mis. data semester dan ceklis
+ * di langkah 5). Baris enrollment harus milik lembaga di sesi, lalu anaknya diperiksa dengan
+ * aturan yang sama; pemanggil menerima studentId dan classId-nya supaya tidak membaca ulang.
+ */
+export async function wajibEnrollmentTerlihat(
+  ctx: Konteks,
+  enrollmentId: string,
+  db: BasisData = dbBawaan,
+): Promise<{ studentId: string; classId: string }> {
+  const institutionId = lembagaAktif(ctx);
+  if (!POLA_UUID.test(enrollmentId)) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
+
+  const [baris] = await db
+    .select({ studentId: enrollments.studentId, classId: enrollments.classId })
+    .from(enrollments)
+    .where(and(eq(enrollments.id, enrollmentId), milikLembaga(institutionId, enrollments.institutionId)));
+  if (!baris) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
+
+  await wajibAnakTerlihat(ctx, baris.studentId, db);
+  return baris;
 }

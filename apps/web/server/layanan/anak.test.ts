@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { auditLogs, enrollments, students } from "@/db/schema";
 import {
@@ -277,6 +278,79 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     const daftarSendiri = await daftarAnakKelas(guruSendiri, { classId: kelas });
     expect(daftarSendiri.ok).toBe(true);
     if (daftarSendiri.ok) expect(daftarSendiri.data.map((a) => a.nickname)).toEqual(["Naura"]);
+  });
+
+  it("guru tidak bisa membaca identitas anak kelas lain lewat studentId (T-019)", async () => {
+    const { lembaga, tahun, kelas, admin } = await siapkanLembaga(5);
+    const kelasLain = await buatKelasUji(lembaga, tahun.id, "Kelompok B", "5-6");
+    const anakA = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    const anakB = await tambahAnak(admin, { ...ANAK, classId: kelasLain, fullName: "Bima Pratama", nickname: "Bima" });
+    expect(anakA.ok && anakB.ok).toBe(true);
+    if (!anakA.ok || !anakB.ok) return;
+
+    /* guru kelas A menebak studentId anak kelas B di LEMBAGA YANG SAMA */
+    const guruA = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelas] });
+    const bacaLain = await bacaAnak(guruA, { studentId: anakB.data.id });
+    expect(bacaLain.ok).toBe(false);
+    if (!bacaLain.ok) {
+      expect(bacaLain.code).toBe("FORBIDDEN");
+      /* alamat, telepon, dan nama orang tua tidak ikut terkirim dalam pesan galat */
+      expect(JSON.stringify(bacaLain)).not.toContain("Jl. Melati");
+    }
+
+    /* anak di kelasnya sendiri boleh dibaca lengkap */
+    const bacaSendiri = await bacaAnak(guruA, { studentId: anakA.data.id });
+    expect(bacaSendiri.ok).toBe(true);
+    if (bacaSendiri.ok) {
+      expect(bacaSendiri.data.fullName).toBe("Naura Zahira");
+      expect(bacaSendiri.data.addressStreet).toBe("Jl. Melati 12");
+      expect(bacaSendiri.data.fatherName).toBe("Asep Saepudin");
+    }
+
+    /* guru tanpa penugasan kelas tidak boleh membaca anak mana pun */
+    const guruTanpaKelas = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [] });
+    expect((await bacaAnak(guruTanpaKelas, { studentId: anakA.data.id })).ok).toBe(false);
+
+    /* kepala satuan dan admin menjangkau semua anak lembaganya */
+    const kepala = konteksUji({ peran: ["kepala_satuan"], institutionId: lembaga });
+    expect((await bacaAnak(kepala, { studentId: anakB.data.id })).ok).toBe(true);
+    expect((await bacaAnak(admin, { studentId: anakB.data.id })).ok).toBe(true);
+
+    /* studentId karangan dijawab FORBIDDEN yang sama, bukan galat basis data */
+    const karangan = await bacaAnak(guruA, { studentId: randomUUID() });
+    expect(karangan.ok).toBe(false);
+    if (!karangan.ok) expect(karangan.code).toBe("FORBIDDEN");
+  });
+
+  it("guru juga tidak bisa mengubah, menandai, atau menghapus anak kelas lain (T-019)", async () => {
+    const { lembaga, tahun, kelas, admin } = await siapkanLembaga(5);
+    const kelasLain = await buatKelasUji(lembaga, tahun.id, "Kelompok B", "5-6");
+    const anakB = await tambahAnak(admin, { ...ANAK, classId: kelasLain });
+    expect(anakB.ok).toBe(true);
+    if (!anakB.ok) return;
+
+    const guruA = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelas] });
+
+    const ubah = await ubahAnak(guruA, { studentId: anakB.data.id, nickname: "Diubah" });
+    expect(ubah.ok).toBe(false);
+    if (!ubah.ok) expect(ubah.code).toBe("FORBIDDEN");
+
+    const keadaan = await ubahKeadaanAnak(guruA, { studentId: anakB.data.id, status: "keluar" });
+    expect(keadaan.ok).toBe(false);
+    if (!keadaan.ok) expect(keadaan.code).toBe("FORBIDDEN");
+
+    const hapus = await hapusAnak(guruA, { studentId: anakB.data.id });
+    expect(hapus.ok).toBe(false);
+    if (!hapus.ok) expect(hapus.code).toBe("FORBIDDEN");
+
+    /* tidak ada yang berubah dan kuota tetap utuh */
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+    const tetap = await bacaAnak(admin, { studentId: anakB.data.id });
+    expect(tetap.ok).toBe(true);
+    if (tetap.ok) {
+      expect(tetap.data.nickname).toBe("Naura");
+      expect(tetap.data.status).toBe("aktif");
+    }
   });
 
   it("anak lembaga lain tidak bisa dibaca, diubah, atau dihapus", async () => {

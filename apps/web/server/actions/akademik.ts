@@ -8,6 +8,7 @@ import {
   daftarAnggotaLembaga,
   daftarKelas,
   daftarTahunAjaran,
+  hapusTahunAjaran,
   ubahKelas,
   type AnggotaLembaga,
   type InputBuatKelas,
@@ -44,8 +45,15 @@ export async function ubahKelasAction(input: {
   return ubahKelas(await konteksSesi(), input);
 }
 
-/** Menugaskan guru ke kelas (wali kelas); daftar yang dikirim menggantikan penugasan lama. */
-export async function aturWaliKelasAction(input: { classId: string; userIds: string[] }): Promise<Hasil<KelasTampil>> {
+/**
+ * Menugaskan guru ke kelas: TEPAT SATU wali (namanya di rapor) dan guru pendamping.
+ * Daftar yang dikirim menggantikan penugasan lama (butir tinjauan T-020).
+ */
+export async function aturWaliKelasAction(input: {
+  classId: string;
+  waliUserId: string | null;
+  pendampingUserIds: string[];
+}): Promise<Hasil<KelasTampil>> {
   return aturWaliKelas(await konteksSesi(), input);
 }
 
@@ -55,6 +63,11 @@ export async function daftarKelasAction(input: { academicYearId: string }): Prom
 
 export async function bacaKelasAction(input: { classId: string }): Promise<Hasil<KelasTampil>> {
   return bacaKelasUntukLayar(await konteksSesi(), input);
+}
+
+/** Menghapus tahun ajaran yang salah dibuat; ditolak bila sudah punya kelas (T-021). */
+export async function hapusTahunAjaranAction(input: { academicYearId: string }): Promise<Hasil<{ academicYearId: string }>> {
+  return hapusTahunAjaran(await konteksSesi(), input);
 }
 
 export async function daftarAnggotaLembagaAction(): Promise<Hasil<AnggotaLembaga[]>> {
