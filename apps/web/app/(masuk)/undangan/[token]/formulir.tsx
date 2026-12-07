@@ -8,12 +8,17 @@ import { Panel } from "@/components/ui/Panel";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
 import { authClient } from "@/lib/auth-client";
-import { terimaUndanganAction } from "@/server/actions/undangan";
+import { daftarLewatUndanganAction, terimaUndanganAction } from "@/server/actions/undangan";
 import { TEKS } from "@/messages/id";
 
 /**
  * M2: guru membuat kata sandi lalu bergabung ke lembaga pengundang.
- * Email terkunci pada alamat yang diundang (server menolak undangan untuk email lain).
+ * Email terkunci pada alamat yang diundang: akun dibuat server dari email undangan, bukan dari
+ * isian layar ini, dan pendaftaran lewat HTTP sudah dimatikan (T-016).
+ *
+ * Bila email undangan ternyata sudah punya akun (mis. guru yang juga mengajar di PAUD lain),
+ * server menolak pembuatan akun; layar ini lalu mencoba masuk dengan kata sandi yang diketik,
+ * dan menerima undangannya. Kata sandi yang salah tidak mengubah apa pun.
  */
 export function FormUndangan({
   undanganId,
@@ -45,25 +50,43 @@ export function FormUndangan({
     setMemuat(true);
     setGalat(undefined);
 
-    /* Akun baru; bila emailnya sudah punya akun, better-auth menolak dan kita coba masuk. */
-    await authClient.signUp.email({ name: nama.trim(), email, password: sandi });
+    /* Akun baru dibuat server (T-016): email diambil dari undangan, bukan dari layar ini. */
+    const daftar = await daftarLewatUndanganAction({ undanganId, nama: nama.trim(), kataSandi: sandi });
 
-    const masuk = await authClient.signIn.email({ email, password: sandi });
-    if (masuk.error) {
-      setMemuat(false);
-      setGalat(TEKS.galat.akunSudahAda);
-      return;
-    }
+    let lembagaId: string;
+    if (daftar.ok) {
+      /* Akun baru: langsung masuk dengan kata sandi yang baru dibuat. */
+      const masuk = await authClient.signIn.email({ email: daftar.data.email, password: sandi });
+      if (masuk.error) {
+        setMemuat(false);
+        setGalat(TEKS.galat.masukOtomatisGagal);
+        return;
+      }
+      lembagaId = daftar.data.institutionId;
+    } else if (daftar.code === "CONFLICT") {
+      /* Email sudah punya akun: masuk dengan kata sandi yang diketik, lalu terima undangannya. */
+      const masuk = await authClient.signIn.email({ email, password: sandi });
+      if (masuk.error) {
+        setMemuat(false);
+        setGalat(TEKS.galat.akunSudahAda);
+        return;
+      }
 
-    const terima = await terimaUndanganAction({ invitationId: undanganId });
-    if (!terima.ok) {
+      const terima = await terimaUndanganAction({ invitationId: undanganId });
+      if (!terima.ok) {
+        setMemuat(false);
+        setGalat(terima.message);
+        return;
+      }
+      lembagaId = terima.data.institutionId;
+    } else {
       setMemuat(false);
-      setGalat(terima.message);
+      setGalat(daftar.message);
       return;
     }
 
     try {
-      await authClient.organization.setActive({ organizationId: terima.data.institutionId });
+      await authClient.organization.setActive({ organizationId: lembagaId });
     } catch {
       /* server tetap memakai keanggotaan pertama bila lembaga aktif gagal disetel */
     }

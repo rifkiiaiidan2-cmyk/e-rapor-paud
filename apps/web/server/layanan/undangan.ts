@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
+import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
-import { invitation, member, organization, user } from "@/db/schema";
+import { account, invitation, member, organization, user } from "@/db/schema";
+import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
 import { db as dbBawaan, type BasisData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
@@ -145,6 +147,86 @@ export async function bacaUndanganUntukLayar(token: string, db: BasisData = dbBa
   };
 }
 
+/* ------------------------------------------------------------------ *
+ * T-016: akun guru lahir dari tautan undangan, bukan pendaftaran bebas
+ * ------------------------------------------------------------------ */
+
+export const SkemaDaftarLewatUndangan = z.object({
+  undanganId: z.string().min(1),
+  nama: z.string().trim().min(2).max(120),
+  kataSandi: z.string().min(8).max(200),
+});
+
+export interface HasilDaftarUndangan {
+  institutionId: string;
+  userId: string;
+  email: string;
+  peran: string;
+}
+
+/**
+ * Mendaftar lewat tautan undangan (layar M2). TANPA sesi: tautannya sendiri yang menjadi bukti,
+ * sama seperti aktivasi token. Ini satu-satunya jalan membuat akun guru, karena pendaftaran
+ * lewat HTTP dimatikan di server/auth.ts (T-016).
+ *
+ * Yang diperiksa sebelum akun dibuat: undangan ada, berstatus pending, belum lewat 7 hari, dan
+ * email akun diambil DARI UNDANGAN (bukan dari isian klien), sehingga akun tidak bisa dibuat
+ * untuk alamat lain. Akun, keanggotaan, dan perubahan status undangan ditulis dalam SATU
+ * transaksi; baris undangan dikunci FOR UPDATE supaya dua permintaan bersamaan tidak membuat
+ * dua akun dari satu undangan.
+ */
+export async function daftarLewatUndangan(
+  input: z.infer<typeof SkemaDaftarLewatUndangan>,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<HasilDaftarUndangan>> {
+  return bungkus(async () => {
+    const isi = SkemaDaftarLewatUndangan.parse(input);
+    /* Hash di luar transaksi: scrypt memakan waktu, kunci baris tidak perlu ditahan selama itu. */
+    const kataSandiHash = await hashPassword(isi.kataSandi);
+
+    return await db.transaction(async (tx) => {
+      const [undangan] = await tx.select().from(invitation).where(eq(invitation.id, isi.undanganId)).for("update");
+      if (!undangan || undangan.status !== "pending") lempar(galat("NOT_FOUND", TEKS.galat.undanganTidakAda));
+      if (undangan.expiresAt.getTime() < Date.now()) lempar(galat("LOCKED", TEKS.galat.undanganKedaluwarsa));
+
+      const email = undangan.email.trim().toLowerCase();
+      const [sudahAda] = await tx.select({ id: user.id }).from(user).where(eq(user.email, email));
+      if (sudahAda) lempar(galat("CONFLICT", TEKS.galat.akunSudahAda));
+
+      const userId = randomUUID();
+      const peran = tulisPeran(bacaPeran(undangan.role ?? "guru")) || "guru";
+
+      await tx.insert(user).values({ id: userId, name: isi.nama, email });
+      await tx.insert(account).values({
+        id: randomUUID(),
+        accountId: userId,
+        providerId: "credential",
+        userId,
+        password: kataSandiHash,
+      });
+      await tx.insert(member).values({
+        id: randomUUID(),
+        organizationId: undangan.organizationId,
+        userId,
+        role: peran,
+      });
+      await tx.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, undangan.id));
+
+      await catatAudit(tx, {
+        institutionId: undangan.organizationId,
+        actorUserId: userId,
+        actorKind: "pengguna",
+        action: "invitation.accept",
+        entity: "invitation",
+        entityId: undangan.id,
+        data: { peran },
+      });
+
+      return { institutionId: undangan.organizationId, userId, email, peran };
+    });
+  });
+}
+
 /**
  * Menerima undangan. Pemanggil harus sudah punya akun dengan email yang diundang.
  * Peran dari undangan DIGABUNG dengan peran yang sudah ada (satu akun boleh beberapa peran).
@@ -163,7 +245,7 @@ export async function terimaUndangan(
     if (!undangan || undangan.status !== "pending") lempar(galat("NOT_FOUND", TEKS.galat.undanganTidakAda));
     if (undangan.expiresAt.getTime() < Date.now()) lempar(galat("LOCKED", TEKS.galat.undanganKedaluwarsa));
     if (undangan.email.toLowerCase() !== pengguna.email.toLowerCase()) {
-      lempar(galat("FORBIDDEN", "Undangan ini untuk alamat email lain. Masuk dengan email yang diundang."));
+      lempar(galat("FORBIDDEN", TEKS.galat.undanganEmailLain));
     }
 
     return await db.transaction(async (tx) => {

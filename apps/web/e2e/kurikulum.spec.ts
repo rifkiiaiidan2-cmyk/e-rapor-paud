@@ -20,6 +20,10 @@ import { Client } from "pg";
  * Data uji: satu akun pengelola (email dari SUPER_ADMIN_EMAILS), satu akun guru, satu lembaga
  * palsu, dan satu versi template hasil salinan berkas buku dengan KODE unik per jalannya
  * (isinya tetap berkas buku asli: 266 TP). Semua dihapus lagi di akhir. Hanya data palsu.
+ *
+ * Akun pengelola dibuat LANGSUNG DI BASIS DATA, seperti akun guru, bukan lewat pendaftaran:
+ * sejak T-016 POST /api/auth/sign-up/email ditolak (server/auth.ts disableSignUp), dan akun
+ * pengelola platform memang hanya lahir dari skrip `pnpm buat-pengelola`.
  */
 const AKAR_APLIKASI = dirname(dirname(fileURLToPath(import.meta.url)));
 /* @next/env hanya CommonJS hasil bundel ncc: fungsinya diambil dari default import. */
@@ -42,6 +46,17 @@ test.describe("P3 Template kurikulum", () => {
   test.describe.configure({ mode: "serial" });
 
   let klien: Client | null = null;
+  /** Akun pengelola uji yang dibuat tes ini; hanya akun inilah yang dihapus di akhir. */
+  let pengelolaDibuat: string | null = null;
+
+  /**
+   * Prasyarat tes tidak terpenuhi. Di lokal tes dilewati; di CI DILEMPAR galat supaya gagal,
+   * bukan lolos diam-diam (pola db/koneksi.test.ts, T-008 dan T-017).
+   */
+  function lewatiAtauGagal(sebab: string): void {
+    if (process.env.CI) throw new Error(sebab);
+    test.skip(true, sebab);
+  }
 
   test.beforeAll(async () => {
     const calon = new Client({ connectionString: URL_DB, connectionTimeoutMillis: 3000 });
@@ -51,36 +66,56 @@ test.describe("P3 Template kurikulum", () => {
     } catch {
       klien = null;
     }
+    if (!klien || !emailPengelola) return;
+
+    /*
+     * Akun pengelola dibuat di basis data dengan hash Better Auth yang sama, karena pendaftaran
+     * lewat HTTP sudah dimatikan (T-016). Bila akun dengan email itu sudah ada di basis data
+     * lokal, akun itu DIPAKAI apa adanya dan tidak diubah: bisa jadi itu akun sungguhan pemilik
+     * mesin, dan tes tidak boleh mengganti kata sandinya.
+     */
+    const { hashPassword } = await import("better-auth/crypto");
+    const [sudah] = (await klien.query('select id from "user" where email = $1', [emailPengelola])).rows as {
+      id: string;
+    }[];
+    if (sudah) return;
+
+    pengelolaDibuat = randomUUID();
+    await klien.query('insert into "user" (id, name, email) values ($1, $2, $3)', [
+      pengelolaDibuat,
+      "Pengelola Uji",
+      emailPengelola,
+    ]);
+    await klien.query(
+      "insert into account (id, account_id, provider_id, user_id, password) values ($1, $2, 'credential', $3, $4)",
+      [randomUUID(), pengelolaDibuat, pengelolaDibuat, await hashPassword(SANDI)],
+    );
   });
 
   test.afterAll(async () => {
-    await klien?.end();
+    const db = klien;
+    if (!db) return;
+    if (pengelolaDibuat) {
+      /* Akun pengelola uji tidak boleh tertinggal di basis data (T-016 butir 5). */
+      await db.query("delete from session where user_id = $1", [pengelolaDibuat]);
+      await db.query("delete from account where user_id = $1", [pengelolaDibuat]);
+      await db.query("delete from member where user_id = $1", [pengelolaDibuat]);
+      await db.query('delete from "user" where id = $1', [pengelolaDibuat]);
+    }
+    await db.end();
   });
 
-  /** Masuk lewat API aplikasi (Better Auth). Akun pengelola hanya bisa ada satu per email. */
+  /** Masuk sebagai pengelola platform lewat layar masuk (email dari SUPER_ADMIN_EMAILS). */
   async function masukSebagaiPengelola(halaman: Page) {
     await halaman.goto("/masuk", { waitUntil: "networkidle" });
-    const hasil = await halaman.evaluate(
-      async ({ email, sandi }) => {
-        const daftar = await fetch("/api/auth/sign-up/email", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ email, password: sandi, name: "Pengelola Uji" }),
-        });
-        const masuk = await fetch("/api/auth/sign-in/email", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ email, password: sandi }),
-        });
-        return { daftar: daftar.status, masuk: masuk.status };
-      },
-      { email: emailPengelola, sandi: SANDI },
-    );
-    expect(
-      hasil.masuk,
-      `tidak bisa masuk sebagai pengelola ${emailPengelola} (daftar=${hasil.daftar}, masuk=${hasil.masuk}). ` +
-        "Akun dengan email itu mungkin sudah ada dengan kata sandi lain; tes ini tidak mengubahnya.",
-    ).toBe(200);
+    await bidang(halaman, "Email").fill(emailPengelola);
+    await bidang(halaman, "Kata sandi").fill(SANDI);
+    await halaman.getByRole("button", { name: "Masuk" }).click();
+    await expect(
+      halaman,
+      `tidak bisa masuk sebagai pengelola ${emailPengelola}. Akun dengan email itu mungkin sudah ada ` +
+        "dengan kata sandi lain; tes ini tidak mengubahnya.",
+    ).toHaveURL(/\/pilih-peran$/);
   }
 
   /** Akun guru di lembaga palsu: bukan pengelola platform, jadi P3 harus menolaknya. */
@@ -116,10 +151,9 @@ test.describe("P3 Template kurikulum", () => {
   }
 
   test("pengelola mengimpor berkas buku lewat formulir, lalu pohon Elemen 1 terbuka", async ({ page }) => {
-    test.skip(!klien, "PostgreSQL tidak menyala; tes impor kurikulum dilewati.");
-    test.skip(!emailPengelola, "SUPER_ADMIN_EMAILS kosong; tes impor kurikulum butuh email pengelola.");
     const db = klien;
-    if (!db) return;
+    if (!db) return lewatiAtauGagal("PostgreSQL tidak menyala; tes impor kurikulum butuh basis data.");
+    if (!emailPengelola) return lewatiAtauGagal("SUPER_ADMIN_EMAILS kosong; tes impor kurikulum butuh email pengelola.");
 
     const kode = `${AWALAN_UJI}${randomUUID().slice(0, 8)}`;
     try {
@@ -163,10 +197,9 @@ test.describe("P3 Template kurikulum", () => {
   });
 
   test("berkas rusak ditolak tanpa menambah versi", async ({ page }) => {
-    test.skip(!klien, "PostgreSQL tidak menyala; tes impor kurikulum dilewati.");
-    test.skip(!emailPengelola, "SUPER_ADMIN_EMAILS kosong; tes impor kurikulum butuh email pengelola.");
     const db = klien;
-    if (!db) return;
+    if (!db) return lewatiAtauGagal("PostgreSQL tidak menyala; tes impor kurikulum butuh basis data.");
+    if (!emailPengelola) return lewatiAtauGagal("SUPER_ADMIN_EMAILS kosong; tes impor kurikulum butuh email pengelola.");
 
     const kode = `${AWALAN_UJI}rusak-${randomUUID().slice(0, 8)}`;
     try {
@@ -189,9 +222,8 @@ test.describe("P3 Template kurikulum", () => {
   });
 
   test("guru dialihkan dari /pengelola/kurikulum", async ({ page }) => {
-    test.skip(!klien, "PostgreSQL tidak menyala; tes pengalihan peran dilewati.");
     const db = klien;
-    if (!db) return;
+    if (!db) return lewatiAtauGagal("PostgreSQL tidak menyala; tes pengalihan peran butuh basis data.");
 
     const dibuat = await masukSebagaiGuru(page, db);
     try {

@@ -15,6 +15,7 @@
     "test": "pnpm --filter @erapor/web test",
     "test:unit": "pnpm --filter @erapor/web test:unit",
     "test:e2e": "pnpm --filter @erapor/web test:e2e",
+    "buat-pengelola": "pnpm --filter @erapor/web buat-pengelola",
     "db:generate": "pnpm --filter @erapor/web db:generate",
     "db:migrate": "pnpm --filter @erapor/web db:migrate",
     "db:cek": "pnpm --filter @erapor/web db:cek",

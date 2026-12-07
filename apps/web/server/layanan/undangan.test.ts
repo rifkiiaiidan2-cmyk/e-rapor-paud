@@ -1,12 +1,14 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { invitation, member, organization } from "@/db/schema";
+import { auditLogs, account, invitation, member, organization, user } from "@/db/schema";
 import { buatPengguna, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
+import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
 import {
   MASA_BERLAKU_UNDANGAN_HARI,
   bacaUndanganUntukLayar,
+  daftarLewatUndangan,
   terimaUndangan,
   undangGuru,
 } from "@/server/layanan/undangan";
@@ -203,6 +205,149 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
       .set({ status: "pending", expiresAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
       .where(eq(invitation.id, dibuat.data.id));
     expect((await bacaUndanganUntukLayar(dibuat.data.id)).status).toBe("kedaluwarsa");
+  });
+});
+
+/**
+ * T-016: akun guru lahir dari tautan undangan. Pendaftaran lewat HTTP dimatikan
+ * (server/auth.ts), jadi inilah satu-satunya jalan membuat akun guru.
+ */
+describe.skipIf(!dbSiap)("pendaftaran lewat undangan", () => {
+  let adminId: string;
+  const SANDI = "sandi-guru-2026";
+
+  beforeAll(async () => {
+    await siapkanDb();
+  });
+
+  beforeEach(async () => {
+    await kosongkanDb();
+    await db.insert(organization).values({ id: LEMBAGA, name: "KB Tunas Melati", slug: "kb-tunas-melati" });
+    adminId = await buatPengguna("admin@contoh.invalid", "Admin Uji");
+  });
+
+  /** Pengguna selain admin pengundang (admin sudah ada di setiap tes). */
+  async function penggunaSelainAdmin() {
+    return (await db.select().from(user)).filter((baris) => baris.id !== adminId);
+  }
+
+  /** Undangan pending yang dibuat lewat layanan sungguhan (bukan disisipkan langsung). */
+  async function siapkanUndangan(email = "guru@contoh.invalid"): Promise<string> {
+    const dibuat = await undangGuru(konteksAdmin(adminId), { email });
+    if (!dibuat.ok) throw new Error(dibuat.message);
+    return dibuat.data.id;
+  }
+
+  it("membuat akun, keanggotaan, dan menerima undangan dalam satu langkah", async () => {
+    const undanganId = await siapkanUndangan();
+
+    const hasil = await daftarLewatUndangan({ undanganId, nama: "Guru Baru", kataSandi: SANDI });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+
+    expect(hasil.data.institutionId).toBe(LEMBAGA);
+    expect(hasil.data.email).toBe("guru@contoh.invalid");
+    expect(hasil.data.peran).toBe("guru");
+
+    const [pengguna] = await db.select().from(user).where(eq(user.email, "guru@contoh.invalid"));
+    expect(pengguna?.id).toBe(hasil.data.userId);
+    expect(pengguna?.name).toBe("Guru Baru");
+
+    const [kredensial] = await db.select().from(account).where(eq(account.userId, hasil.data.userId));
+    expect(kredensial?.providerId).toBe("credential");
+    expect(kredensial?.password).toBeTruthy();
+    expect(kredensial?.password).not.toBe(SANDI);
+
+    const [anggota] = await db.select().from(member).where(eq(member.userId, hasil.data.userId));
+    expect(anggota?.organizationId).toBe(LEMBAGA);
+    expect(anggota?.role).toBe("guru");
+
+    const [undangan] = await db.select().from(invitation).where(eq(invitation.id, undanganId));
+    expect(undangan?.status).toBe("accepted");
+
+    const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
+    expect(audit?.entityId).toBe(undanganId);
+    expect(audit?.institutionId).toBe(LEMBAGA);
+
+    /* Kata sandi yang disimpan benar-benar bisa dipakai masuk (hash Better Auth yang sama). */
+    const masuk = await auth.api.signInEmail({ body: { email: "guru@contoh.invalid", password: SANDI } });
+    expect(masuk.user.id).toBe(hasil.data.userId);
+  });
+
+  it("email akun diambil dari undangan, bukan dari isian klien", async () => {
+    const undanganId = await siapkanUndangan("guru@contoh.invalid");
+
+    /*
+     * Klien tidak bisa menyelipkan email lain: skema Zod membuang kunci asing, dan yang dipakai
+     * adalah invitation.email. Kalau ini bocor, tautan undangan bisa dipakai membuat akun untuk
+     * alamat siapa pun.
+     */
+    const menyusup = { undanganId, nama: "Penyusup", kataSandi: SANDI, email: "lain@contoh.invalid" };
+    const hasil = await daftarLewatUndangan(menyusup);
+    expect(hasil.ok).toBe(true);
+
+    expect(await db.select().from(user).where(eq(user.email, "lain@contoh.invalid"))).toHaveLength(0);
+    const dibuat = await penggunaSelainAdmin();
+    expect(dibuat).toHaveLength(1);
+    expect(dibuat[0]?.email).toBe("guru@contoh.invalid");
+  });
+
+  it("undangan yang sudah dipakai tidak bisa membuat akun kedua", async () => {
+    const undanganId = await siapkanUndangan();
+    expect((await daftarLewatUndangan({ undanganId, nama: "Guru Baru", kataSandi: SANDI })).ok).toBe(true);
+
+    const kedua = await daftarLewatUndangan({ undanganId, nama: "Guru Kedua", kataSandi: SANDI });
+    expect(kedua.ok).toBe(false);
+    if (!kedua.ok) expect(kedua.code).toBe("NOT_FOUND");
+    expect(await penggunaSelainAdmin()).toHaveLength(1);
+  });
+
+  it("undangan kedaluwarsa ditolak tanpa membuat akun", async () => {
+    const undanganId = await siapkanUndangan();
+    await db
+      .update(invitation)
+      .set({ expiresAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
+      .where(eq(invitation.id, undanganId));
+
+    const hasil = await daftarLewatUndangan({ undanganId, nama: "Guru Baru", kataSandi: SANDI });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.code).toBe("LOCKED");
+    expect(await penggunaSelainAdmin()).toHaveLength(0);
+  });
+
+  it("undangan yang tidak ada ditolak", async () => {
+    const hasil = await daftarLewatUndangan({ undanganId: "undangan-tidak-ada", nama: "Guru Baru", kataSandi: SANDI });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.code).toBe("NOT_FOUND");
+  });
+
+  it("email yang sudah punya akun ditolak, akun lama tidak berubah", async () => {
+    const undanganId = await siapkanUndangan();
+    const akunLama = await buatPengguna("guru@contoh.invalid", "Guru Lama");
+
+    const hasil = await daftarLewatUndangan({ undanganId, nama: "Guru Baru", kataSandi: SANDI });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.code).toBe("CONFLICT");
+
+    const dibuat = await penggunaSelainAdmin();
+    expect(dibuat).toHaveLength(1);
+    expect(dibuat[0]?.id).toBe(akunLama);
+    const [undangan] = await db.select().from(invitation).where(eq(invitation.id, undanganId));
+    expect(undangan?.status).toBe("pending");
+  });
+
+  it("kata sandi kurang dari 8 karakter ditolak sebelum akun dibuat", async () => {
+    const undanganId = await siapkanUndangan();
+    const hasil = await daftarLewatUndangan({ undanganId, nama: "Guru Baru", kataSandi: "pendek" });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.code).toBe("VALIDATION");
+    expect(await penggunaSelainAdmin()).toHaveLength(0);
+  });
+
+  it("undangan yang diterima lewat akun baru berstatus sudah dipakai di layar M2", async () => {
+    const undanganId = await siapkanUndangan();
+    await daftarLewatUndangan({ undanganId, nama: "Guru Baru", kataSandi: SANDI });
+    expect((await bacaUndanganUntukLayar(undanganId)).status).toBe("sudahDipakai");
   });
 });
 

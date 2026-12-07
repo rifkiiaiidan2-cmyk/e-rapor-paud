@@ -43,6 +43,8 @@ SUPER_ADMIN_EMAILS=rifkiiaiidan2@example.invalid
 
 `SUPER_ADMIN_EMAILS` diisi pemilik produk sendiri di `.env`; contoh di atas sengaja tidak valid.
 
+Satu `.env` saja, di AKAR repo. Berkas itu dimuat `next.config.mjs` (lewat `loadEnvConfig`) dan `apps/web/scripts/muat-env.mjs` untuk skrip Node; jangan membuat `apps/web/.env` atau `.env.local` — salinan kedua mudah tertinggal dan membuat nilai di server berbeda dari nilai di skrip. Di CI berkas ini tidak ada; nilainya datang dari env job (`.github/workflows/ci.yml`).
+
 ## Git dan GitHub
 
 - Remote `origin`: repo privat `rifkiiaiidan2-cmyk/e-rapor-paud`, cabang `main`.

@@ -26,7 +26,9 @@ export type AksiAudit =
   | "token.failed"
   | "quota.add"
   | "student.delete"
-  | "curriculum.import";
+  | "curriculum.import"
+  /* T-016: akun guru lahir dari tautan undangan, bukan dari pendaftaran bebas. */
+  | "invitation.accept";
 
 export interface EntriAudit {
   institutionId?: string | null;

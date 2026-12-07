@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
-import { user } from "@/db/schema";
+import { account, user } from "@/db/schema";
 import { db, URL_DATABASE } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
 import type { PeranLembaga } from "@/server/peran";
@@ -53,6 +54,25 @@ export async function kosongkanDb(): Promise<void> {
 export async function buatPengguna(email?: string, nama = "Pengguna Uji"): Promise<string> {
   const id = randomUUID();
   await db.insert(user).values({ id, name: nama, email: email ?? `uji-${id.slice(0, 8)}@example.invalid` });
+  return id;
+}
+
+/**
+ * Membuat akun dengan kata sandi, seperti hasil aktivasi token atau tautan undangan.
+ * Sejak T-016 pendaftaran lewat HTTP dimatikan (server/auth.ts), jadi tes tidak bisa lagi
+ * memakai auth.api.signUpEmail; akun dibuat langsung di basis data dengan hash Better Auth
+ * yang sama, lalu diuji lewat auth.api.signInEmail.
+ */
+export async function buatAkunSandi(email: string, kataSandi: string, nama = "Pengguna Uji"): Promise<string> {
+  const id = randomUUID();
+  await db.insert(user).values({ id, name: nama, email });
+  await db.insert(account).values({
+    id: randomUUID(),
+    accountId: id,
+    providerId: "credential",
+    userId: id,
+    password: await hashPassword(kataSandi),
+  });
   return id;
 }
 

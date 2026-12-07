@@ -64,6 +64,17 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   emailAndPassword: {
     enabled: true,
+    /*
+     * Pendaftaran lewat HTTP DIMATIKAN (T-016). Tanpa ini, siapa pun bisa
+     * POST /api/auth/sign-up/email dengan email apa saja; karena pengelola platform hanya
+     * ditentukan oleh SUPER_ADMIN_EMAILS (server/peran.ts), orang pertama yang mendaftar
+     * dengan email itu langsung menjadi pengelola. Akun hanya lahir di server:
+     *   - aktifkanToken() saat PAUD mengaktifkan token (layanan/token.ts),
+     *   - daftarLewatUndangan() saat guru membuka tautan undangan (layanan/undangan.ts),
+     *   - skrip CLI `pnpm buat-pengelola <email>` untuk akun pengelola platform.
+     * Masuk (sign-in) tetap terbuka seperti biasa.
+     */
+    disableSignUp: true,
     /* PRD bagian Keamanan: kata sandi minimal 8 karakter. */
     minPasswordLength: 8,
     /* Belum ada SMTP (langkah 12); verifikasi email tidak diwajibkan dulu. */

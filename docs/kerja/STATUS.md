@@ -2,13 +2,13 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: backend-rapor (laporan [012])
+Diperbarui: 2026-12-07, oleh: agent backend-rapor (laporan [013], menutup T-016 dan T-017)
 
 ## Sekarang
 
 - Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
 - Sedang dikerjakan: belum ada
-- Tertahan: tidak ada. T-012 sampai T-015 dikerjakan di [011] dan [012] (menunggu tinjauan); T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
+- Tertahan: tidak ada. T-016 (WAJIB) dan T-017 ditutup di [013], menunggu tinjauan. Terbuka: T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -44,6 +44,7 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 Layar langkah 2 (laporan 004, dirapikan di 005): isian M6-1 DAN kode token disimpan di sessionStorage sampai akun dibuat (token baru terpakai di M6-2). Kode token tidak pernah dibawa di URL; /aktivasi/data dan /aktivasi/akun memeriksanya lewat cekTokenAction di PenjagaToken, dan aktifkanToken memeriksa ulang di server. M4 hanya mengganti lembaga aktif dan menu; hak akses tetap dari seluruh peran akun di server. Beranda: kepala/admin ke /kelas-anak, guru ke /.
 - 2026-12-07 Halaman tidak membaca tabel sendiri (laporan 006): nama lembaga dan kuota lewat `server/layanan/lembaga.ts` (`bacaNamaLembaga`, `bacaRingkasLembaga`) yang memanggil `authorize` dan `scoped`. /kelas-anak memakai aksi `token.lihat` dan menampilkan `sisa`, bukan `total`. Tes koneksi PostgreSQL (`db/koneksi.test.ts`) hanya dilewati bila sambungan gagal; di CI kegagalan sambungan = tes gagal.
 - 2026-12-07 Kurikulum (laporan 007): tabel curriculum_versions + curriculum_nodes GLOBAL (tanpa institution_id), dijaga authorize("kurikulum.kelola"). Versi baru langsung aktif dan yang lama diarsip; kode template yang sudah diimpor ditolak CONFLICT. Validator (lib/kurikulum/) menolak kode ganda, sub-elemen tanpa TP, judul kosong; teks TP ganda DITERIMA (3.D.I TP 4 dan 5). "Dipakai N lembaga" baru diisi di langkah 4 dari academic_years.
+- 2026-12-07 T-016 (laporan 013): pendaftaran lewat HTTP dimatikan (`disableSignUp`). Akun hanya lahir dari aktivasi token, tautan undangan (`daftarLewatUndangan`: satu transaksi, FOR UPDATE, audit `invitation.accept`), atau skrip `pnpm buat-pengelola <email>` yang hanya menerima email di SUPER_ADMIN_EMAILS. `e2e/akun.spec.ts` membuktikan endpoint menolak 400 EMAIL_PASSWORD_SIGN_UP_DISABLED; uji mutasi (disableSignUp false) membuat tes itu gagal. e2e kurikulum kini membuat akun pengelola di DB lalu menghapusnya.
 - 2026-12-07 Admin lembaga TIDAK mengisi ceklis, data semester, narasi, atau mengajukan rapor. Sudah tertulis di tabel hak akses Spesifikasi teknis (kolom Admin: Tidak), jadi bukan pertanyaan terbuka. Akun pertama tetap bisa karena juga memegang kepala_satuan.
 - 2026-12-07 T-010 (laporan 008): isian M6-1 dibaca PenjagaToken lalu dioper ke FormAkun sebagai prop (bukan useSyncExternalStore), dan /undangan/<id> membaca undangan lewat `bacaUndanganUntukLayar` di server/layanan/undangan.ts yang juga memeriksa 7 hari, sehingga tidak ada setState di badan effect dan tidak ada Date.now() saat render.
 - 2026-12-07 Kurikulum T-011 (laporan 009): kunci asing curriculum_nodes (version_id, parent_id) memakai ON DELETE restrict lewat migrasi 0002; versi hanya diarsip, tidak dihapus. Aturan untuk langkah 5+: setiap FK baru yang menunjuk curriculum_nodes juga restrict.
