@@ -15,7 +15,11 @@ import { muatEnv } from "./muat-env.mjs";
  *   1. tamu (tanpa sesi) diarahkan ke /masuk;
  *   2. keadaan kosong tampil sebelum ada versi, lalu impor lewat formulir sungguhan;
  *   3. pohon versi tampil sesudah impor (343 simpul, 266 TP) dan elemen bisa dibuka;
- *   4. halaman tidak melebar di 375px dan 1280px; hanya ada satu Tombol utama per layar.
+ *   4. halaman tidak melebar di 375px dan 1280px; hanya ada satu Tombol utama per layar;
+ *   5. daftar versi: TabelData hanya di laptop, BarisDaftar hanya di HP, dan keadaan
+ *      Aktif/Arsip terbaca tanpa menggeser apa pun (T-012);
+ *   6. tautan "Impor versi baru (JSON)" di kepala laptop menggulir ke formulir impor (T-014);
+ *   7. setiap <summary> pohon punya tanda buka sendiri (T-013).
  *
  * Pakai: node scripts/foto-kurikulum.mjs   (server dev harus jalan di port 3000)
  */
@@ -81,6 +85,42 @@ try {
     const tombolUtama = await halaman.locator("button.bg-pita").count();
     catat(tombolUtama === 1, `hanya satu Tombol utama per layar (didapat ${tombolUtama})`);
 
+    /* 5b. Daftar versi menurut lebar layar (T-012): tabel di laptop, baris daftar di HP. */
+    const tabelTerlihat = await halaman.locator("table").first().isVisible();
+    catat(tabelTerlihat === (u.nama === "laptop"), `tabel versi hanya tampil di laptop (tampil=${tabelTerlihat})`);
+    const barisHP = await halaman.locator("ul li");
+    const jumlahBarisHP = await barisHP.count();
+    catat(jumlahBarisHP === 1, `daftar versi di HP berisi 1 baris (didapat ${jumlahBarisHP})`);
+    const daftarTerlihat = jumlahBarisHP > 0 && (await barisHP.first().isVisible());
+    catat(daftarTerlihat === (u.nama === "hp"), `daftar baris hanya tampil di HP (tampil=${daftarTerlihat})`);
+    const keadaan = halaman.getByText("Aktif", { exact: true }).filter({ visible: true });
+    catat((await keadaan.count()) > 0, `keadaan Aktif terbaca tanpa menggeser (${u.nama})`);
+    const kodeTemplate = halaman.getByText("buku-lacp-paud-2025", { exact: true }).filter({ visible: true });
+    catat((await kodeTemplate.count()) > 0, `kode template terbaca (${u.nama})`);
+    /* Keadaan harus utuh di dalam layar, bukan hanya "ada di DOM". */
+    const kotakKeadaan = await keadaan.first().boundingBox();
+    catat(
+      kotakKeadaan !== null && kotakKeadaan.x + kotakKeadaan.width <= u.width,
+      `keadaan tidak terpotong (kanan=${kotakKeadaan ? Math.round(kotakKeadaan.x + kotakKeadaan.width) : "?"}px, layar ${u.width}px)`,
+    );
+
+    /* 5c. Tanda buka pohon (T-013): tiap summary punya chevron sendiri. */
+    const chevron = await halaman.locator("details summary svg").count();
+    catat(chevron === elemenPohon, `tiap summary punya tanda buka (${chevron} chevron, ${elemenPohon} elemen)`);
+
+    /* 5d. Tautan impor di kepala laptop (T-014) menggulir ke formulir. */
+    if (u.nama === "laptop") {
+      const tautan = halaman.locator('a[href="#impor"]').filter({ visible: true });
+      const jumlahTautan = await tautan.count();
+      catat(jumlahTautan === 1, `tautan "Impor versi baru" di kepala laptop (didapat ${jumlahTautan})`);
+      if (jumlahTautan === 1) {
+        await tautan.first().click();
+        await halaman.waitForTimeout(400);
+        catat(await halaman.locator("#berkas-kurikulum").isVisible(), "tautan membuka bagian formulir impor");
+        await halaman.goto(DASAR + "/pengelola/kurikulum", { waitUntil: "networkidle" });
+      }
+    }
+
     const lebar = await halaman.evaluate(() => document.documentElement.scrollWidth);
     catat(lebar <= u.width, `tidak melebar (${lebar}px <= ${u.width}px)`);
     const judul = await halaman.locator("h1:visible").first().innerText();
@@ -93,6 +133,17 @@ try {
     await halaman.locator("details").first().locator("li").first().waitFor({ timeout: 15000 });
     const tpTerlihat = await halaman.locator("details").first().locator("li").count();
     catat(tpTerlihat > 0, `elemen pertama berisi ${tpTerlihat} TP terlihat`);
+    /* Chevron berputar 90 derajat saat terbuka (T-013), bukan hanya ada. */
+    /* Tailwind v4 memutar lewat properti `rotate`, bukan `transform`; keduanya diperiksa. */
+    const putar = await halaman
+      .locator("details")
+      .first()
+      .locator("summary svg")
+      .evaluate((el) => {
+        const g = getComputedStyle(el);
+        return `rotate=${g.rotate} transform=${g.transform}`;
+      });
+    catat(!putar.includes("rotate=none") || !putar.includes("transform=none"), `chevron berputar saat terbuka (${putar})`);
     await potret(halaman, "P3-pohon-dibuka", u);
 
     /* 7. Berkas rusak ditolak: pesannya menyebut sebabnya dan tidak menambah versi. */

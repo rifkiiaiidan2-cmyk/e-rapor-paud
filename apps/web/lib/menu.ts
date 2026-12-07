@@ -5,6 +5,8 @@ import {
   FileCheck2,
   GraduationCap,
   KeyRound,
+  Layers,
+  Library,
   Link2,
   ListChecks,
   Printer,
@@ -80,8 +82,9 @@ const ADMIN: { laptop: ItemMenu[]; hp: ItemMenu[] } = {
 const PENGELOLA: ItemMenu[] = [
   { href: "/pengelola/lembaga", label: TEKS.menu.lembaga, ikon: Building2 },
   { href: "/pengelola/token", label: TEKS.menu.token, ikon: KeyRound },
-  { href: "/pengelola/kurikulum", label: TEKS.menu.kurikulum, ikon: BookOpen },
-  { href: "/pengelola/bank-narasi", label: TEKS.menu.bankNarasi, ikon: BookOpen },
+  /* Kurikulum dan Bank narasi berbagi ikon BookOpen sampai laporan 010; gambar P3 membedakannya. */
+  { href: "/pengelola/kurikulum", label: TEKS.menu.kurikulum, ikon: Layers },
+  { href: "/pengelola/bank-narasi", label: TEKS.menu.bankNarasi, ikon: Library },
   { href: "/pengelola/log", label: TEKS.menu.logAudit, ikon: ScrollText },
 ];
 

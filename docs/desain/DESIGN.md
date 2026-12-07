@@ -137,7 +137,8 @@ Di HP, tabel lebar digulir menyamping di dalam kotaknya (`TabelData` sudah begit
 | `TautanTombol` | Tombol.tsx | Tautan yang tampil sebagai tombol karena berpindah halaman ("Aktifkan PAUD dengan token", "Kembali ke halaman masuk") | Tombol untuk aksi; untuk aksi pakai `Tombol` |
 | `BarisPilihan` | BarisPilihan.tsx | Baris lebar penuh berjudul + keterangan + panah: memilih peran/lembaga (M4) | Daftar anak (itu GrupAnak/BarisAnak) |
 | `DaftarLangkah` | Langkah.tsx | Daftar langkah penyiapan bernomor di beranda sesudah aktivasi (M6-3) | Daftar tugas berulang di layar kerja |
-| `TabelData` | Formulir.tsx | Tabel admin: anak, token, lembaga, log | Kepala tabel navy (navy khusus ceklis) |
+| `TabelData` | Formulir.tsx | Tabel admin: anak, token, lembaga, log. Di HP disembunyikan (`hidden lg:block`) bila ada padanan `BarisDaftar` | Kepala tabel navy (navy khusus ceklis) |
+| `BarisDaftar` | BarisDaftar.tsx | Baris daftar admin di HP (7.8): judul + kode, satu baris angka ringkas, tanda kanan (mis. keadaan ikon + kata), panah karena berpindah halaman | Tabel lebar di HP; daftar anak (itu `BarisAnak`) |
 | `Kosong` | Formulir.tsx | Keadaan kosong: sebut apa yang belum ada + satu aksi | Layar kosong tanpa arahan |
 | `UnggahBerkas` | UnggahBerkas.tsx | Layar yang menerima berkas dari perangkat: impor template kurikulum (P3), impor Excel (A4), pasfoto, bukti transfer | Kotak unggah buatan sendiri di halaman; input berkas tanpa label |
 
@@ -255,7 +256,7 @@ Latar `latar`, satu panel `kertas rounded-sedang border border-garis` maks. `max
 
 ### 7.8 Pola daftar/tabel admin (data anak, token, lembaga, log)
 
-KepalaLaptop (judul + tombol utama di `kanan`, mis. "Tambah anak") → baris saring (BidangPilih/Bidang cari, sebaris) → `TabelData` → `Kosong` bila tidak ada data. Di HP: KepalaHP + daftar (`GrupAnak`/`BarisAnak` atau baris sejenis), bukan tabel lebar, kecuali tabel memang perlu dibandingkan per kolom.
+KepalaLaptop (judul + tombol utama di `kanan`, mis. "Tambah anak") → baris saring (BidangPilih/Bidang cari, sebaris) → `TabelData` → `Kosong` bila tidak ada data. Di HP: KepalaHP + daftar (`GrupAnak`/`BarisAnak` untuk anak, `BarisDaftar` untuk daftar admin lain), bukan tabel lebar: kolom terakhir tabel selalu terpotong di 375px. Tabel hanya di laptop (`hidden lg:block`).
 
 ### 7.9 Pola formulir (data semester, identitas anak, pengaturan, impor)
 

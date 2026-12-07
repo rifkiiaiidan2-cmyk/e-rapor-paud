@@ -203,6 +203,8 @@ export const TEKS = {
     pohonJudul: "Isi versi yang dibuka",
     pohonPetunjuk: "Buka satu elemen untuk melihat capaian, sub-elemen, dan TP di dalamnya.",
     versiInfo: (versi: number, tanggal: string) => `Versi ${versi}, diimpor ${tanggal}.`,
+    /* satu baris ringkas daftar versi di HP (P3): "Versi 1 · 266 TP · 0 lembaga" */
+    ringkasVersi: (versi: number, tp: number, dipakai: string) => `Versi ${versi} · ${tp} TP · ${dipakai}`,
     capaian: (kode: string, judul: string) => `Capaian ${kode}: ${judul}`,
     dimensiJudul: "Dimensi kokurikulum",
     butirJudul: "Butir tumbuh kembang",
