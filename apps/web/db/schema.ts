@@ -308,6 +308,12 @@ export const curriculumVersions = pgTable(
  * - simpul akar: parent_id null, dan di PostgreSQL NULL tidak pernah bentrok, jadi
  *   keunikan akar dijaga indeks parsial (version_id, kind, code). kind ikut dihitung
  *   karena elemen "1" dan dimensi "1" memang sama-sama ada.
+ *
+ * Kedua kunci asing memakai ON DELETE restrict (butir tinjauan T-011), BUKAN cascade:
+ * mulai langkah 5 hasil ceklis dan narasi menunjuk curriculum_nodes, sehingga satu DELETE
+ * pada curriculum_versions tidak boleh ikut menghapus pohon dan memutus nilai rapor anak.
+ * Versi memang tidak pernah dihapus, hanya diarsip. Kunci asing baru yang menunjuk
+ * curriculum_nodes wajib memakai restrict juga.
  */
 export const curriculumNodes = pgTable(
   "curriculum_nodes",
@@ -315,8 +321,8 @@ export const curriculumNodes = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     versionId: uuid("version_id")
       .notNull()
-      .references(() => curriculumVersions.id, { onDelete: "cascade" }),
-    parentId: uuid("parent_id").references((): AnyPgColumn => curriculumNodes.id, { onDelete: "cascade" }),
+      .references(() => curriculumVersions.id, { onDelete: "restrict" }),
+    parentId: uuid("parent_id").references((): AnyPgColumn => curriculumNodes.id, { onDelete: "restrict" }),
     kind: text("kind").notNull(),
     /** '1', 'A', 'I', '1' — sesuai buku; TP memakai nomor urutnya sebagai kode */
     code: text("code").notNull(),

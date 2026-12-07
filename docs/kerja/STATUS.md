@@ -2,13 +2,13 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: ui-rapor (laporan 008)
+Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 009)
 
 ## Sekarang
 
 - Langkah aktif: 3. Template kurikulum (langkah 2 diterima)
 - Sedang dikerjakan: sisi server langkah 3 diterima (laporan 007); halaman P3 belum
-- Tertahan: tidak ada. T-010 ditutup di [008]: `pnpm lint` lolos tanpa mematikan aturan. Terbuka: T-011 (FK kurikulum), T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
+- Tertahan: tidak ada. T-010 ditutup di [008] (`pnpm lint` lolos) dan T-011 di [009] (FK kurikulum jadi restrict, migrasi 0002). Terbuka: T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -46,6 +46,8 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 Kurikulum (laporan 007): tabel curriculum_versions + curriculum_nodes GLOBAL (tanpa institution_id), dijaga authorize("kurikulum.kelola"). Versi baru langsung aktif dan yang lama diarsip; kode template yang sudah diimpor ditolak CONFLICT. Validator (lib/kurikulum/) menolak kode ganda, sub-elemen tanpa TP, judul kosong; teks TP ganda DITERIMA (3.D.I TP 4 dan 5). "Dipakai N lembaga" baru diisi di langkah 4 dari academic_years.
 - 2026-12-07 Admin lembaga TIDAK mengisi ceklis, data semester, narasi, atau mengajukan rapor. Sudah tertulis di tabel hak akses Spesifikasi teknis (kolom Admin: Tidak), jadi bukan pertanyaan terbuka. Akun pertama tetap bisa karena juga memegang kepala_satuan.
 - 2026-12-07 T-010 (laporan 008): isian M6-1 dibaca PenjagaToken lalu dioper ke FormAkun sebagai prop (bukan useSyncExternalStore), dan /undangan/<id> membaca undangan lewat `bacaUndanganUntukLayar` di server/layanan/undangan.ts yang juga memeriksa 7 hari, sehingga tidak ada setState di badan effect dan tidak ada Date.now() saat render.
+
+- 2026-12-07 Kurikulum T-011 (laporan 009): kunci asing curriculum_nodes (version_id, parent_id) memakai ON DELETE restrict lewat migrasi 0002; versi hanya diarsip, tidak dihapus. Aturan untuk langkah 5+: setiap FK baru yang menunjuk curriculum_nodes juga restrict.
 
 ## Butuh keputusan pemilik produk
 

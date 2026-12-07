@@ -20,6 +20,28 @@ const TEKS_BUKU = readFileSync(
   "utf8",
 );
 
+/**
+ * Menjalankan satu perintah yang seharusnya ditolak PostgreSQL dan mengembalikan kode SQLSTATE-nya
+ * (mis. "23503" = pelanggaran kunci asing). undefined berarti perintahnya lolos.
+ *
+ * Drizzle membungkus galat pengandar pg menjadi DrizzleQueryError, jadi kode aslinya dibaca dari
+ * rantai `cause`, bukan dari galat terluar.
+ */
+async function kodeGalatDb(aksi: () => Promise<unknown>): Promise<string | undefined> {
+  try {
+    await aksi();
+    return undefined;
+  } catch (e) {
+    let sebab: unknown = e;
+    while (sebab !== null && typeof sebab === "object") {
+      const kode = (sebab as { code?: unknown }).code;
+      if (typeof kode === "string") return kode;
+      sebab = (sebab as { cause?: unknown }).cause;
+    }
+    return undefined;
+  }
+}
+
 /** Berkas buku yang sama dengan kode template lain, untuk menguji versi kedua. */
 function berkasDenganKode(kode: string): string {
   const isi = JSON.parse(TEKS_BUKU) as Record<string, unknown>;
@@ -197,6 +219,50 @@ describe.skipIf(!dbSiap)("template kurikulum", () => {
     const pohon = await pohonKurikulum(ctx, { versionId: "00000000-0000-4000-8000-000000000000" });
     expect(pohon.ok).toBe(false);
     if (!pohon.ok) expect(pohon.code).toBe("NOT_FOUND");
+  });
+
+  /*
+   * T-011: kedua kunci asing pohon kurikulum memakai ON DELETE restrict. Satu DELETE pada
+   * curriculum_versions tidak boleh ikut menghapus pohon yang mulai langkah 5 ditunjuk hasil
+   * ceklis dan narasi rapor anak. Versi memang tidak pernah dihapus, hanya diarsip.
+   */
+  it("basis data menolak menghapus versi kurikulum yang masih punya simpul", async () => {
+    const ctx = await konteksPengelola();
+    const impor = await imporKurikulum(ctx, { berkas: TEKS_BUKU });
+    expect(impor.ok, impor.ok ? "" : impor.message).toBe(true);
+    if (!impor.ok) return;
+
+    const kode = await kodeGalatDb(() =>
+      db.delete(curriculumVersions).where(eq(curriculumVersions.id, impor.data.versi.id)),
+    );
+    expect(kode).toBe("23503");
+
+    /* Pohonnya utuh: versi dan 343 simpulnya tidak berkurang satu pun. */
+    expect(await db.select().from(curriculumVersions)).toHaveLength(1);
+    expect(await db.select().from(curriculumNodes)).toHaveLength(343);
+  });
+
+  it("basis data menolak menghapus simpul kurikulum yang masih punya anak", async () => {
+    const ctx = await konteksPengelola();
+    const impor = await imporKurikulum(ctx, { berkas: TEKS_BUKU });
+    expect(impor.ok, impor.ok ? "" : impor.message).toBe(true);
+    if (!impor.ok) return;
+
+    const [elemen] = await db.select().from(curriculumNodes).where(eq(curriculumNodes.kind, "element")).limit(1);
+    expect(elemen).toBeDefined();
+    if (!elemen) return;
+
+    expect(await kodeGalatDb(() => db.delete(curriculumNodes).where(eq(curriculumNodes.id, elemen.id)))).toBe("23503");
+    expect(await db.select().from(curriculumNodes)).toHaveLength(343);
+  });
+
+  it("versi tanpa simpul tetap boleh dihapus: yang ditahan hanya pohon yang dipakai rapor", async () => {
+    await db.insert(curriculumVersions).values({ code: "uji-tanpa-simpul", name: "Uji", versionNumber: 99 });
+
+    expect(
+      await kodeGalatDb(() => db.delete(curriculumVersions).where(eq(curriculumVersions.code, "uji-tanpa-simpul"))),
+    ).toBeUndefined();
+    expect(await db.select().from(curriculumVersions)).toHaveLength(0);
   });
 
   it("impor tercatat di log audit sebagai curriculum.import", async () => {

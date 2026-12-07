@@ -15,6 +15,13 @@
       "when": 1796652002569,
       "tag": "0001_abandoned_diamondback",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796654581940,
+      "tag": "0002_bright_black_bird",
+      "breakpoints": true
     }
   ]
 }

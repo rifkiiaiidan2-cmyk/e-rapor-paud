@@ -36,7 +36,13 @@ export async function siapkanDb(): Promise<void> {
   await migrate(db, { migrationsFolder: BERKAS_MIGRASI });
 }
 
-/** Mengosongkan semua tabel aplikasi dan Better Auth, termasuk nomor urut audit_logs. */
+/**
+ * Mengosongkan semua tabel aplikasi dan Better Auth, termasuk nomor urut audit_logs.
+ *
+ * TRUNCATE tidak menjalankan aksi ON DELETE pada kunci asing, jadi kunci asing curriculum_nodes
+ * yang kini `restrict` (T-011) tidak mengubah urutan di sini; kata kunci CASCADE sudah
+ * mengosongkan tabel yang menunjuk tabel di daftar ini.
+ */
 export async function kosongkanDb(): Promise<void> {
   await db.execute(
     sql`truncate table audit_logs, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
