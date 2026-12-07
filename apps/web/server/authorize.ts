@@ -21,6 +21,12 @@ export type Aksi =
   | "kurikulum.kelola"
   | "bank.global"
   | "lembaga.kelola"
+  | "tahunAjaran.kelola"
+  | "tahunAjaran.baca"
+  | "kelas.kelola"
+  | "kelas.baca"
+  | "anak.kelola"
+  | "anak.baca"
   | "undangan.buat"
   | "ceklis.isi"
   | "semester.isi"
@@ -52,6 +58,14 @@ const ATURAN: Record<Aksi, Aturan> = {
 
   /* Admin lembaga dan kepala satuan */
   "lembaga.kelola": { peran: ["admin", "kepala_satuan"], lingkup: "lembaga" },
+  /*
+   * Tahun ajaran, kelas, dan anak (PRD: "Kelola tahun ajaran, kelas, guru, anak" — Pengelola
+   * Tidak, Admin Ya, Kepala Ya, Guru Tidak). Tahun ajaran dan kelasnya lintas kelas, jadi
+   * lingkupnya lembaga; datanya sendiri tetap disaring institution_id lewat scoped.ts.
+   */
+  "tahunAjaran.kelola": { peran: ["admin", "kepala_satuan"], lingkup: "lembaga" },
+  "kelas.kelola": { peran: ["admin", "kepala_satuan"], lingkup: "lembaga" },
+  "anak.kelola": { peran: ["admin", "kepala_satuan"], lingkup: "lembaga" },
   "undangan.buat": { peran: ["admin", "kepala_satuan"], lingkup: "lembaga" },
   "token.lihat": { peran: ["admin", "kepala_satuan"], lingkup: "lembaga" },
   "rapor.terbitkan": { peran: ["admin", "kepala_satuan"], lingkup: "lembaga" },
@@ -62,6 +76,21 @@ const ATURAN: Record<Aksi, Aturan> = {
 
   /* Log audit: kepala satuan untuk lembaganya, pengelola platform untuk semua */
   "log.audit": { peran: ["kepala_satuan"], lingkup: "lembaga", pengelola: true },
+
+  /*
+   * Membaca tahun ajaran, kelas, dan anak: semua peran lembaga. Guru membuka kelasnya sendiri
+   * (G5 "Data anak (guru, laptop)" hanya baca), dan tahun ajaran dibaca semua peran karena
+   * kepala rapor dan menu guru menyebut semester yang sedang berjalan.
+   */
+  "tahunAjaran.baca": { peran: ["admin", "kepala_satuan", "guru"], lingkup: "lembaga" },
+  /*
+   * Baca kelas dan anak berlingkup LEMBAGA, bukan kelas: daftar kelas memang dibuka guru tanpa
+   * menyebut kelas lebih dulu, dan hasilnya disaring ke kelas yang ditugaskan. Setiap pembacaan
+   * yang menyebut kelas atau anak tertentu WAJIB memanggil wajibKelasTerlihat sesudah ini
+   * (server/scoped.ts, butir T-003), jadi guru tetap tidak bisa membuka kelas orang lain.
+   */
+  "kelas.baca": { peran: ["admin", "kepala_satuan", "guru"], lingkup: "lembaga" },
+  "anak.baca": { peran: ["admin", "kepala_satuan", "guru"], lingkup: "lembaga" },
 
   /* Kepala satuan (semua kelas) dan guru (kelas yang ditugaskan) */
   "ceklis.isi": { peran: ["kepala_satuan", "guru"], lingkup: "kelas" },
@@ -115,6 +144,11 @@ export function authorize(ctx: Konteks, aksi: Aksi, sumber: Sumber = {}): Galat 
   /*
    * Lingkup kelas: admin dan kepala satuan menjangkau semua kelas lembaga,
    * guru hanya kelas yang ditugaskan (PRD F01).
+   *
+   * Pemeriksaan di sini hanya soal PERAN dan penugasan. Kepemilikan kelas (classes.institution_id
+   * = lembaga di sesi) diperiksa sesudahnya oleh wajibKelasTerlihat di server/scoped.ts, untuk
+   * SEMUA peran termasuk admin dan kepala satuan (butir tinjauan T-003). authorize() sengaja tidak
+   * menyentuh basis data supaya tetap sinkron dan murah.
    */
   if (aturan.lingkup === "kelas") {
     const menjangkauSemuaKelas = peranCocok.some((p) => p === "kepala_satuan" || p === "admin");

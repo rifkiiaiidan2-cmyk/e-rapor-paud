@@ -1,9 +1,19 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
-import { account, user } from "@/db/schema";
+import {
+  academicYears,
+  accessTokens,
+  account,
+  classes,
+  curriculumVersions,
+  member,
+  organization,
+  semesters,
+  user,
+} from "@/db/schema";
 import { db, URL_DATABASE } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
 import type { PeranLembaga } from "@/server/peran";
@@ -46,7 +56,7 @@ export async function siapkanDb(): Promise<void> {
  */
 export async function kosongkanDb(): Promise<void> {
   await db.execute(
-    sql`truncate table audit_logs, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
+    sql`truncate table audit_logs, enrollments, class_teachers, students, semesters, classes, academic_years, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
   );
 }
 
@@ -74,6 +84,96 @@ export async function buatAkunSandi(email: string, kataSandi: string, nama = "Pe
     password: await hashPassword(kataSandi),
   });
   return id;
+}
+
+/* ------------------------------------------------------------------ *
+ * Perkakas data lembaga untuk tes langkah 4 (tahun ajaran, kelas, anak)
+ * ------------------------------------------------------------------ */
+
+/** Membuat satu lembaga (organization) dengan nama tertentu. */
+export async function buatLembagaUji(nama: string): Promise<string> {
+  const id = randomUUID();
+  await db.insert(organization).values({ id, name: nama, slug: "uji-" + id.slice(0, 8) });
+  return id;
+}
+
+/** Membuat satu versi kurikulum global; nomor versinya acak supaya tidak bentrok antar tes. */
+export async function buatVersiKurikulumUji(): Promise<string> {
+  const [versi] = await db
+    .insert(curriculumVersions)
+    .values({
+      code: "uji-" + randomUUID().slice(0, 8),
+      name: "Template uji",
+      versionNumber: randomInt(1, 1_000_000),
+    })
+    .returning({ id: curriculumVersions.id });
+  if (!versi) throw new Error("versi kurikulum uji gagal dibuat");
+  return versi.id;
+}
+
+/**
+ * Token aktif untuk satu lembaga, dengan kuota awal dan (bila perlu) penambahan.
+ * Kuota terpakai dihitung dari students, jadi tes kuota cukup memakai angka yang kecil.
+ */
+export async function buatTokenAktifUji(institutionId: string, kuota: number, tambahan = 0): Promise<string> {
+  const pembuat = await buatPengguna();
+  const [token] = await db
+    .insert(accessTokens)
+    .values({
+      code: randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase(),
+      quota: kuota,
+      status: "aktif",
+      institutionId,
+      createdBy: pembuat,
+    })
+    .returning({ id: accessTokens.id });
+  if (!token) throw new Error("token uji gagal dibuat");
+  if (tambahan > 0) {
+    const { quotaChanges } = await import("@/db/schema");
+    await db.insert(quotaChanges).values({ tokenId: token.id, delta: tambahan, createdBy: pembuat });
+  }
+  return token.id;
+}
+
+/** Tahun ajaran + dua semester, seperti hasil buatTahunAjaran, langsung di basis data. */
+export async function buatTahunAjaranUji(
+  institutionId: string,
+  nama = "2026/2027",
+): Promise<{ id: string; curriculumVersionId: string; semester: string[] }> {
+  const curriculumVersionId = await buatVersiKurikulumUji();
+  const [tahun] = await db
+    .insert(academicYears)
+    .values({ institutionId, name: nama, startsOn: "2026-07-01", endsOn: "2027-06-30", curriculumVersionId })
+    .returning({ id: academicYears.id });
+  if (!tahun) throw new Error("tahun ajaran uji gagal dibuat");
+  const semester = await db
+    .insert(semesters)
+    .values([
+      { institutionId, academicYearId: tahun.id, number: 1, startsOn: "2026-07-01", endsOn: "2026-12-31" },
+      { institutionId, academicYearId: tahun.id, number: 2, startsOn: "2027-01-01", endsOn: "2027-06-30" },
+    ])
+    .returning({ id: semesters.id });
+  return { id: tahun.id, curriculumVersionId, semester: semester.map((s) => s.id) };
+}
+
+/** Satu kelas di tahun ajaran yang diberikan. */
+export async function buatKelasUji(
+  institutionId: string,
+  academicYearId: string,
+  nama = "Kelompok B",
+  ageGroup: "2-3" | "3-4" | "4-5" | "5-6" = "5-6",
+): Promise<string> {
+  const [kelas] = await db
+    .insert(classes)
+    .values({ institutionId, academicYearId, name: nama, ageGroup })
+    .returning({ id: classes.id });
+  if (!kelas) throw new Error("kelas uji gagal dibuat");
+  return kelas.id;
+}
+
+/** Menjadikan pengguna anggota lembaga dengan peran tertentu (mis. "guru"). */
+export async function jadikanAnggotaUji(organizationId: string, userId: string, role = "guru"): Promise<void> {
+  await db.insert(member).values({ id: randomUUID(), organizationId, userId, role });
 }
 
 /** Konteks siap pakai untuk tes. Nilai default = guru tanpa lembaga. */

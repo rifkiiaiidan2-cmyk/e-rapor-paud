@@ -2,13 +2,13 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: agent backend-rapor (laporan [013], menutup T-016 dan T-017)
+Diperbarui: 2026-12-07, oleh: backend-rapor (laporan [014])
 
 ## Sekarang
 
 - Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
-- Sedang dikerjakan: belum ada
-- Tertahan: tidak ada. T-016 (WAJIB) dan T-017 ditutup di [013], menunggu tinjauan. Terbuka: T-003 dan T-009 untuk langkah 4, T-005 untuk langkah 12.
+- Sedang dikerjakan: sisi server A sudah selesai dan menunggu tinjauan; tampilan A1-A6 oleh ui-rapor; impor Excel sesi terpisah
+- Tertahan: tidak ada. Terbuka: T-003 dan T-018 sudah dikerjakan di [014] (menunggu tinjauan), T-009 untuk langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -17,7 +17,7 @@ Diperbarui: 2026-12-07, oleh: agent backend-rapor (laporan [013], menutup T-016 
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
 | 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002-006, 008). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | diterima (007, 009, 010). SARAN P3 (T-012..T-014) ditutup di 011, T-015 di 012; menunggu tinjauan |
-| 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | belum |
+| 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | dikerjakan (014: server A, skema, kuota, T-003, T-018). Sisa: impor Excel, tampilan, pasfoto |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
 | 7 | Bank narasi, penyusunan narasi, ganti dan edit kalimat | F09, F10, F12 | Semua tes unit algoritma lulus | belum |
@@ -49,10 +49,15 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 T-010 (laporan 008): isian M6-1 dibaca PenjagaToken lalu dioper ke FormAkun sebagai prop (bukan useSyncExternalStore), dan /undangan/<id> membaca undangan lewat `bacaUndanganUntukLayar` di server/layanan/undangan.ts yang juga memeriksa 7 hari, sehingga tidak ada setState di badan effect dan tidak ada Date.now() saat render.
 - 2026-12-07 Kurikulum T-011 (laporan 009): kunci asing curriculum_nodes (version_id, parent_id) memakai ON DELETE restrict lewat migrasi 0002; versi hanya diarsip, tidak dihapus. Aturan untuk langkah 5+: setiap FK baru yang menunjuk curriculum_nodes juga restrict.
 - 2026-12-07 Halaman P3 (laporan 010; ditutup di 011): tabel versi di atas, pohon dilipat per elemen (<details> asli) di tengah, formulir impor di bawah dengan satu Tombol utama; kepala layar tanpa tombol karena Dialog Radix belum ada di kit. UnggahBerkas masuk kit (tabel DESIGN.md 5). Di [011]: daftar versi memakai TabelData hanya di laptop dan `BarisDaftar` (komponen baru, DESIGN.md 5 dan 7.8) di HP; tautan "Impor versi baru (JSON)" di kanan KepalaLaptop menuju #impor; pohon memakai chevron `group-open:rotate-90`; menu pengelola memakai Layers dan Library. Di [012]: `.env` tinggal di AKAR repo dan dimuat next.config.mjs lewat `loadEnvConfig` (forceReload), apps/web/.env dihapus, e2e/kurikulum.spec.ts menggantikan scripts/foto-kurikulum.mjs, CI mengisi SUPER_ADMIN_EMAILS palsu, dan `expect.timeout` Playwright 15 detik karena periksa dingin (bukan tes baru).
+- 2026-12-07 Pemilik produk: "Tahun ajaran berjalan" TIDAK diisi saat aktivasi (M6-1 tetap seperti sekarang). Admin lembaga/kepala satuan membuat tahun ajaran dan memilih versi kurikulum di A6 (langkah 4); M6-3 menampilkannya sebagai butir langkah.
+- 2026-12-07 Pemilik produk: tombol Buat kelas, Masukkan anak, Undang guru di M6-3 tetap tampil nonaktif dengan catatan, lalu disambungkan ke layarnya begitu layar itu dibangun di langkah 4.
+
+- 2026-12-07 Langkah 4 server A (laporan 014): tabel academic_years, semesters, classes, class_teachers, students, enrollments (migrasi 0003). Tahun ajaran dibuat admin/kepala di A6 dan MEMILIH versi kurikulum (FK restrict); dua semester lahir bersamanya. Wali kelas = class_teachers (guru pertama = wali, boleh lebih dari satu). PRD menulis students.class_id, dipakai enrollments per tahun ajaran supaya riwayat kelas tidak tertimpa. students.printed_at ditambahkan (di luar PRD) sebagai syarat aturan hapus; diisi aksi cetak di langkah 9. Kuota terpakai = count(students) deleted_at is null; tambahAnak memeriksa kuota dalam satu transaksi dengan kunci FOR UPDATE pada access_tokens. T-003: wajibKelasTerlihat (async) memeriksa classes.institution_id untuk SEMUA peran, sesi mengisi kelasGuru dari class_teachers. authorize jadi 23 aksi.
 
 ## Butuh keputusan pemilik produk
-- 2026-12-07 (dari laporan 004) "Tahun ajaran berjalan" diisi saat aktivasi (M6-1, seperti gambar acuan) atau cukup dibuat admin di A6 langkah 4? Sementara: tidak diisi saat aktivasi.
-- 2026-12-07 (dari laporan 004) Tombol butir 2-4 di M6-3 (Buat kelas, Masukkan anak, Undang guru): dibiarkan nonaktif dengan catatan penjelas sampai layarnya ada di langkah 4, atau disembunyikan? Sementara: nonaktif.
+
+- Wali kelas: apakah memang boleh lebih dari satu guru per kelas (sekarang begitu, guru pertama tampil sebagai wali)?
+- Hapus anak salah input: anak yang rapornya sudah dicetak di tahun ajaran lalu dan salah input lagi di tahun berjalan — sekarang ditolak untuk semua keadaan. Apakah boleh dihapus bila rapor tahun berjalan belum dicetak?
 
 ## Data yang belum siap
 

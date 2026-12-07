@@ -10,44 +10,88 @@
  * Pemakaian:
  *   pnpm buat-pengelola pengelola@contoh.id
  *   pnpm buat-pengelola pengelola@contoh.id --nama "Nama Pengelola"
- *   pnpm buat-pengelola pengelola@contoh.id --sandi "kata-sandi-panjang"
  *
- * Kata sandi boleh juga datang dari variabel lingkungan SANDI_PENGELOLA (berguna di skrip
- * otomatis, karena argumen perintah terlihat di riwayat shell). Tanpa keduanya, skrip membuat
- * kata sandi acak lalu mencetaknya SEKALI. Hanya data operator; tidak ada data anak di sini.
+ * Kata sandi TIDAK diterima lewat argumen: argumen perintah tersimpan di riwayat shell dan
+ * terlihat di daftar proses. Opsi --sandi sudah dihapus (T-018) dan DITOLAK bila masih dikirim.
+ * Sumber kata sandi, berurutan:
+ *   1. variabel lingkungan SANDI_PENGELOLA (untuk skrip otomatis);
+ *   2. isian interaktif TANPA GEMA bila skrip dijalankan di terminal;
+ *   3. satu baris dari stdin bila masukannya dipipa.
+ * Ketikan kata sandi tidak pernah dicetak ke layar, ke log, atau ke keluaran skrip.
+ * Hanya data operator; tidak ada data anak di sini.
  */
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { createInterface } from "node:readline";
 import { muatEnv, URL_DATABASE_BAWAAN } from "./muat-env.mjs";
 
 muatEnv();
 
-/** Alfabet kata sandi acak: tanpa karakter yang mirip (0/O, 1/l/I). */
-const ALFABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 const PANJANG_MINIMAL = 8;
-
-function acak(panjang) {
-  let hasil = "";
-  for (let i = 0; i < panjang; i++) hasil += ALFABET[randomInt(ALFABET.length)];
-  return hasil;
-}
+const PESAN_SANDI_DIHAPUS =
+  "Opsi --sandi sudah dihapus. Kata sandi diminta lewat isian tersembunyi, atau lewat variabel lingkungan SANDI_PENGELOLA.";
 
 function bacaArgumen(argv) {
   const posisi = [];
   let nama = "Pengelola Platform";
-  let sandi = process.env.SANDI_PENGELOLA ?? "";
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--nama") nama = argv[++i] ?? nama;
-    else if (arg === "--sandi") sandi = argv[++i] ?? "";
-    else posisi.push(arg);
+    else if (arg === "--sandi" || arg.startsWith("--sandi=")) {
+      /* Jangan diabaikan diam-diam: pengguna harus tahu kata sandinya tidak dipakai. */
+      console.log(PESAN_SANDI_DIHAPUS);
+      process.exit(1);
+    } else posisi.push(arg);
   }
-  return { email: (posisi[0] ?? "").trim().toLowerCase(), nama: nama.trim(), sandi };
+  return { email: (posisi[0] ?? "").trim().toLowerCase(), nama: nama.trim() };
 }
 
-const { email, nama, sandi } = bacaArgumen(process.argv.slice(2));
+/**
+ * Membaca satu baris kata sandi dari stdin. Di terminal gema dimatikan (_writeToOutput
+ * dikosongkan), jadi yang tampil hanya teks prompt. Bila stdin dipipa, baris dibaca apa adanya.
+ */
+function tanyaSandi(teksPrompt) {
+  const interaktif = Boolean(process.stdin.isTTY);
+  return new Promise((selesai) => {
+    const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: interaktif });
+    let sudahSelesai = false;
+    const akhiri = (nilai) => {
+      if (sudahSelesai) return;
+      sudahSelesai = true;
+      rl.close();
+      selesai(nilai);
+    };
+    rl.on("close", () => akhiri(""));
+    rl.on("SIGINT", () => akhiri(""));
+    if (interaktif) {
+      rl._writeToOutput = () => {};
+      process.stdout.write(teksPrompt);
+    }
+    rl.on("line", (baris) => {
+      if (interaktif) process.stdout.write("\n");
+      akhiri(baris.replace(/\r$/, ""));
+    });
+  });
+}
+
+/** SANDI_PENGELOLA lebih dulu (skrip otomatis), lalu isian tersembunyi. Tidak ada jalur acak. */
+async function ambilSandi() {
+  const dariLingkungan = process.env.SANDI_PENGELOLA ?? "";
+  if (dariLingkungan.length > 0) return dariLingkungan;
+
+  const masukan = await tanyaSandi(process.stdin.isTTY ? "Kata sandi pengelola (ketikan tidak tampil): " : "");
+  if (masukan.length === 0) {
+    console.log("Kata sandi kosong: tidak ada masukan dari terminal maupun dari stdin.");
+    console.log("Isi variabel lingkungan SANDI_PENGELOLA, atau jalankan skrip di terminal lalu ketik kata sandi saat diminta.");
+    process.exit(1);
+  }
+  return masukan;
+}
+
+const { email, nama } = bacaArgumen(process.argv.slice(2));
 
 if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-  console.log("Pakai: pnpm buat-pengelola <email> [--nama \"Nama\"] [--sandi \"kata sandi\"]");
+  console.log('Pakai: pnpm buat-pengelola <email> [--nama "Nama"]');
+  console.log("Kata sandi diminta lewat isian tersembunyi, atau lewat variabel lingkungan SANDI_PENGELOLA.");
   process.exit(1);
 }
 
@@ -62,7 +106,7 @@ if (!daftarPengelola.includes(email)) {
   process.exit(1);
 }
 
-const kataSandi = sandi || acak(16);
+const kataSandi = await ambilSandi();
 if (kataSandi.length < PANJANG_MINIMAL) {
   console.log(`Kata sandi paling sedikit ${PANJANG_MINIMAL} karakter.`);
   process.exit(1);
@@ -102,8 +146,7 @@ try {
     console.log(`Akun pengelola platform ${email} dibuat.`);
   }
 
-  if (!sandi) console.log(`Kata sandi: ${kataSandi}`);
-  console.log("Buka /masuk lalu masuk dengan email dan kata sandi itu. Hapus pesan ini setelah dicatat.");
+  console.log("Buka /masuk lalu masuk dengan email dan kata sandi yang barusan diisi. Hapus pesan ini setelah dicatat.");
 } catch (galat) {
   console.log(`Gagal membuat akun pengelola: ${galat instanceof Error ? galat.message : String(galat)}`);
   console.log("Pastikan Docker Desktop menyala dan `docker compose up -d` sudah dijalankan.");

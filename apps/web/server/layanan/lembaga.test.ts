@@ -53,7 +53,7 @@ describe.skipIf(!dbSiap)("ringkasan lembaga dan kuota", () => {
 
     expect(hasil.data.institutionId).toBe(lembaga);
     expect(hasil.data.nama).toBe("KB Tunas Melati");
-    /* total = quota token + quota_changes; terpakai 0 karena students baru ada di langkah 4. */
+    /* total = quota token + quota_changes; terpakai dihitung dari students (langkah 4), di sini 0. */
     expect(hasil.data.kuota).toEqual({ total: 30, terpakai: 0, sisa: 30 });
   });
 

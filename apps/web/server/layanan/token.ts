@@ -1,8 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
-import { accessTokens, account, institutionProfiles, member, organization, quotaChanges, user } from "@/db/schema";
+import {
+  accessTokens,
+  account,
+  institutionProfiles,
+  member,
+  organization,
+  quotaChanges,
+  students,
+  user,
+} from "@/db/schema";
 import { buatKodeToken, kodeSah, normalisasiKode, samarkanKode } from "@/lib/tokens/kode";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
@@ -79,26 +88,56 @@ export type InputAktifkanToken = z.infer<typeof SkemaAktifkanToken>;
 
 export interface KuotaToken {
   total: number;
-  /** jumlah students lembaga dengan deleted_at is null; 0 selama tabel students belum ada (langkah 4) */
+  /** jumlah students lembaga dengan deleted_at is null */
   terpakai: number;
   sisa: number;
 }
 
 /**
- * Kuota total = access_tokens.quota + sum(quota_changes.delta) (PRD).
- * Kuota terpakai belum dihitung pada langkah 2 karena tabel students baru dibuat di langkah 4;
- * sampai itu nilainya 0 dan belum boleh ditampilkan sebagai angka pasti di layar.
+ * Kuota terpakai = jumlah students lembaga dengan deleted_at is null (PRD bagian Model bisnis).
+ *
+ * Anak lulus atau keluar TETAP dihitung: keadaannya ada di enrollments.status, bukan dengan
+ * mengosongkan baris students. Hanya hapus karena salah input yang mengembalikan kuota, dan itu
+ * hanya diizinkan selama rapor anak belum pernah dicetak (server/layanan/anak.ts).
+ */
+export async function hitungKuotaTerpakai(db: Basis, institutionId: string): Promise<number> {
+  const [baris] = await db
+    .select({ jumlah: sql<number>`count(*)::int` })
+    .from(students)
+    .where(and(eq(students.institutionId, institutionId), isNull(students.deletedAt)));
+  return baris?.jumlah ?? 0;
+}
+
+/**
+ * Kuota total = access_tokens.quota + sum(quota_changes.delta) (PRD), terpakai dari students.
+ * Sejak langkah 4 angkanya pasti, jadi layar boleh menampilkannya.
  */
 export async function bacaKuota(db: Basis, tokenId: string): Promise<KuotaToken> {
-  const [token] = await db.select({ quota: accessTokens.quota }).from(accessTokens).where(eq(accessTokens.id, tokenId));
+  const [token] = await db
+    .select({ quota: accessTokens.quota, institutionId: accessTokens.institutionId })
+    .from(accessTokens)
+    .where(eq(accessTokens.id, tokenId));
   if (!token) lempar(galat("NOT_FOUND", TEKS.galat.tokenTidakAda));
   const [tambahan] = await db
     .select({ jumlah: sql<number>`coalesce(sum(${quotaChanges.delta}), 0)::int` })
     .from(quotaChanges)
     .where(eq(quotaChanges.tokenId, tokenId));
   const total = token.quota + (tambahan?.jumlah ?? 0);
-  const terpakai = 0;
+  const terpakai = token.institutionId ? await hitungKuotaTerpakai(db, token.institutionId) : 0;
   return { total, terpakai, sisa: total - terpakai };
+}
+
+/**
+ * Kuota lembaga dari token AKTIF-nya, disaring institution_id dari sesi. null bila lembaga belum
+ * punya token aktif (mis. lembaga dibuat tanpa token): layar menampilkan keadaan itu, bukan
+ * angka karangan.
+ */
+export async function bacaKuotaLembaga(db: Basis, institutionId: string): Promise<KuotaToken | null> {
+  const [token] = await db
+    .select({ id: accessTokens.id })
+    .from(accessTokens)
+    .where(and(eq(accessTokens.institutionId, institutionId), eq(accessTokens.status, "aktif")));
+  return token ? bacaKuota(db, token.id) : null;
 }
 
 /* ------------------------------------------------------------------ *

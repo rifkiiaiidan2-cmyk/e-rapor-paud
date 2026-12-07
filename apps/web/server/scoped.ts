@@ -1,5 +1,7 @@
-import { eq, type SQL } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
+import { classes } from "@/db/schema";
+import { db as dbBawaan, type BasisData } from "./db";
 import { galat, lempar } from "./galat";
 import type { Konteks } from "./konteks";
 import { TEKS } from "@/messages/id";
@@ -30,20 +32,42 @@ export function milikLembaga(institutionId: string, kolom: PgColumn): SQL {
 
 /**
  * Kelas yang boleh dibuka guru pada lembaga aktif.
- * class_teachers baru dibuat pada langkah 4; sampai itu, daftar penugasan berasal dari
- * Konteks.kelasGuru (diisi server/sesi.ts). Fungsi ini menjadi satu-satunya sumber
- * penyaringan kelas agar tidak ada kueri yang lupa menyaring.
+ * Sejak langkah 4 daftarnya berasal dari tabel class_teachers (diisi server/sesi.ts ke
+ * Konteks.kelasGuru). Fungsi ini menjadi satu-satunya sumber penyaringan kelas agar tidak ada
+ * kueri yang lupa menyaring.
  */
 export function kelasTerlihat(ctx: Konteks): string[] {
   return ctx.kelasGuru;
 }
 
+/** Pola uuid, supaya id karangan klien ditolak sebelum sampai ke PostgreSQL. */
+const POLA_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Memastikan sebuah kelas termasuk yang boleh dilihat pemanggil.
- * Admin dan kepala satuan menjangkau semua kelas lembaga; guru hanya yang ditugaskan.
+ * Memastikan sebuah kelas boleh dibuka pemanggil. Dipanggil SETIAP aksi berlingkup kelas,
+ * SESUDAH authorize(). Dua pemeriksaan, keduanya wajib:
+ *
+ * 1. Kelas itu benar milik lembaga di SESI, untuk SEMUA PERAN termasuk admin dan kepala satuan
+ *    (butir tinjauan T-003). authorize() tidak bisa memeriksa ini: ia sinkron dan tidak menyentuh
+ *    basis data, sedangkan kepemilikan kelas hanya bisa dibuktikan dari tabel classes.
+ * 2. Guru hanya boleh membuka kelas yang ditugaskan kepadanya (class_teachers). Admin dan kepala
+ *    satuan menjangkau semua kelas lembaganya sendiri.
+ *
+ * Id yang bukan uuid atau kelas yang tidak ada di lembaga ini dijawab FORBIDDEN yang sama,
+ * supaya keberadaan kelas lembaga lain tidak bisa ditebak dari beda pesan galat.
  */
-export function wajibKelasTerlihat(ctx: Konteks, classId: string): void {
-  const luas = ctx.peran.some((p) => p === "kepala_satuan" || p === "admin");
-  if (luas) return;
-  if (!ctx.kelasGuru.includes(classId)) lempar(galat("FORBIDDEN", TEKS.galat.bukanKelasAnda));
+export async function wajibKelasTerlihat(ctx: Konteks, classId: string, db: BasisData = dbBawaan): Promise<void> {
+  const institutionId = lembagaAktif(ctx);
+  if (!POLA_UUID.test(classId)) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+
+  const [kelas] = await db
+    .select({ id: classes.id })
+    .from(classes)
+    .where(and(eq(classes.id, classId), milikLembaga(institutionId, classes.institutionId)));
+  if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+
+  const menjangkauSemuaKelas = ctx.peran.some((p) => p === "kepala_satuan" || p === "admin");
+  if (!menjangkauSemuaKelas && !ctx.kelasGuru.includes(classId)) {
+    lempar(galat("FORBIDDEN", TEKS.galat.bukanKelasAnda));
+  }
 }

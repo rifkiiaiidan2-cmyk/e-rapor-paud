@@ -1,0 +1,322 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { and, eq, isNull } from "drizzle-orm";
+import { auditLogs, enrollments, students } from "@/db/schema";
+import {
+  buatKelasUji,
+  buatLembagaUji,
+  buatPengguna,
+  buatTahunAjaranUji,
+  buatTokenAktifUji,
+  dbSiap,
+  konteksUji,
+  kosongkanDb,
+  siapkanDb,
+} from "@/db/uji";
+import { db } from "@/server/db";
+import {
+  bacaAnak,
+  daftarAnakKelas,
+  hapusAnak,
+  kuotaLembaga,
+  tambahAnak,
+  ubahAnak,
+  ubahKeadaanAnak,
+  type InputTambahAnak,
+} from "@/server/layanan/anak";
+import { hitungKuotaTerpakai } from "@/server/layanan/token";
+
+/**
+ * Data anak: identitas (F03), batas kuota (F17), dan aturan hapus (keputusan pemilik produk
+ * 2026-12-07 di STATUS.md). Tes ini memakai PostgreSQL sungguhan karena kuota dijaga oleh
+ * transaksi dan kunci baris, bukan oleh kode di memori.
+ */
+
+const ANAK: InputTambahAnak = {
+  classId: "",
+  fullName: "Naura Zahira",
+  nickname: "Naura",
+  birthDate: "2021-04-12",
+  sex: "P",
+  birthPlace: "Cimahi",
+  nisn: "0091234567",
+  religion: "Islam",
+  childOrder: 2,
+  admittedAgeGroup: "4-5",
+  admittedOn: "2026-07-15",
+  fatherName: "Asep Saepudin",
+  fatherJob: "Karyawan swasta",
+  motherName: "Rina Marlina",
+  phone: "0812-3456-7890",
+  addressStreet: "Jl. Melati 12",
+  addressVillage: "Cibabat",
+  addressDistrict: "Cimahi Utara",
+  addressCity: "Cimahi",
+  addressProvince: "Jawa Barat",
+};
+
+async function siapkanLembaga(kuota: number, tambahan = 0) {
+  const lembaga = await buatLembagaUji("KB Tunas Melati");
+  const tahun = await buatTahunAjaranUji(lembaga);
+  const kelas = await buatKelasUji(lembaga, tahun.id, "Kelompok A", "4-5");
+  const tokenId = await buatTokenAktifUji(lembaga, kuota, tambahan);
+  const admin = konteksUji({ peran: ["admin"], institutionId: lembaga });
+  return { lembaga, tahun, kelas, tokenId, admin };
+}
+
+describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
+  beforeAll(async () => {
+    await siapkanDb();
+  });
+
+  beforeEach(async () => {
+    await kosongkanDb();
+  });
+
+  it("menambah anak menyimpan seluruh identitas halaman 3 dan mendaftarkannya ke kelas", async () => {
+    const { kelas, tahun, admin, lembaga } = await siapkanLembaga(5);
+
+    const hasil = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+
+    expect(hasil.data.fullName).toBe("Naura Zahira");
+    expect(hasil.data.nickname).toBe("Naura");
+    expect(hasil.data.sex).toBe("P");
+    expect(hasil.data.birthDate).toBe("2021-04-12");
+    expect(hasil.data.fatherName).toBe("Asep Saepudin");
+    expect(hasil.data.addressVillage).toBe("Cibabat");
+    expect(hasil.data.status).toBe("aktif");
+    expect(hasil.data.bolehDihapus).toBe(true);
+
+    const daftar = await db.select().from(enrollments).where(eq(enrollments.studentId, hasil.data.id));
+    expect(daftar).toHaveLength(1);
+    expect(daftar[0]?.classId).toBe(kelas);
+    expect(daftar[0]?.academicYearId).toBe(tahun.id);
+    expect(daftar[0]?.institutionId).toBe(lembaga);
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+  });
+
+  it("anak ke-6 ditolak saat kuota 5, dengan pesan yang menyebut sisa kuota", async () => {
+    const { kelas, admin, lembaga } = await siapkanLembaga(5);
+    for (let i = 0; i < 5; i += 1) {
+      const hasil = await tambahAnak(admin, { ...ANAK, classId: kelas, fullName: "Anak " + i, nickname: "A" + i });
+      expect(hasil.ok).toBe(true);
+    }
+
+    const keenam = await tambahAnak(admin, { ...ANAK, classId: kelas, fullName: "Anak Enam", nickname: "Enam" });
+    expect(keenam.ok).toBe(false);
+    if (!keenam.ok) {
+      expect(keenam.code).toBe("QUOTA_EXCEEDED");
+      expect(keenam.message).toContain("Kuota anak sudah habis");
+    }
+    /* tidak ada anak yang tercipta, jadi tidak ada kuota yang terbuang */
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(5);
+  });
+
+  it("penambahan kuota oleh pengelola menaikkan batas, bukan menambah anak", async () => {
+    const { kelas, admin, lembaga } = await siapkanLembaga(1, 1);
+    const satu = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(satu.ok).toBe(true);
+    const dua = await tambahAnak(admin, { ...ANAK, classId: kelas, fullName: "Anak Dua", nickname: "Dua" });
+    expect(dua.ok).toBe(true);
+    const tiga = await tambahAnak(admin, { ...ANAK, classId: kelas, fullName: "Anak Tiga", nickname: "Tiga" });
+    expect(tiga.ok).toBe(false);
+    if (!tiga.ok) expect(tiga.message).toContain("Kuota anak sudah habis");
+
+    const kuota = await kuotaLembaga(admin);
+    expect(kuota.ok).toBe(true);
+    if (kuota.ok) expect(kuota.data).toEqual({ total: 2, terpakai: 2, sisa: 0 });
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(2);
+  });
+
+  it("anak keluar atau lulus tetap memakai kuota, tidak mengembalikannya", async () => {
+    const { kelas, admin, lembaga } = await siapkanLembaga(2);
+    const hasil = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+
+    const keluar = await ubahKeadaanAnak(admin, { studentId: hasil.data.id, status: "keluar" });
+    expect(keluar.ok).toBe(true);
+    if (keluar.ok) expect(keluar.data.status).toBe("keluar");
+
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+    const kuota = await kuotaLembaga(admin);
+    if (kuota.ok && kuota.data) expect(kuota.data.sisa).toBe(1);
+
+    /* anak yang sudah keluar masih ada di daftar kelas, dengan keadaannya */
+    const daftar = await daftarAnakKelas(admin, { classId: kelas });
+    expect(daftar.ok).toBe(true);
+    if (daftar.ok) expect(daftar.data.map((a) => a.status)).toEqual(["keluar"]);
+
+    const lulus = await ubahKeadaanAnak(admin, { studentId: hasil.data.id, status: "lulus" });
+    expect(lulus.ok).toBe(true);
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+  });
+
+  it("hapus anak sebelum rapor dicetak mengembalikan kuota dan menulis log audit", async () => {
+    const { kelas, admin: adminTanpaPengguna, lembaga } = await siapkanLembaga(1);
+    /*
+     * audit_logs.actor_user_id berkunci asing ke "user", jadi aksi yang menulis log audit diuji
+     * dengan pengguna sungguhan (konteksUji() bawaan memakai id "uji-pengguna" tanpa baris user).
+     */
+    const pengguna = await buatPengguna();
+    const admin = { ...adminTanpaPengguna, pengguna: { id: pengguna, email: "admin@contoh.id", nama: "Admin Uji" } };
+    const hasil = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+
+    const habis = await tambahAnak(admin, { ...ANAK, classId: kelas, fullName: "Anak Kedua", nickname: "Dua" });
+    expect(habis.ok).toBe(false);
+
+    const hapus = await hapusAnak(admin, { studentId: hasil.data.id });
+    expect(hapus.ok).toBe(true);
+    if (hapus.ok) expect(hapus.data.kuota).toEqual({ total: 1, terpakai: 0, sisa: 1 });
+
+    /* kuota kembali, jadi anak baru boleh masuk lagi */
+    const lagi = await tambahAnak(admin, { ...ANAK, classId: kelas, fullName: "Anak Baru", nickname: "Baru" });
+    expect(lagi.ok).toBe(true);
+
+    /* baris tidak hilang permanen, hanya deleted_at terisi, dan keanggotaan kelasnya dibuang */
+    const baris = await db.select().from(students).where(eq(students.id, hasil.data.id));
+    expect(baris).toHaveLength(1);
+    expect(baris[0]?.deletedAt).not.toBeNull();
+    expect(await db.select().from(enrollments).where(eq(enrollments.studentId, hasil.data.id))).toHaveLength(0);
+
+    const log = await db.select().from(auditLogs).where(eq(auditLogs.action, "student.delete"));
+    expect(log).toHaveLength(1);
+    expect(log[0]?.entityId).toBe(hasil.data.id);
+    expect(log[0]?.institutionId).toBe(lembaga);
+    expect(log[0]?.actorUserId).toBe(pengguna);
+
+    /* menghapus ulang anak yang sama ditolak, bukan diam-diam mengembalikan kuota dua kali */
+    const ulang = await hapusAnak(admin, { studentId: hasil.data.id });
+    expect(ulang.ok).toBe(false);
+    if (!ulang.ok) expect(ulang.code).toBe("CONFLICT");
+  });
+
+  it("hapus anak yang rapornya sudah pernah dicetak ditolak dan kuotanya tetap terpakai", async () => {
+    const { kelas, admin, lembaga } = await siapkanLembaga(2);
+    const hasil = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+
+    /* dicetak = printed_at terisi; aksi cetak sungguhan baru ada di langkah 9 */
+    await db.update(students).set({ printedAt: new Date() }).where(eq(students.id, hasil.data.id));
+
+    const hapus = await hapusAnak(admin, { studentId: hasil.data.id });
+    expect(hapus.ok).toBe(false);
+    if (!hapus.ok) {
+      expect(hapus.code).toBe("LOCKED");
+      expect(hapus.message).toContain("sudah pernah dicetak");
+    }
+
+    const baris = await db
+      .select()
+      .from(students)
+      .where(and(eq(students.id, hasil.data.id), isNull(students.deletedAt)));
+    expect(baris).toHaveLength(1);
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+
+    const baca = await bacaAnak(admin, { studentId: hasil.data.id });
+    expect(baca.ok).toBe(true);
+    if (baca.ok) {
+      expect(baca.data.bolehDihapus).toBe(false);
+      expect(baca.data.printedAt).not.toBeNull();
+    }
+
+    /* jalan yang benar setelah dicetak: tandai keluar, kuota tetap terpakai */
+    const keluar = await ubahKeadaanAnak(admin, { studentId: hasil.data.id, status: "keluar" });
+    expect(keluar.ok).toBe(true);
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+  });
+
+  it("lembaga tanpa token aktif tidak bisa menambah anak", async () => {
+    const lembaga = await buatLembagaUji("KB Tanpa Token");
+    const tahun = await buatTahunAjaranUji(lembaga);
+    const kelas = await buatKelasUji(lembaga, tahun.id);
+    const admin = konteksUji({ peran: ["admin"], institutionId: lembaga });
+
+    const hasil = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.code).toBe("LOCKED");
+
+    const kuota = await kuotaLembaga(admin);
+    expect(kuota.ok).toBe(true);
+    if (kuota.ok) expect(kuota.data).toBeNull();
+  });
+
+  it("guru tidak boleh menambah atau menghapus anak", async () => {
+    const { kelas, admin } = await siapkanLembaga(3);
+    const tambah = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    const guru = konteksUji({ peran: ["guru"], institutionId: admin.institutionId, kelasGuru: [kelas] });
+    const tambahGuru = await tambahAnak(guru, { ...ANAK, classId: kelas, fullName: "Anak Guru", nickname: "G" });
+    expect(tambahGuru.ok).toBe(false);
+    if (!tambahGuru.ok) expect(tambahGuru.code).toBe("FORBIDDEN");
+
+    const hapusGuru = await hapusAnak(guru, { studentId: tambah.data.id });
+    expect(hapusGuru.ok).toBe(false);
+    if (!hapusGuru.ok) expect(hapusGuru.code).toBe("FORBIDDEN");
+  });
+
+  it("guru hanya membuka anak kelasnya sendiri (T-003)", async () => {
+    const { lembaga, tahun, kelas, admin } = await siapkanLembaga(5);
+    const kelasLain = await buatKelasUji(lembaga, tahun.id, "Kelompok B", "5-6");
+    const tambah = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    const guru = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelasLain] });
+    const daftarLain = await daftarAnakKelas(guru, { classId: kelas });
+    expect(daftarLain.ok).toBe(false);
+    if (!daftarLain.ok) expect(daftarLain.code).toBe("FORBIDDEN");
+
+    const guruSendiri = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelas] });
+    const daftarSendiri = await daftarAnakKelas(guruSendiri, { classId: kelas });
+    expect(daftarSendiri.ok).toBe(true);
+    if (daftarSendiri.ok) expect(daftarSendiri.data.map((a) => a.nickname)).toEqual(["Naura"]);
+  });
+
+  it("anak lembaga lain tidak bisa dibaca, diubah, atau dihapus", async () => {
+    const a = await siapkanLembaga(3);
+    const b = await siapkanLembaga(3);
+    const tambah = await tambahAnak(a.admin, { ...ANAK, classId: a.kelas });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    expect((await bacaAnak(b.admin, { studentId: tambah.data.id })).ok).toBe(false);
+    expect((await ubahAnak(b.admin, { studentId: tambah.data.id, nickname: "Diubah" })).ok).toBe(false);
+    expect((await hapusAnak(b.admin, { studentId: tambah.data.id })).ok).toBe(false);
+    expect(await hitungKuotaTerpakai(db, b.lembaga)).toBe(0);
+  });
+
+  it("ubahAnak mengosongkan butir yang dikirim kosong dan menolak tanggal karangan", async () => {
+    const { kelas, admin } = await siapkanLembaga(3);
+    const tambah = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    const ubah = await ubahAnak(admin, { studentId: tambah.data.id, religion: "", phone: "0813 1111 2222" });
+    expect(ubah.ok).toBe(true);
+    if (ubah.ok) {
+      expect(ubah.data.religion).toBeNull();
+      expect(ubah.data.phone).toBe("0813 1111 2222");
+      expect(ubah.data.nickname).toBe("Naura");
+    }
+
+    const tanggalSalah = await ubahAnak(admin, { studentId: tambah.data.id, birthDate: "2021-02-31" });
+    expect(tanggalSalah.ok).toBe(false);
+    if (!tanggalSalah.ok) expect(tanggalSalah.code).toBe("VALIDATION");
+  });
+
+  it("anak tidak bisa ditambahkan ke kelas lembaga lain", async () => {
+    const a = await siapkanLembaga(3);
+    const b = await siapkanLembaga(3);
+    const hasil = await tambahAnak(a.admin, { ...ANAK, classId: b.kelas });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
+    expect(await hitungKuotaTerpakai(db, a.lembaga)).toBe(0);
+  });
+});

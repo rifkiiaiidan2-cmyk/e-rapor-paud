@@ -41,6 +41,32 @@ export const TEKS = {
     akunSudahAda: "Email ini sudah punya akun. Masuk dulu, lalu buka lagi tautan undangan ini.",
     masukOtomatisGagal: "Lembaga sudah aktif, tetapi masuk otomatis gagal. Masuk lewat halaman Masuk dengan email dan kata sandi yang baru dibuat.",
     terlaluSering: "Terlalu banyak percobaan masuk dari jaringan ini. Tunggu 10 menit lalu coba lagi.",
+    /* Tahun ajaran, kelas, dan anak (langkah 4) */
+    kelasLembagaLain: "Kelas ini tidak ada di lembaga Anda. Buka menu Kelas dan anak untuk memilih kelas Anda.",
+    tahunAjaranGanda: (nama: string) => `Tahun ajaran ${nama} sudah ada di lembaga ini. Pakai nama lain, misalnya 2027/2028.`,
+    tahunAjaranTidakAda: "Tahun ajaran tidak ditemukan di lembaga Anda.",
+    tanggalTahunAjaranSalah: "Tanggal selesai harus setelah tanggal mulai.",
+    tanggalTidakSah: "Tanggal belum benar. Tulis dengan bentuk tahun-bulan-hari, misalnya 2019-08-17.",
+    tanggalLahirMasaDepan: "Tanggal lahir tidak boleh setelah hari ini.",
+    nisnPanjang: "NISN paling panjang 20 angka.",
+    anakKeTidakSah: "Anak ke- harus bilangan bulat 1 sampai 20.",
+    teleponTidakSah: "Nomor telepon hanya boleh angka, spasi, tanda hubung, dan tanda tambah.",
+    statusAnakTidakSah: "Keadaan anak hanya aktif, keluar, atau lulus.",
+    versiKurikulumTidakAda: "Versi kurikulum tidak ditemukan. Pilih versi yang ada di daftar template kurikulum.",
+    kelasGanda: (nama: string) => `Kelas ${nama} sudah ada di tahun ajaran ini. Pakai nama lain, misalnya Kelompok B 2.`,
+    kelasTidakAda: "Kelas tidak ditemukan di tahun ajaran ini.",
+    waliKelasBukanAnggota: "Guru yang dipilih bukan anggota lembaga ini. Undang guru itu dulu lewat menu Kelas dan anak.",
+    anakTidakAda: "Data anak tidak ditemukan di lembaga Anda.",
+    anakSudahDihapus: "Anak ini sudah dihapus sebelumnya. Muat ulang daftar anak.",
+    raporSudahDicetak:
+      "Rapor anak ini sudah pernah dicetak, jadi datanya tidak bisa dihapus. Tandai anak keluar atau lulus; kuotanya tetap terpakai.",
+    /** Dipakai aksi tambah anak (satu anak) dan impor Excel (banyak baris). */
+    kuotaPenuh: (sisa: number, diminta = 1) =>
+      sisa <= 0
+        ? "Kuota anak sudah habis, jadi anak baru belum bisa ditambahkan. Rapor anak yang sudah terdaftar tetap bisa diisi dan dicetak. Hubungi penjual map untuk menambah kuota."
+        : `Sisa kuota ${sisa} anak, sedangkan ${diminta} anak ingin ditambahkan. Kurangi jumlahnya, atau hubungi penjual map untuk menambah kuota.`,
+    kuotaBelumAktif: "Lembaga ini belum punya token aktif, jadi belum bisa menambah anak. Aktifkan token lebih dulu.",
+    anakTidakDiKelas: "Anak ini tidak terdaftar di kelas itu pada tahun ajaran ini.",
   },
   token: {
     berhasilDibuat: "Token dibuat. Berikan kode ini kepada PAUD bersama map rapor.",

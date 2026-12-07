@@ -20,6 +20,12 @@ const SEMUA_AKSI: Aksi[] = [
   "kurikulum.kelola",
   "bank.global",
   "lembaga.kelola",
+  "tahunAjaran.kelola",
+  "tahunAjaran.baca",
+  "kelas.kelola",
+  "kelas.baca",
+  "anak.kelola",
+  "anak.baca",
   "undangan.buat",
   "ceklis.isi",
   "semester.isi",
@@ -56,13 +62,31 @@ const KASUS: Kasus[] = [
   {
     nama: "admin lembaga",
     ctx: konteksUji({ peran: ["admin"], institutionId: LEMBAGA }),
-    boleh: ["lembaga.kelola", "undangan.buat", "token.lihat", "rapor.terbitkan", "tautan.kelola"],
+    boleh: [
+      "lembaga.kelola",
+      "tahunAjaran.kelola",
+      "tahunAjaran.baca",
+      "kelas.kelola",
+      "kelas.baca",
+      "anak.kelola",
+      "anak.baca",
+      "undangan.buat",
+      "token.lihat",
+      "rapor.terbitkan",
+      "tautan.kelola",
+    ],
   },
   {
     nama: "kepala satuan",
     ctx: konteksUji({ peran: ["kepala_satuan"], institutionId: LEMBAGA }),
     boleh: [
       "lembaga.kelola",
+      "tahunAjaran.kelola",
+      "tahunAjaran.baca",
+      "kelas.kelola",
+      "kelas.baca",
+      "anak.kelola",
+      "anak.baca",
       "undangan.buat",
       "token.lihat",
       "rapor.terbitkan",
@@ -79,18 +103,38 @@ const KASUS: Kasus[] = [
   {
     nama: "guru dengan kelas yang ditugaskan",
     ctx: konteksUji({ peran: ["guru"], institutionId: LEMBAGA, kelasGuru: [KELAS] }),
-    boleh: ["ceklis.isi", "semester.isi", "narasi.isi", "rapor.ajukan", "tautan.kelola"],
+    /* Guru membaca kelas dan anak kelasnya sendiri (layar G5), tetapi tidak mengelolanya. */
+    boleh: [
+      "tahunAjaran.baca",
+      "kelas.baca",
+      "anak.baca",
+      "ceklis.isi",
+      "semester.isi",
+      "narasi.isi",
+      "rapor.ajukan",
+      "tautan.kelola",
+    ],
   },
   {
     nama: "guru tanpa penugasan kelas",
+    /*
+     * Membaca tahun ajaran, kelas, dan anak tetap boleh (daftar kelas guru kosong, bukan dilarang;
+     * penyaringan per kelas ada di wajibKelasTerlihat). Mengisi ceklis tetap ditolak.
+     */
     ctx: konteksUji({ peran: ["guru"], institutionId: LEMBAGA, kelasGuru: [] }),
-    boleh: [],
+    boleh: ["tahunAjaran.baca", "kelas.baca", "anak.baca"],
   },
   {
     nama: "akun pertama: admin + kepala satuan (satu akun dua peran)",
     ctx: konteksUji({ peran: ["admin", "kepala_satuan"], institutionId: LEMBAGA }),
     boleh: [
       "lembaga.kelola",
+      "tahunAjaran.kelola",
+      "tahunAjaran.baca",
+      "kelas.kelola",
+      "kelas.baca",
+      "anak.kelola",
+      "anak.baca",
       "undangan.buat",
       "token.lihat",
       "rapor.terbitkan",
@@ -127,7 +171,7 @@ describe("matriks hak akses per peran", () => {
         expect(terdaftar.has(aksi), `aksi ${aksi} tidak ada di SEMUA_AKSI`).toBe(true);
       }
     }
-    expect(SEMUA_AKSI.length).toBe(17);
+    expect(SEMUA_AKSI.length).toBe(23);
   });
 });
 
@@ -177,6 +221,30 @@ describe("aturan tambahan di luar daftar peran", () => {
     for (const kasus of KASUS) {
       expect(authorize(kasus.ctx, "rapor.baca_orangtua")?.code).toBe("FORBIDDEN");
     }
+  });
+
+  it("tahun ajaran, kelas, dan anak hanya boleh dikelola admin dan kepala satuan", () => {
+    const guru = konteksUji({ peran: ["guru"], institutionId: LEMBAGA, kelasGuru: [KELAS] });
+    const admin = konteksUji({ peran: ["admin"], institutionId: LEMBAGA });
+    const superAdmin = konteksUji({ superAdmin: true, peran: [], institutionId: LEMBAGA });
+
+    for (const aksi of ["tahunAjaran.kelola", "kelas.kelola", "anak.kelola"] as const) {
+      expect(authorize(guru, aksi)?.code).toBe("FORBIDDEN");
+      expect(authorize(superAdmin, aksi)?.code).toBe("FORBIDDEN");
+      expect(authorize(admin, aksi)).toBeNull();
+    }
+  });
+
+  it("membaca kelas dan anak boleh untuk semua peran lembaga, penyaringan kelasnya di scoped", () => {
+    /*
+     * authorize hanya memeriksa PERAN untuk baca kelas/anak. Penyaringan per kelas diuji di
+     * scoped.test.ts (wajibKelasTerlihat) dan anak.test.ts, karena hanya tabel classes yang bisa
+     * membuktikan kepemilikan kelas.
+     */
+    const guru = konteksUji({ peran: ["guru"], institutionId: LEMBAGA, kelasGuru: [KELAS] });
+    expect(authorize(guru, "anak.baca")).toBeNull();
+    expect(authorize(guru, "kelas.baca")).toBeNull();
+    expect(authorize(konteksUji({ peran: [], institutionId: null }), "anak.baca")?.code).toBe("FORBIDDEN");
   });
 
   it("peran tidak dikenal diabaikan, bukan diberi hak", () => {

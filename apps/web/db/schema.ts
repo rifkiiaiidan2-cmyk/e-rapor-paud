@@ -6,9 +6,11 @@
  *    Bentuknya mengikuti Better Auth 1.7 + plugin organization. Kesamaannya dijaga tes
  *    db/skema-better-auth.test.ts, yang membandingkan berkas ini dengan getSchema(auth.options).
  *    Lembaga = organization, jadi institution_id bertipe text mengikuti id Better Auth.
- * 2. Tabel aplikasi. Langkah 2 baru memuat institution_profiles, access_tokens, quota_changes,
- *    audit_logs. Sisanya (curriculum, academic_years, classes, students, reports, ...) menyusul
- *    pada langkah 3 dan 4 sesuai docs/prd/Spesifikasi-teknis.md bagian "Skema database".
+ * 2. Tabel aplikasi: institution_profiles, access_tokens, quota_changes, audit_logs (langkah 2),
+ *    curriculum_versions dan curriculum_nodes (langkah 3), lalu academic_years, semesters, classes,
+ *    class_teachers, students, dan enrollments (langkah 4). Sisanya (reports, print_jobs, ...)
+ *    menyusul pada langkah berikutnya sesuai docs/prd/Spesifikasi-teknis.md bagian
+ *    "Skema database".
  *
  * Aturan: perubahan skema SELALU lewat migrasi baru (`pnpm db:generate`, lalu `pnpm db:migrate`).
  * Jangan mengedit migrasi lama, jangan memakai `drizzle-kit push`.
@@ -18,11 +20,13 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   inet,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -342,3 +346,209 @@ export const curriculumNodes = pgTable(
     index("curriculum_nodes_parent_idx").on(t.parentId),
   ],
 );
+
+/* ------------------------------------------------------------------ *
+ * 4. Tahun ajaran, semester, kelas, guru, anak (langkah 4, F02 dan F03)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Tahun ajaran milik satu lembaga BESERTA versi kurikulum yang dipilih admin saat membuatnya.
+ *
+ * Keputusan pemilik produk 2026-12-07: tahun ajaran TIDAK diisi saat aktivasi token (M6-1 tetap
+ * seperti sekarang), melainkan dibuat admin lembaga atau kepala satuan di layar A6. Memilih versi
+ * kurikulum di sini yang membuat rapor lama tetap memakai versinya sendiri saat pengelola
+ * mengimpor versi baru (PRD F04: "satu versi per lembaga per tahun ajaran").
+ *
+ * Kedua semester dibuat bersamaan dengan tahun ajarannya (F02: "Admin membuat tahun ajaran
+ * dengan 2 semester"), jadi tidak ada tahun ajaran setengah jadi yang membingungkan guru.
+ */
+export const academicYears = pgTable(
+  "academic_years",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** '2026/2027' */
+    name: text("name").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on").notNull(),
+    /** versi kurikulum yang dipakai tahun ajaran ini; kunci asing restrict (aturan T-011) */
+    curriculumVersionId: uuid("curriculum_version_id")
+      .notNull()
+      .references(() => curriculumVersions.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    uniqueIndex("academic_years_lembaga_nama_idx").on(t.institutionId, t.name),
+    index("academic_years_lembaga_idx").on(t.institutionId),
+  ],
+);
+
+/** Semester 1 atau 2 di dalam satu tahun ajaran. Satu tahun ajaran tepat dua semester. */
+export const semesters = pgTable(
+  "semesters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYears.id, { onDelete: "cascade" }),
+    number: smallint("number").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on").notNull(),
+  },
+  (t) => [
+    check("semesters_number_check", sql`${t.number} in (1,2)`),
+    uniqueIndex("semesters_tahun_number_idx").on(t.academicYearId, t.number),
+    index("semesters_lembaga_idx").on(t.institutionId),
+  ],
+);
+
+/**
+ * Kelas (kelompok) di satu tahun ajaran, mis. 'Kelompok B' dengan kelompok usia '5-6'.
+ * Guru hanya boleh membuka kelas yang ditugaskan kepadanya lewat class_teachers; admin dan
+ * kepala satuan menjangkau semua kelas lembaganya (lihat server/scoped.ts).
+ */
+export const classes = pgTable(
+  "classes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYears.id, { onDelete: "cascade" }),
+    /** 'Kelompok B' */
+    name: text("name").notNull(),
+    /** kelompok usia; nilai sama dengan students.admitted_age_group */
+    ageGroup: text("age_group").notNull(),
+  },
+  (t) => [
+    check("classes_age_group_check", sql`${t.ageGroup} in ('2-3','3-4','4-5','5-6')`),
+    uniqueIndex("classes_tahun_nama_idx").on(t.academicYearId, t.name),
+    index("classes_lembaga_idx").on(t.institutionId),
+  ],
+);
+
+/**
+ * Penugasan guru ke kelas = WALI KELAS. PRD tidak punya kolom "wali kelas" tersendiri: satu kelas
+ * boleh dipegang lebih dari satu guru (mis. wali kelas dan guru pendamping), dan yang pertama
+ * ditugaskan dipakai sebagai wali kelas di layar. Penugasan inilah yang mengisi
+ * Konteks.kelasGuru (server/sesi.ts), satu-satunya sumber penyaringan kelas untuk guru.
+ *
+ * Kunci asing kelas memakai cascade (PRD), kunci asing pengguna juga cascade supaya akun guru
+ * yang dihapus tidak meninggalkan penugasan yatim.
+ */
+export const classTeachers = pgTable(
+  "class_teachers",
+  {
+    classId: uuid("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.classId, t.userId] }), index("class_teachers_user_idx").on(t.userId)],
+);
+
+/**
+ * Anak (murid). Satu anak memakai SATU kuota sampai lulus; kuota terpakai = jumlah baris di sini
+ * dengan deleted_at is null (PRD bagian Model bisnis). Karena itu:
+ *
+ * - Anak lulus atau keluar TIDAK dihapus dan TIDAK mengembalikan kuota; keadaannya dicatat di
+ *   enrollments.status ('keluar' atau 'lulus'), bukan dengan mengosongkan baris ini.
+ * - Hapus karena salah input mengembalikan kuota, TAPI hanya boleh selama rapor anak itu belum
+ *   pernah dicetak (keputusan pemilik produk 2026-12-07, dijaga server/layanan/anak.ts).
+ *
+ * Kolom printed_at di luar skema PRD, dan sengaja ditambahkan di sini: penanda "rapor anak ini
+ * pernah dicetak" adalah syarat aturan hapus di atas, sedangkan tabel reports dan print_jobs baru
+ * ada di langkah 8 dan 9. Kolom ini diisi aksi cetak saat itu; sampai sekarang nilainya null.
+ */
+export const students = pgTable(
+  "students",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /* Wajib menurut F03: nama lengkap, panggilan, tanggal lahir, jenis kelamin, kelas. */
+    fullName: text("full_name").notNull(),
+    nickname: text("nickname").notNull(),
+    birthDate: date("birth_date").notNull(),
+    sex: text("sex").notNull(),
+    /* Butir identitas halaman 3 buku; semua boleh kosong kecuali yang wajib di atas. */
+    nisn: text("nisn"),
+    nis: text("nis"),
+    birthPlace: text("birth_place"),
+    religion: text("religion"),
+    childOrder: smallint("child_order"),
+    admittedAgeGroup: text("admitted_age_group"),
+    admittedOn: date("admitted_on"),
+    fatherName: text("father_name"),
+    fatherJob: text("father_job"),
+    motherName: text("mother_name"),
+    motherJob: text("mother_job"),
+    guardianName: text("guardian_name"),
+    guardianJob: text("guardian_job"),
+    phone: text("phone"),
+    addressStreet: text("address_street"),
+    addressVillage: text("address_village"),
+    addressDistrict: text("address_district"),
+    addressCity: text("address_city"),
+    addressProvince: text("address_province"),
+    /** kunci berkas pasfoto (bukan URL); unggahannya menyusul, lihat laporan 014 */
+    photoKey: text("photo_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** soft delete untuk salah input; hanya boleh selama printed_at masih null */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    /** diisi aksi cetak saat rapor anak pertama kali dicetak (langkah 9) */
+    printedAt: timestamp("printed_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("students_sex_check", sql`${t.sex} in ('L','P')`),
+    check(
+      "students_admitted_age_group_check",
+      sql`${t.admittedAgeGroup} is null or ${t.admittedAgeGroup} in ('2-3','3-4','4-5','5-6')`,
+    ),
+    index("students_lembaga_idx").on(t.institutionId),
+    index("students_lembaga_hidup_idx").on(t.institutionId, t.deletedAt),
+  ],
+);
+
+/**
+ * Keikutsertaan anak di satu tahun ajaran: kelas mana yang diisi dan keadaannya.
+ * Satu anak hanya satu kelas per tahun ajaran (unique student_id + academic_year_id), sehingga
+ * naik kelompok (F21, P1) berarti membuat baris baru untuk tahun ajaran berikutnya dan
+ * membiarkan baris lama sebagai riwayat.
+ */
+export const enrollments = pgTable(
+  "enrollments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    classId: uuid("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "restrict" }),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYears.id, { onDelete: "cascade" }),
+    /** aktif = masih berjalan; keluar dan lulus tetap dihitung dalam kuota */
+    status: text("status").notNull().default("aktif"),
+  },
+  (t) => [
+    check("enrollments_status_check", sql`${t.status} in ('aktif','keluar','lulus')`),
+    uniqueIndex("enrollments_anak_tahun_idx").on(t.studentId, t.academicYearId),
+    index("enrollments_kelas_idx").on(t.classId),
+    index("enrollments_lembaga_idx").on(t.institutionId),
+  ],
+);
+
