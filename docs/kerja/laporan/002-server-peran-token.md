@@ -8,6 +8,7 @@ Better Auth + peran per lembaga, `authorize`/`scoped` dengan tes matriks hak aks
 ## Berkas
 - db/schema.ts (11 tabel: 7 Better Auth + institution_profiles, access_tokens, quota_changes, audit_logs), db/migrations/0000_awal.sql
 - server/: auth.ts, db.ts, peran.ts, konteks.ts, galat.ts, authorize.ts, scoped.ts, audit.ts, sesi.ts, layanan/{token,undangan}.ts, actions/{token,undangan}.ts
+- apps/web/package.json: + better-auth 1.7.30, @better-auth/drizzle-adapter 1.7.30, zod 4.6.7; - @eslint/eslintrc (tidak terpakai setelah config ESLint jadi flat)
 - lib/tokens/kode.ts, messages/id.ts, app/api/auth/[...all]/route.ts, .github/workflows/ci.yml, apps/web/vitest.config.ts
 - Tes: authorize, scoped, auth, layanan/token, layanan/undangan, lib/tokens/kode, db/skema-better-auth, db/uji.ts
 
@@ -17,8 +18,7 @@ Better Auth + peran per lembaga, `authorize`/`scoped` dengan tes matriks hak aks
 LOLOS typecheck, LOLOS cek:desain, LOLOS test (68 lulus, 1 dilewati). Playwright 4 lulus. Diverifikasi juga lewat HTTP: sign-up, sign-in, get-session di /api/auth/* berjalan; data uji asap dihapus lagi.
 
 ## Keputusan yang diambil sendiri
-- Peran lembaga `admin`/`kepala_satuan`/`guru` di `member.role` berkoma. Super admin BUKAN peran lembaga, hanya email di SUPER_ADMIN_EMAILS.
-- Akun pertama hasil aktivasi memegang `admin,kepala_satuan` sekaligus (PRD: akun pertama = kepala satuan dan admin).
+- Peran lembaga `admin`/`kepala_satuan`/`guru` di `member.role` berkoma; super admin BUKAN peran lembaga, hanya email di SUPER_ADMIN_EMAILS. Akun pertama hasil aktivasi memegang `admin,kepala_satuan` sekaligus (PRD: akun pertama = kepala satuan dan admin).
 - Aktivasi memakai `SELECT ... FOR UPDATE` + update bersyarat; token kedua ditolak `TOKEN_USED`. Dua aktivasi bersamaan diuji: tepat satu berhasil.
 - `generateId: () => randomUUID()`, bukan `"uuid"` (yang mengandalkan default kolom basis data; skema kita tidak memakainya). `creatorRole: "admin"`, `allowUserToCreateOrganization: false`: lembaga hanya lahir dari aktivasi token.
 - Kode token 12 karakter, alfabet 32 huruf tanpa O/0/I/1; ketikan diseragamkan. Tambah `data_agreement_at` di institution_profiles (PRD: persetujuan pemrosesan data saat aktivasi).

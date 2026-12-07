@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
 import { accessTokens, account, institutionProfiles, member, organization, quotaChanges, user } from "@/db/schema";
-import { buatKodeToken, kodeSah, normalisasiKode } from "@/lib/tokens/kode";
+import { buatKodeToken, kodeSah, normalisasiKode, samarkanKode } from "@/lib/tokens/kode";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
 import { db as dbBawaan, type BasisData } from "@/server/db";
@@ -368,12 +368,16 @@ export async function aktifkanToken(
       /*
        * Kegagalan aktivasi tetap dicatat (PRD: token.failed). Ditulis di luar transaksi yang
        * sudah rollback supaya catatannya tidak ikut hilang.
+       *
+       * Kode token DISAMARKAN (4 karakter awal + "…"). Alasannya: bila aktivasi gagal karena
+       * email sudah dipakai, token itu masih berstatus baru dan masih bisa dipakai orang lain;
+       * menyimpannya utuh di audit_logs berarti membocorkan kunci akses ke pembaca log.
        */
       await catatAudit(db, {
         actorKind: "sistem",
         action: "token.failed",
         entity: "access_token",
-        data: { kode, sebab: e instanceof Error ? e.name : "tidak diketahui" },
+        data: { kode: samarkanKode(kode), sebab: e instanceof Error ? e.name : "tidak diketahui" },
       }).catch(() => undefined);
       throw e;
     }

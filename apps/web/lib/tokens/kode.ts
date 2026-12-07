@@ -36,3 +36,22 @@ export function kodeSah(kode: string): boolean {
   }
   return true;
 }
+
+/** Jumlah karakter yang masih ditampilkan pada versi samaran. */
+export const PANJANG_SAMARAN = 4;
+
+/**
+ * Versi samaran kode token untuk log dan pesan galat: 4 karakter pertama lalu "…".
+ * Kode token adalah kunci akses satu PAUD; menyimpannya utuh di audit_logs berarti siapa pun
+ * yang bisa membaca log bisa memakai token yang belum diaktifkan. Empat karakter awal cukup
+ * untuk mencocokkan catatan dengan kartu token saat menelusuri masalah.
+ *
+ * Kode yang lebih pendek dari 4 karakter disamarkan seluruhnya supaya tidak ada kode utuh
+ * yang lolos, dan kode kosong menghasilkan "…".
+ */
+export function samarkanKode(kode: string): string {
+  const bersih = normalisasiKode(kode);
+  if (bersih.length === 0) return "…";
+  if (bersih.length <= PANJANG_SAMARAN) return "…";
+  return `${bersih.slice(0, PANJANG_SAMARAN)}…`;
+}

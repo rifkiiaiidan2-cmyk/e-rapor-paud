@@ -225,12 +225,31 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     expect(aktivasi?.institutionId).toBe(aktif.data.institutionId);
   });
 
-  it("aktivasi yang gagal mencatat token.failed", async () => {
-    const hasil = await aktifkanToken({ ...AKTIVASI, kode: "ABCDEFGHJKLM" });
-    expect(hasil.ok).toBe(false);
+  it("aktivasi yang gagal mencatat token.failed dengan kode SAMARAN, bukan kode utuh", async () => {
+    const ctx = await konteksSuperAdmin();
+    const dibuat = await buatToken(ctx, { kuota: 5 });
+    if (!dibuat.ok) throw new Error(dibuat.message);
+    const kode = dibuat.data.kode;
+
+    /* Gagal karena email sudah dipakai: token tetap berstatus baru dan masih bisa dipakai. */
+    await buatPengguna(AKTIVASI.akun.email, "Sudah Ada");
+    const gagal = await aktifkanToken({ ...AKTIVASI, kode });
+    expect(gagal.ok).toBe(false);
 
     const log = await db.select().from(auditLogs);
-    expect(log.map((l) => l.action)).toContain("token.failed");
+    const catatan = log.find((l) => l.action === "token.failed");
+    expect(catatan).toBeDefined();
+
+    const tersimpan = JSON.stringify(catatan?.data);
+    /* Kode utuh TIDAK boleh ada di mana pun dalam catatan audit. */
+    expect(tersimpan).not.toContain(kode);
+    expect(tersimpan).not.toContain(kode.slice(4));
+    /* Yang tersimpan hanya 4 karakter awal + elipsis. */
+    expect(tersimpan).toContain(`${kode.slice(0, 4)}…`);
+
+    /* Token yang gagal diaktifkan memang masih berlaku; itulah alasan kodenya disamarkan. */
+    const [token] = await db.select().from(accessTokens).where(eq(accessTokens.id, dibuat.data.id));
+    expect(token?.status).toBe("baru");
   });
 
   it("aktivasi menolak email yang sudah dipakai akun lain", async () => {

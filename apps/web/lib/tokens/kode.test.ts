@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ALFABET_TOKEN, PANJANG_KODE, buatKodeToken, kodeSah, normalisasiKode } from "@/lib/tokens/kode";
+import {
+  ALFABET_TOKEN,
+  PANJANG_KODE,
+  buatKodeToken,
+  kodeSah,
+  normalisasiKode,
+  samarkanKode,
+} from "@/lib/tokens/kode";
 
 /**
  * Kode token (PRD bagian Skema database): 12 karakter huruf besar tanpa tanda hubung,
@@ -44,5 +51,42 @@ describe("kode token", () => {
     expect(kodeSah("ABCDEFGHJKLI")).toBe(false);
     expect(kodeSah("ABCDEFGHJKL0")).toBe(false);
     expect(kodeSah("abcdefghjklm")).toBe(false);
+  });
+});
+
+/**
+ * T-002: kode token di log audit disamarkan, karena token yang gagal diaktifkan masih bisa
+ * dipakai dan tidak boleh tersimpan terbuka di audit_logs.
+ */
+describe("samarkanKode", () => {
+  it("menyisakan 4 karakter pertama lalu elipsis", () => {
+    expect(samarkanKode("ABCDEFGHJKLM")).toBe("ABCD…");
+  });
+
+  it("tidak pernah memuat kode utuh", () => {
+    for (let i = 0; i < 100; i++) {
+      const kode = buatKodeToken();
+      const samar = samarkanKode(kode);
+      expect(samar).not.toBe(kode);
+      expect(samar).toBe(`${kode.slice(0, 4)}…`);
+      /* Sisa 8 karakter terakhir tidak boleh ikut terbaca. */
+      expect(samar).not.toContain(kode.slice(4));
+    }
+  });
+
+  it("menyamarkan seluruhnya bila kode 4 karakter atau kurang", () => {
+    expect(samarkanKode("ABCD")).toBe("…");
+    expect(samarkanKode("AB")).toBe("…");
+    expect(samarkanKode("")).toBe("…");
+  });
+
+  it("menyeragamkan dulu sebelum menyamarkan", () => {
+    expect(samarkanKode("abcd-efgh-jklm")).toBe("ABCD…");
+    expect(samarkanKode("  abcd efgh jklm  ")).toBe("ABCD…");
+  });
+
+  it("menghasilkan bentuk yang sama panjangnya, tidak membocorkan panjang asli", () => {
+    expect(samarkanKode("ABC").length).toBe(1);
+    expect(samarkanKode("ABCDEFGHJKLM").length).toBe(5);
   });
 });

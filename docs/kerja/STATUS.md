@@ -2,20 +2,20 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: Claude (tinjauan [001] dan [002])
+Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 003, menutup T-001 dan T-002)
 
 ## Sekarang
 
 - Langkah aktif: 2. Masuk, aktivasi token dan isian awal PAUD (M0, M6)
 - Sedang dikerjakan: belum ada
-- Tertahan: belum ada (sisi server langkah 2 selesai; layar M0/M6/M1-M5 menunggu tugas 003)
+- Tertahan: belum ada (sisi server langkah 2 menunggu tinjauan ulang; layar M0/M6/M1-M5 menunggu tugas 003)
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
 | No | Langkah | Fitur | Syarat selesai | Keadaan |
 |---|---|---|---|---|
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
-| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | dikerjakan: server ditinjau (laporan 002, T-001 WAJIB terbuka), layar menyusul di tugas 003 |
+| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | dikerjakan: server selesai, T-001 dan T-002 ditutup (laporan 003), menunggu tinjauan ulang; layar menyusul di tugas 003 |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | belum |
 | 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | belum |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
