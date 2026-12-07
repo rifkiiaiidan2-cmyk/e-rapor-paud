@@ -70,6 +70,7 @@ export const TEKS = {
     bantuanToken: "12 huruf dan angka. Tanda hubung boleh diketik atau tidak.",
     tokenBerlaku: "Token berlaku",
     kuotaToken: (kuota: number) => `Kuota ${kuota} anak. Token ini belum pernah diaktifkan.`,
+    memeriksaToken: "Memeriksa token…",
     tombolLanjut: "Lanjut isi data PAUD",
     sudahPunyaAkun: "Sudah punya akun? Masuk",
     /* M6-1 data PAUD */

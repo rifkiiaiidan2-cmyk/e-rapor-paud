@@ -80,6 +80,12 @@ test.describe("Masuk dan aktivasi", () => {
     const db = klien;
     if (!db) return;
 
+    /* T-004: kode token tidak boleh muncul di URL mana pun selama alur aktivasi. */
+    const urlDilihat: string[] = [];
+    page.on("framenavigated", (bingkai) => {
+      if (bingkai === page.mainFrame()) urlDilihat.push(bingkai.url());
+    });
+
     const pembuat = await buatPembuat(db);
     const kode = kodeToken();
     kodeDibuat.push(kode);
@@ -104,14 +110,33 @@ test.describe("Masuk dan aktivasi", () => {
     await expect(page.getByText("Kuota 40 anak. Token ini belum pernah diaktifkan.")).toBeVisible();
     await page.getByRole("button", { name: "Lanjut isi data PAUD" }).click();
 
-    /* M6-1: data PAUD. */
+    /* M6-1: data PAUD. Kode dibawa lewat sessionStorage, bukan query. */
+    await expect(page).toHaveURL(/\/aktivasi\/data$/);
     await expect(page.locator("h1:visible")).toHaveText("Data PAUD");
     await expect(page.getByText("Langkah 1 dari 3")).toBeVisible();
     await isiDataPaud(page);
 
     /* M6-2: akun pengelola. */
+    await expect(page).toHaveURL(/\/aktivasi\/akun$/);
     await expect(page.locator("h1:visible")).toHaveText("Akun pengelola PAUD");
     await expect(page.getByText("Langkah 2 dari 3")).toBeVisible();
+
+    /*
+     * T-007: tombol mata kata sandi ada DI DALAM kotak isian, dan bidang sandi selebar bidang
+     * Email di kelompok yang sama. Toleransi 2px: tombol setinggi target sentuh 44px sedikit
+     * melewati garis tepi kotak (kotak dalamnya 42px), tetapi ikonnya tetap di dalam.
+     */
+    const kotakEmail = await page.getByLabel(/^Email/).boundingBox();
+    const kotakSandi = await page.getByLabel(/^Kata sandi/).boundingBox();
+    const kotakMata = await page.getByRole("button", { name: "Tampilkan kata sandi" }).boundingBox();
+    expect(kotakEmail && kotakSandi && kotakMata).toBeTruthy();
+    if (kotakEmail && kotakSandi && kotakMata) {
+      expect(Math.abs(kotakSandi.width - kotakEmail.width)).toBeLessThanOrEqual(1);
+      expect(kotakMata.x).toBeGreaterThanOrEqual(kotakSandi.x);
+      expect(kotakMata.x + kotakMata.width).toBeLessThanOrEqual(kotakSandi.x + kotakSandi.width + 2);
+      expect(kotakMata.y + kotakMata.height).toBeLessThanOrEqual(kotakSandi.y + kotakSandi.height + 2);
+    }
+
     await bidang(page, "Nama").fill("Ratna Dewi, S.Pd.");
     await bidang(page, "Email").fill(email);
     await bidang(page, "Kata sandi").fill(SANDI);
@@ -133,6 +158,8 @@ test.describe("Masuk dan aktivasi", () => {
     }[];
     if (baris?.institution_id) lembagaDibuat.push(baris.institution_id);
 
+    expect(urlDilihat.filter((url) => url.includes("kode="))).toEqual([]);
+
     /* Token sekali pakai: percobaan kedua ditolak. */
     await page.goto("/aktivasi", { waitUntil: "networkidle" });
     const ulang = bidang(page, "Token");
@@ -141,6 +168,17 @@ test.describe("Masuk dan aktivasi", () => {
     await expect(
       page.getByText("Token ini sudah dipakai mengaktifkan lembaga lain. Setiap token hanya berlaku sekali."),
     ).toBeVisible();
+  });
+
+  test("layar isian aktivasi tidak terbuka tanpa token di perangkat", async ({ page }) => {
+    /* Tidak perlu PostgreSQL: PenjagaToken kembali ke /aktivasi sebelum bertanya ke server. */
+    await page.goto("/aktivasi/data", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/aktivasi$/);
+    await expect(page.locator("h1:visible")).toHaveText("Aktifkan PAUD Anda");
+
+    await page.goto("/aktivasi/akun", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/aktivasi$/);
+    await expect(page.locator("h1:visible")).toHaveText("Aktifkan PAUD Anda");
   });
 
   test("masuk dengan email dan kata sandi, lalu memilih peran", async ({ page }) => {

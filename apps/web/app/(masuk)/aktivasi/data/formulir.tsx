@@ -44,8 +44,9 @@ export function FormDataPaud({ kode, kuota }: { kode: string; kuota: number }) {
       kecamatan,
       namaKepala: kepala.trim() || undefined,
     };
+    /* Kode tetap disimpan bersama data lembaga; URL berikutnya tidak membawa kode. */
     simpanDataAktivasi({ kode, lembaga });
-    router.push(`/aktivasi/akun?kode=${encodeURIComponent(kode)}`);
+    router.push("/aktivasi/akun");
   }
 
   return (

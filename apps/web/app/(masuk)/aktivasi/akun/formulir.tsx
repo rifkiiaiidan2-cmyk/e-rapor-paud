@@ -15,8 +15,10 @@ import { TEKS } from "@/messages/id";
 /**
  * M6-2: akun pengelola. Aktifkan token mengirim data lembaga (langkah 1) dan akun sekaligus,
  * lalu pengguna langsung masuk dan mendarat di beranda lembaga (M6-3).
+ * Kode token tidak diterima lewat URL: dibaca dari perangkat (lib/aktivasi.ts), tempat M6-1
+ * menyimpannya bersama data lembaga.
  */
-export function FormAkun({ kode }: { kode: string }) {
+export function FormAkun() {
   const router = useRouter();
   const [data, setData] = useState<DataAktivasi | null>(null);
   const [nama, setNama] = useState("");
@@ -28,13 +30,13 @@ export function FormAkun({ kode }: { kode: string }) {
 
   useEffect(() => {
     const tersimpan = bacaDataAktivasi();
-    if (!tersimpan || tersimpan.kode !== kode) {
+    if (!tersimpan) {
       router.replace("/aktivasi");
       return;
     }
     setData(tersimpan);
     setNama(tersimpan.lembaga.namaKepala ?? "");
-  }, [kode, router]);
+  }, [router]);
 
   async function kirim(peristiwa: FormEvent<HTMLFormElement>) {
     peristiwa.preventDefault();

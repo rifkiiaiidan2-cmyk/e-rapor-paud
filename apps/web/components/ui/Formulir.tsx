@@ -33,9 +33,13 @@ export interface BidangProps extends InputHTMLAttributes<HTMLInputElement> {
   bantuan?: string;
   /** pesan galat: sebut sebabnya dan cara memperbaikinya, mis. "Isi tinggi badan dalam cm, mis. 108" */
   galat?: string;
-  /** satuan di kanan, mis. "cm" atau "kg" */
+  /** satuan di kanan LUAR kotak, mis. "cm" atau "kg" */
   satuan?: string;
-  /** kontrol tambahan di dalam bidang, mis. tombol tampilkan kata sandi (lihat BidangSandi) */
+  /**
+   * Kontrol kecil DI DALAM kotak isian di sisi kanan, mis. tombol tampilkan kata sandi
+   * (lihat BidangSandi). Lebar kotak tetap sama dengan bidang lain; teks yang diketik
+   * menyisakan 48px di kanan supaya tidak tertutup kontrol ini.
+   */
   aksi?: ReactNode;
 }
 
@@ -45,16 +49,18 @@ export function Bidang({ label, bantuan, galat, satuan, aksi, required, classNam
   return (
     <Bingkai id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
       <div className="flex items-center gap-2">
-        <input
-          id={id}
-          required={required}
-          aria-invalid={galat ? true : undefined}
-          aria-describedby={terangkan(id, bantuan, galat)}
-          className={cn(KOTAK, className)}
-          {...rest}
-        />
-        {aksi}
-        {satuan && <span className="text-tinta-redup">{satuan}</span>}
+        <div className="relative w-full">
+          <input
+            id={id}
+            required={required}
+            aria-invalid={galat ? true : undefined}
+            aria-describedby={terangkan(id, bantuan, galat)}
+            className={cn(KOTAK, aksi ? "pr-12" : undefined, className)}
+            {...rest}
+          />
+          {aksi && <div className="absolute inset-y-0 right-0 flex items-center pr-1">{aksi}</div>}
+        </div>
+        {satuan && <span className="shrink-0 text-tinta-redup">{satuan}</span>}
       </div>
     </Bingkai>
   );

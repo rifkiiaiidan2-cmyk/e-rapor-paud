@@ -1,21 +1,22 @@
-import { redirect } from "next/navigation";
-import { cekToken } from "@/server/layanan/token";
+"use client";
+
+import { PenjagaToken } from "../penjaga-token";
 import { FormAkun } from "./formulir";
 
 /**
- * M6-2 Isian awal: akun admin (langkah 2 dari 3). Token diperiksa lagi supaya layar ini tidak
- * terbuka untuk token yang sudah terpakai.
+ * M6-2 Isian awal: akun admin (langkah 2 dari 3). Kode token dibaca dari perangkat lewat
+ * PenjagaToken dan diperiksa ulang ke server, supaya layar ini tidak terbuka untuk token yang
+ * sudah terpakai atau dibatalkan.
+ *
+ * Halaman ini komponen klien karena PenjagaToken menerima fungsi penggambar dari sini; fungsi
+ * tidak bisa dioper dari komponen server ke komponen klien.
  */
-export default async function HalamanAkun({ searchParams }: { searchParams: Promise<{ kode?: string }> }) {
-  const { kode } = await searchParams;
-  if (!kode) redirect("/aktivasi");
-
-  const jawab = await cekToken({ kode });
-  if (!jawab.ok || !jawab.data.berlaku) redirect("/aktivasi");
-
+export default function HalamanAkun() {
   return (
     <div className="w-full max-w-sm">
-      <FormAkun kode={kode.trim()} />
+      <PenjagaToken>
+        {() => <FormAkun />}
+      </PenjagaToken>
     </div>
   );
 }

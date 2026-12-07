@@ -7,6 +7,7 @@ import { Bidang } from "@/components/ui/Formulir";
 import { Panel } from "@/components/ui/Panel";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
+import { simpanKodeAktivasi } from "@/lib/aktivasi";
 import { cekTokenAction } from "@/server/actions/token";
 import type { HasilCekToken } from "@/server/layanan/token";
 import { TEKS } from "@/messages/id";
@@ -58,7 +59,13 @@ export function FormAktivasi() {
     peristiwa.preventDefault();
     const token = await periksa();
     if (!token) return;
-    router.push(`/aktivasi/data?kode=${encodeURIComponent(kode.trim())}`);
+    /*
+     * Kode disimpan di perangkat, bukan dibawa di URL: alamat halaman tersimpan di riwayat
+     * peramban, log server, dan ikut terkirim sebagai Referer. Halaman berikutnya membaca kode
+     * dari sini lalu memeriksanya ulang ke server.
+     */
+    simpanKodeAktivasi(kode.trim());
+    router.push("/aktivasi/data");
   }
 
   return (
