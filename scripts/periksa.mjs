@@ -46,6 +46,8 @@ const BERISIKO = [
   [/components\/ui\//, "komponen bersama"],
   [/scripts\/cek-desain\.mjs$/, "pemeriksa desain"],
   [/\.opencode\/agents\//, "aturan agent"],
+  [/\.dsh\/skills\//, "aturan agent"],
+  [/^AGENTS\.md$/, "aturan agent"],
   [/package\.json$/, "dependensi"],
 ];
 const penanda = existsSync("docs/kerja/.tinjauan-terakhir") ? readFileSync("docs/kerja/.tinjauan-terakhir", "utf8").trim() : "";
