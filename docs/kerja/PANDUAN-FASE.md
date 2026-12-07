@@ -5,7 +5,7 @@ Berkas ini untuk Anda, bukan untuk agent. Agent bekerja dari `STATUS.md`, PRD di
 ## Cara kerja setiap tugas
 
 1. Buka DeepSeek Harness di workspace `C:\Users\rifki\e-rapor-paud\app`, buat sesi baru, lalu ketik: **Pakai skill `<agent>`. `<perintah>`**, dengan agent dan perintah dari tabel di bawah. Contoh: "Pakai skill backend-rapor. Kerjakan langkah 1 di STATUS.md". Satu sesi untuk satu tugas. (Di OpenCode: pilih agent dengan Tab, lalu ketik perintahnya.)
-2. Agent bekerja, menjalankan `pnpm periksa`, menulis laporan di `docs/kerja/laporan/`, dan membuat satu commit `[NNN] judul`.
+2. Agent bekerja, menjalankan `pnpm periksa`, menulis laporan di `docs/kerja/laporan/`, dan membuat satu commit `[NNN] judul`. Agent tidak melakukan push; unggah ke GitHub dilakukan setelah tinjauan bersih (`git push`, atau minta Claude).
 3. Buka Claude Code di folder yang sama dan ketik **periksa kerja opencode**. Claude menulis temuan ke `docs/kerja/TINJAUAN.md`.
 4. Ada temuan terbuka? Sesi Harness baru: **Pakai skill ui-rapor (atau backend-rapor). Kerjakan butir Terbuka di TINJAUAN.md**. Ulangi langkah 3 sampai bersih.
 5. Baru lanjut ke tugas berikutnya.
@@ -25,7 +25,7 @@ Aturan pegangan:
 | Repo git, skill DeepSeek Harness di `.dsh/skills/` (juga agent OpenCode): `ui-rapor`, `backend-rapor`, `periksa-desain` | Selesai (Claude) |
 | pnpm 10 terpasang | Selesai (Claude) |
 | **Docker Desktop** terpasang dan berjalan (untuk PostgreSQL dan MinIO) | **Anda**: pasang dari docker.com, butuh admin dan restart |
-| **Identitas git**: `git config --global user.name "Nama Anda"` dan `git config --global user.email "email@anda"` | **Anda** |
+| Identitas git (rifkiiaiidan2-cmyk, email noreply GitHub) dan repo privat github.com/rifkiiaiidan2-cmyk/e-rapor-paud | Selesai (Claude) |
 
 ## Fase 1 · Fondasi (langkah 1)
 
