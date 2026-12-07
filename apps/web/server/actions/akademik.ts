@@ -7,6 +7,7 @@ import {
   buatTahunAjaran,
   daftarAnggotaLembaga,
   daftarKelas,
+  daftarKurikulumUntukLembaga,
   daftarTahunAjaran,
   hapusTahunAjaran,
   ubahKelas,
@@ -15,6 +16,7 @@ import {
   type InputBuatTahunAjaran,
   type KelasTampil,
   type TahunAjaranTampil,
+  type VersiUntukLembaga,
 } from "@/server/layanan/akademik";
 import { type Hasil } from "@/server/galat";
 import { konteksSesi } from "@/server/sesi";
@@ -72,4 +74,9 @@ export async function hapusTahunAjaranAction(input: { academicYearId: string }):
 
 export async function daftarAnggotaLembagaAction(): Promise<Hasil<AnggotaLembaga[]>> {
   return daftarAnggotaLembaga(await konteksSesi());
+}
+
+/** Pilihan "Template kurikulum" di layar A6: versi yang boleh ditunjuk tahun ajaran. */
+export async function daftarKurikulumUntukLembagaAction(): Promise<Hasil<VersiUntukLembaga[]>> {
+  return daftarKurikulumUntukLembaga(await konteksSesi());
 }

@@ -274,7 +274,13 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
     ]) {
       const hasil = await aturWaliKelas(admin, { classId: kelas, ...urutan });
       expect(hasil.ok).toBe(true);
-      if (hasil.ok) expect(hasil.data.wali).toEqual({ userId: wali, nama: "Zulaikha Wali" });
+      /*
+       * email ikut di KelasTampil.wali sejak laporan 018 (kartu wali kelas A2 menampilkan email).
+       * Alamatnya dibuat buatPengguna dengan pola uji-<id>@example.invalid.
+       */
+      if (hasil.ok) {
+        expect(hasil.data.wali).toEqual({ userId: wali, nama: "Zulaikha Wali", email: `uji-${wali.slice(0, 8)}@example.invalid` });
+      }
     }
 
     /* ganti wali: yang lama turun jadi pendamping, jumlah wali tetap satu */

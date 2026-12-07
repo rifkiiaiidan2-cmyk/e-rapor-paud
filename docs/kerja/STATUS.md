@@ -2,12 +2,13 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-08, oleh: backend-rapor (laporan [017])
+Diperbarui: 2026-12-08, oleh: ui-rapor (laporan [018])
 
 ## Sekarang
 
 - Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
-- Sedang dikerjakan: impor Excel [016]; T-023 dan T-024 ditutup di [017], menunggu tinjauan. Setelah itu layar A1-A6 (ui-rapor). Terbuka: T-009 untuk layar langkah 4, T-005 untuk langkah 12.
+- Sedang dikerjakan: layar A1, A2, A5, A6 selesai (018), M6-3 tersambung, T-009 ditutup. Berikutnya:
+  A3 identitas anak, A4 impor Excel (layar), A7 pengaturan, A8 naik kelompok. Terbuka: T-005 (langkah 12).
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -16,7 +17,7 @@ Diperbarui: 2026-12-08, oleh: backend-rapor (laporan [017])
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
 | 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002-006, 008). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | diterima (007, 009, 010). SARAN P3 (T-012..T-014) ditutup di 011, T-015 di 012; menunggu tinjauan |
-| 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | dikerjakan (014: server A, skema, kuota, T-003, T-018; 015: T-019, T-020, T-021; 016: impor Excel server B, 30 anak 0,11 dtk). Sisa: tampilan A1-A6, pasfoto |
+| 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | dikerjakan (014-016 server, 30 anak 0,11 dtk; 018 layar A1, A2, A5, A6 + M6-3 tersambung + T-009). Sisa: A3 identitas, A4 layar impor, A7, A8, pasfoto |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
 | 7 | Bank narasi, penyusunan narasi, ganti dan edit kalimat | F09, F10, F12 | Semua tes unit algoritma lulus | belum |
@@ -49,6 +50,7 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-08 Pemilik produk: tepat SATU wali kelas per kelas (namanya di rapor); guru lain di kelas itu pendamping dengan hak isi yang sama.
 - 2026-12-08 Pemilik produk: anak yang rapornya pernah dicetak (tahun ajaran mana pun) tidak boleh dihapus walau salah input; perbaiki datanya atau tandai keluar. Kuota tetap terhitung.
 - 2026-12-08 T-019/T-020/T-021 (laporan 015): guru membaca anak hanya lewat `wajibAnakTerlihat` di scoped.ts (anak di luar kelas tugasnya = FORBIDDEN, juga untuk ubah, hapus, tandai keadaan). class_teachers.role = 'wali'|'pendamping' dengan indeks unik parsial (class_id) WHERE role='wali'; aturWaliKelas menerima waliUserId + pendampingUserIds; KelasTampil memakai `wali` dan `guru`, bukan urutan baris. Migrasi 0004 mengubah FK semesters/classes/enrollments ke academic_years jadi restrict, dan `hapusTahunAjaran` menolak CONFLICT bila sudah punya kelas.
+- 2026-12-08 Layar langkah 4 (laporan 018): kit mendapat `Dialog` (Radix, ragam tengah/bawah/penuh), `KartuLembut`, `BilahKuota`, dan `BidangTanggal` (ketikan dd/mm/yyyy, nilai ISO; pengganti <input type="date"> yang berbahasa Inggris). M6-3 hanya tampil bila lembaga BELUM punya tahun ajaran; begitu ada, A1 yang tampil. Buat kelas = dialog dua bidang di A1 (buatKelasAction). A6 memakai layanan baca baru `daftarKurikulumUntukLembaga` (hak tahunAjaran.kelola, bukan kurikulum.kelola). "Kemajuan rapor" A1 berisi "Belum ada rapor" sampai tabel reports ada. Batas pengajuan di A6 tampil NONAKTIF karena academic_years belum punya kolomnya.
 - 2026-12-08 T-023/T-024 (laporan 017): `xlsx` dari tarball resmi SheetJS `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` (npm berhenti di 0.18.5, tanpa fix GHSA-4r6h-8v6p-xvw6 dan GHSA-5pgg-2g8v-p4x9); lock menyimpan sha512-nya, dan `pnpm install` kini butuh cdn.sheetjs.com. `experimental.serverActions.bodySizeLimit` = "7mb" untuk base64 berkas 5 MB (~6,68 MB); batas sebenarnya tetap di `uraiBerkas`.
 
 ## Butuh keputusan pemilik produk

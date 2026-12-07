@@ -1,76 +1,149 @@
 import { redirect } from "next/navigation";
-import { KepalaLaptop, Kerangka } from "@/components/ui/Kerangka";
-import { DaftarLangkah, type ButirLangkah } from "@/components/ui/Langkah";
+import { Kerangka, KepalaLaptop } from "@/components/ui/Kerangka";
 import { KepalaHP } from "@/components/ui/Navigasi";
-import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
 import { authorize } from "@/server/authorize";
+import { daftarTahunAjaran, daftarKelas, type KelasTampil, type TahunAjaranTampil } from "@/server/layanan/akademik";
 import { bacaRingkasLembaga } from "@/server/layanan/lembaga";
 import { NAMA_PERAN } from "@/server/peran";
 import { konteksSesi } from "@/server/sesi";
 import { menuPeran } from "@/lib/menu";
+import { semesterBerjalan } from "@/lib/semester";
 import { TEKS } from "@/messages/id";
+import { LangkahAwal } from "./awal";
+import { DaftarKelas, KepalaA1 } from "./tampilan";
 
 /**
- * M6-3 Isian awal: selesai (langkah 3 dari 3). Beranda pertama kepala satuan dan admin lembaga
- * sesudah aktivasi token: ucapan selamat, sisa kuota, dan daftar langkah menyiapkan kelas.
- * Daftar langkah ini digantikan A1 (Kelas dan anak) di langkah 4 begitu kelas, anak, dan guru ada.
+ * A1 Kelas dan anak (resep DESIGN.md 7.8): daftar kelas satu tahun ajaran, sisa kuota, dan
+ * tombol Tahun ajaran baru. Tombol "Tambah kelas" membuka A6 bila belum ada tahun ajaran.
  *
- * Tombol butir 2 sampai 4 sengaja nonaktif: layarnya baru dibangun pada langkah 4 dan 6, dan
- * alasan itu ditulis di catatan bawah daftar (DESIGN.md 8: sebut apa yang bisa dilakukan).
+ * Pemilihan tahun ajaran lewat ?tahun=<id>. Tanpa parameter, dipakai tahun ajaran yang sedang
+ * berjalan (hari ini di antara mulai dan selesai), atau yang terbaru bila tidak ada yang berjalan.
+ * Pilihan itu dihitung di server supaya tautan dari luar (mis. sesudah A6 dibuat) tetap benar.
  *
- * Hak lihat dan pembacaan data TIDAK lagi dilakukan di halaman ini (butir tinjauan T-006):
- * hak lihat lewat authorize("token.lihat"), data lewat server/layanan/lembaga.ts yang menyaring
- * institution_id dari sesi.
+ * "Kemajuan rapor" per kelas SENGAJA belum berisi angka: tabel reports baru dibuat pada langkah 5
+ * dan 8, jadi angka disetujui/diajukan belum ada sumbernya. Yang ditampilkan keadaan kosong yang
+ * jujur ("Belum ada rapor"), bukan angka karangan (dicatat di laporan).
+ *
+ * Hak lihat dan pembacaan data tidak dilakukan di halaman ini (T-006): authorize("token.lihat")
+ * untuk layar, layanan akademik untuk data, keduanya menyaring institution_id dari sesi.
  */
-export default async function HalamanKelasDanAnak() {
+export default async function HalamanKelasDanAnak({
+  searchParams,
+}: {
+  searchParams: Promise<{ tahun?: string | string[] }>;
+}) {
   const ctx = await konteksSesi();
   const pengguna = ctx.pengguna;
   if (!pengguna) redirect("/masuk");
 
-  /*
-   * Aksi token.lihat = admin lembaga dan kepala satuan (PRD, tabel hak akses). Guru dan
-   * pengelola platform tanpa lembaga dikembalikan ke berandanya masing-masing.
-   */
+  /* Admin lembaga dan kepala satuan saja; guru dan pengelola kembali ke berandanya. */
   if (authorize(ctx, "token.lihat")) redirect("/");
 
-  /* Nama lembaga dan kuota dari layanan; layanan memeriksa ulang hak akses di server. */
   const ringkas = await bacaRingkasLembaga(ctx);
   if (!ringkas.ok) redirect("/");
 
-  const { nama: namaLembaga, kuota } = ringkas.data;
+  const tahun = await daftarTahunAjaran(ctx);
+  if (!tahun.ok) redirect("/");
+  const daftarTahun = tahun.data;
 
+  const parameter = await searchParams;
+  const diminta = typeof parameter.tahun === "string" ? parameter.tahun : undefined;
+  const terpilih = pilihTahun(daftarTahun, diminta);
+
+  /* Kelas hanya dibaca bila tahun ajarannya ada; tanpa tahun ajaran layar menampilkan ajakan. */
+  let kelas: KelasTampil[] = [];
+  if (terpilih) {
+    const hasil = await daftarKelas(ctx, { academicYearId: terpilih.id });
+    if (!hasil.ok) redirect("/");
+    kelas = hasil.data;
+  }
+
+  const { nama: namaLembaga, kuota } = ringkas.data;
   const menu = menuPeran(ctx.peran, "/kelas-anak");
   const jabatan = ctx.peran.includes("kepala_satuan") ? NAMA_PERAN.kepala_satuan : NAMA_PERAN.admin;
-  /* Sisa kuota, bukan total: mulai langkah 4 angka ini berkurang setiap anak ditambahkan. */
-  const sub = kuota === null ? TEKS.beranda.subTanpaKuota(namaLembaga) : TEKS.beranda.sub(namaLembaga, kuota.sisa);
-
-  const butir: ButirLangkah[] = [
-    { nomor: 2, judul: TEKS.beranda.buatKelas, keterangan: TEKS.beranda.ketBuatKelas, aksi: <Tombol ragam="utama" disabled>{TEKS.beranda.buatKelas}</Tombol> },
-    { nomor: 3, judul: TEKS.beranda.masukkanAnak, keterangan: TEKS.beranda.ketMasukkanAnak, aksi: <Tombol disabled>{TEKS.beranda.masukkanAnak}</Tombol> },
-    { nomor: 4, judul: TEKS.beranda.undangGuru, keterangan: TEKS.beranda.ketUndangGuru, aksi: <Tombol disabled>{TEKS.beranda.undangGuru}</Tombol> },
-  ];
+  /* Kaki menu samping memakai semester berjalan dari tahun ajaran yang sedang ditampilkan. */
+  const semester = terpilih ? semesterBerjalan([terpilih]) : null;
+  /*
+   * Kepala M6-3 (belum ada tahun ajaran) memakai kalimat kuota beranda. Angkanya SISA kuota dan
+   * totalnya sekaligus (butir tinjauan T-009), bukan total saja.
+   */
+  const subBeranda =
+    kuota === null ? TEKS.beranda.subTanpaKuota(namaLembaga) : TEKS.beranda.sub(namaLembaga, kuota.sisa, kuota.total);
 
   return (
     <Kerangka
       lembaga={namaLembaga}
       menu={menu.laptop}
       menuHP={menu.hp}
-      semester={TEKS.beranda.semesterBelumDiatur}
+      semester={semester?.label ?? TEKS.beranda.semesterBelumDiatur}
       pengguna={pengguna.nama}
       jabatan={jabatan}
     >
-      <KepalaHP judul={TEKS.beranda.judul(pengguna.nama)} sub={namaLembaga} />
-      <KepalaLaptop judul={TEKS.beranda.judul(pengguna.nama)} sub={sub} />
-
-      <div className="flex flex-col gap-4 px-4 pb-8 lg:px-7">
-        <DaftarLangkah
-          judul={TEKS.beranda.judulLangkah}
-          selesai={{ judul: TEKS.beranda.dataPaudAkun, keterangan: TEKS.beranda.selesai }}
-          butir={butir}
-        />
-        <Catatan ragam="info">{TEKS.beranda.belumTersedia}</Catatan>
-      </div>
+      {/*
+        Tanpa tahun ajaran, layar menampilkan M6-3 (daftar langkah menyiapkan kelas). Begitu
+        tahun ajaran pertama dibuat, daftar itu digantikan A1 (keputusan STATUS.md 2026-12-08).
+      */}
+      {!terpilih ? (
+        <>
+          {/*
+            M6-3: ucapan selamat dan sisa kuota di kepala layar, seperti gambar M6-3
+            ("Selamat datang, Bu Ratna" + "KB Tunas Melati sudah aktif. Kuota 40 anak...").
+            Daftar langkahnya menyusul di bawah.
+          */}
+          <KepalaHP judul={TEKS.beranda.judul(pengguna.nama)} sub={namaLembaga} />
+          <KepalaLaptop judul={TEKS.beranda.judul(pengguna.nama)} sub={subBeranda} />
+          <div className="px-4 pb-8 lg:px-7">
+            <LangkahAwal />
+          </div>
+        </>
+      ) : (
+        <>
+          <KepalaHP
+            judul={TEKS.kelasAnak.judul}
+            sub={TEKS.kelasAnak.hpAnakRingkas(terpilih.nama, kelas.reduce((n, k) => n + k.jumlahAnak, 0))}
+          />
+          <KepalaA1 tahun={daftarTahun} terpilih={terpilih} kelas={kelas} kuota={kuota} sub={subHalaman(terpilih)} />
+          <DaftarKelas tahun={terpilih} kelas={kelas} kuota={kuota} />
+          {kelas.length > 0 && (
+            <div className="px-4 pb-8 lg:px-7">
+              <Catatan ragam="info">{TEKS.kelasAnak.hpCatatan}</Catatan>
+            </div>
+          )}
+        </>
+      )}
     </Kerangka>
+  );
+}
+
+/** Kalimat di bawah judul A1: tahun ajaran, semester berjalan, dan tanggal selesainya. */
+function subHalaman(tahun: TahunAjaranTampil): string {
+  const hariIni = new Date().toISOString().slice(0, 10);
+  const semester = tahun.semester.find((s) => s.mulai <= hariIni && hariIni <= s.selesai);
+  if (!semester) {
+    /* Hari ini di luar kedua semester: sebut keadaannya, jangan mengarang semester. */
+    return TEKS.kelasAnak.sub(tahun.nama, TEKS.kelasAnak.semesterBelumMulai, tanggal(tahun.selesai));
+  }
+  return TEKS.kelasAnak.sub(tahun.nama, semester.number === 1 ? "Semester I" : "Semester II", tanggal(semester.selesai));
+}
+
+/**
+ * Tahun ajaran yang ditampilkan: yang diminta (?tahun=), lalu yang sedang berjalan, lalu yang
+ * terbaru. Daftar dari layanan sudah urut tanggal mulai naik, jadi "terbaru" = elemen terakhir.
+ */
+function pilihTahun(daftar: TahunAjaranTampil[], diminta?: string): TahunAjaranTampil | null {
+  if (diminta) {
+    const ada = daftar.find((t) => t.id === diminta);
+    if (ada) return ada;
+  }
+  const hariIni = new Date().toISOString().slice(0, 10);
+  const berjalan = daftar.find((t) => t.mulai <= hariIni && hariIni <= t.selesai);
+  return berjalan ?? daftar.at(-1) ?? null;
+}
+
+/** Tanggal panjang bahasa Indonesia, mis. "26 Juni 2027". */
+function tanggal(iso: string): string {
+  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(
+    new Date(`${iso}T00:00:00Z`),
   );
 }

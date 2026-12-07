@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
   academicYears,
@@ -293,6 +293,8 @@ export async function hapusTahunAjaran(
 export interface GuruKelas {
   userId: string;
   nama: string;
+  /** email akun guru; ditampilkan di kartu wali kelas A2 supaya admin tahu siapa yang dihubungi */
+  email: string;
   /** 'wali' = namanya tercetak di rapor (tepat satu per kelas); 'pendamping' = hak isi sama */
   peran: "wali" | "pendamping";
 }
@@ -307,7 +309,7 @@ export interface KelasTampil {
    * Wali kelas: tepat satu atau null bila belum ditugaskan. Dibaca dari kolom class_teachers.role,
    * BUKAN dari urutan baris (butir tinjauan T-020).
    */
-  wali: { userId: string; nama: string } | null;
+  wali: { userId: string; nama: string; email: string } | null;
   /** semua guru yang ditugaskan, wali lebih dulu lalu pendamping urut nama */
   guru: GuruKelas[];
   jumlahAnak: number;
@@ -329,7 +331,7 @@ async function bacaKelas(db: PangkalanData, institutionId: string, classId: stri
   if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
 
   const guru = await db
-    .select({ userId: classTeachers.userId, nama: user.name, peran: classTeachers.role })
+    .select({ userId: classTeachers.userId, nama: user.name, email: user.email, peran: classTeachers.role })
     .from(classTeachers)
     .innerJoin(user, eq(user.id, classTeachers.userId))
     .where(eq(classTeachers.classId, classId))
@@ -347,6 +349,7 @@ async function bacaKelas(db: PangkalanData, institutionId: string, classId: stri
   const daftarGuru: GuruKelas[] = guru.map((g) => ({
     userId: g.userId,
     nama: g.nama,
+    email: g.email,
     peran: g.peran === "wali" ? "wali" : "pendamping",
   }));
   const wali = daftarGuru.find((g) => g.peran === "wali") ?? null;
@@ -357,7 +360,7 @@ async function bacaKelas(db: PangkalanData, institutionId: string, classId: stri
     ageGroup: kelompok,
     academicYearId: kelas.academicYearId,
     tahunAjaran: kelas.tahunAjaran,
-    wali: wali ? { userId: wali.userId, nama: wali.nama } : null,
+    wali: wali ? { userId: wali.userId, nama: wali.nama, email: wali.email } : null,
     guru: daftarGuru,
     jumlahAnak: anak.length,
   };
@@ -552,5 +555,45 @@ export async function daftarAnggotaLembaga(ctx: Konteks, db: BasisData = dbBawaa
       .orderBy(asc(user.name));
 
     return baris;
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Versi kurikulum yang boleh dipilih tahun ajaran (layar A6)
+ * ------------------------------------------------------------------ */
+
+/** Satu versi template kurikulum yang boleh ditunjuk tahun ajaran. */
+export interface VersiUntukLembaga {
+  id: string;
+  nama: string;
+  versi: number;
+  status: "aktif" | "arsip";
+}
+
+/**
+ * Daftar versi kurikulum untuk pemilih "Template kurikulum" di layar A6.
+ *
+ * Ini BUKAN pengelolaan template (itu kurikulum.kelola, milik pengelola platform): admin lembaga
+ * hanya perlu MELIHAT versi mana yang dipakai tahun ajarannya (PRD F04: satu versi per lembaga
+ * per tahun ajaran). Karena itu hak aksesnya tahunAjaran.kelola, bukan kurikulum.kelola.
+ *
+ * Versi aktif didahulukan karena itulah yang dipilih untuk tahun ajaran baru; versi arsip tetap
+ * ditampilkan supaya tahun ajaran lama bisa dibuat ulang dengan versi yang sama.
+ */
+export async function daftarKurikulumUntukLembaga(ctx: Konteks, db: BasisData = dbBawaan): Promise<Hasil<VersiUntukLembaga[]>> {
+  return bungkus(async () => {
+    wajibBoleh(ctx, "tahunAjaran.kelola");
+
+    const baris = await db
+      .select({
+        id: curriculumVersions.id,
+        nama: curriculumVersions.name,
+        versi: curriculumVersions.versionNumber,
+        status: curriculumVersions.status,
+      })
+      .from(curriculumVersions)
+      .orderBy(desc(curriculumVersions.versionNumber));
+
+    return baris.map((b) => ({ ...b, status: b.status === "aktif" ? "aktif" : "arsip" }));
   });
 }

@@ -147,8 +147,14 @@ test.describe("Masuk dan aktivasi", () => {
     await expect(page.locator("h1:visible")).toHaveText("Selamat datang, Ratna Dewi, S.Pd.");
     await expect(page.getByText("Langkah 3 dari 3: siapkan kelas")).toBeVisible();
     if (info.project.name.startsWith("laptop")) {
-      /* Kalimat kuota hanya ada di kepala layar laptop; di HP kepala hanya memuat nama lembaga. */
-      await expect(page.getByText("KB Tunas Melati sudah aktif. Kuota 40 anak, berlaku sampai tiap anak lulus.")).toBeVisible();
+      /*
+       * Kalimat kuota hanya ada di kepala layar laptop; di HP kepala hanya memuat nama lembaga.
+       * Butir tinjauan T-009: angkanya sisa DAN total ("Sisa kuota 40 dari 40 anak"), karena
+       * sejak langkah 4 angka itu berkurang setiap anak ditambahkan.
+       */
+      await expect(
+        page.getByText("KB Tunas Melati sudah aktif. Sisa kuota 40 dari 40 anak, berlaku sampai tiap anak lulus."),
+      ).toBeVisible();
     } else {
       await expect(page.locator("header").getByText("KB Tunas Melati")).toBeVisible();
     }
@@ -225,7 +231,13 @@ test.describe("Masuk dan aktivasi", () => {
 
     await page.getByRole("button", { name: /Kepala satuan/ }).click();
     await expect(page).toHaveURL(/\/kelas-anak$/);
+    /*
+     * Langkah 4: lembaga yang sudah punya tahun ajaran mendarat di A1 "Kelas dan anak"
+     * (keputusan STATUS.md 2026-12-08). M6-3 "Selamat datang" hanya untuk lembaga yang belum
+     * punya tahun ajaran; lembaga uji ini baru dibuat, jadi M6-3 yang tampil.
+     */
     await expect(page.locator("h1:visible")).toHaveText("Selamat datang, Sri Wahyuni, S.Pd.");
+    await expect(page.getByText("Langkah 3 dari 3: siapkan kelas")).toBeVisible();
   });
 
   test("kata sandi salah tidak membuka sesi", async ({ page }) => {

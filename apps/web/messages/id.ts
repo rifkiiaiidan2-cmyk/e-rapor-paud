@@ -82,6 +82,152 @@ export const TEKS = {
     berhasilDibuat: "Undangan dibuat dan berlaku 7 hari.",
     berhasilDiterima: "Anda bergabung sebagai guru di lembaga ini.",
   },
+  /* Layar langkah 4: A1 Kelas dan anak, A6 Tahun ajaran baru, A2 Detail kelas, A5 Undang guru */
+  kelasAnak: {
+    judul: "Kelas dan anak",
+    sub: (tahunAjaran: string, semester: string, selesai: string) =>
+      `Tahun ajaran ${tahunAjaran}. ${semester} berjalan sampai ${selesai}`,
+    subTanpaTahun: "Belum ada tahun ajaran. Buat tahun ajaran dulu, lalu kelasnya.",
+    labelTahunAjaran: "Tahun ajaran",
+    tahunBerjalan: (nama: string) => `${nama} (berjalan)`,
+    tombolTampilkanTahun: "Tampilkan tahun ajaran ini",
+    kuotaJudul: "Kuota anak dari token",
+    kuota: (terpakai: number, total: number, sisa: number) =>
+      `${terpakai} dari ${total} anak terpakai · sisa ${sisa}`,
+    kuotaPenuh: (total: number) =>
+      `Kuota habis: ${total} dari ${total} anak terpakai. Hubungi penjual map untuk menambah kuota.`,
+    kuotaBelumAktif: "Belum ada token aktif, jadi jumlah anak belum dihitung dari kuota.",
+    jumlahAnakTersebar: (jumlah: number) => (jumlah === 1 ? "1 anak sudah masuk kelas." : `${jumlah} anak sudah masuk kelas.`),
+    tombolTambahKelas: "Tambah kelas",
+    tombolTahunAjaranBaru: "Tahun ajaran baru",
+    tombolNaikKelompok: "Naik kelompok",
+    naikKelompokBelumSiap:
+      "Naik kelompok dibangun sesudah impor anak selesai. Sampai itu, tambahkan anak ke kelas tahun ajaran baru satu per satu.",
+    kolom: { kelas: "Kelas", kelompokUsia: "Kelompok usia", guru: "Guru", anak: "Anak", kemajuan: "Kemajuan rapor" },
+    kelompokUsia: (mulai: string, selesai: string) => `${mulai} sampai ${selesai} tahun`,
+    anakRingkas: (jumlah: number, guru: string) => (jumlah === 1 ? `1 anak · ${guru}` : `${jumlah} anak · ${guru}`),
+    anakRingkasTanpaGuru: (jumlah: number) =>
+      jumlah === 0 ? "Belum ada guru dan anak" : jumlah === 1 ? "1 anak · belum ada guru" : `${jumlah} anak · belum ada guru`,
+    belumAdaGuru: "Belum ada guru",
+    belumAdaAnak: "Belum ada anak",
+    /** Kolom Kemajuan rapor: tabel reports baru ada di langkah 5, jadi belum ada angkanya. */
+    belumAdaRapor: "Belum ada rapor",
+    semesterBelumMulai: "Belum ada semester berjalan",
+    kelasKosong: "Belum ada kelas di tahun ajaran ini",
+    kelasKosongKet: "Buat kelas pertama, misalnya Kelompok A dan Kelompok B, beserta kelompok usianya.",
+    hpCatatan:
+      "Pengelolaan data berat (impor, tabel) dirancang untuk laptop; HP cukup untuk melihat dan menambah satu anak.",
+    hpAnakRingkas: (tahunAjaran: string, jumlah: number) =>
+      jumlah === 1 ? `${tahunAjaran} · 1 anak` : `${tahunAjaran} · ${jumlah} anak`,
+  },
+  buatKelas: {
+    judul: (tahun: string) => `Buat kelas di ${tahun}`,
+    keterangan: "Kelas dikelompokkan menurut usia. Satu anak satu kelas per tahun ajaran.",
+    labelNama: "Nama kelas",
+    bantuanNama: "Nama yang tampil di rapor dan di daftar anak, misalnya Kelompok A.",
+    labelUsia: "Kelompok usia",
+    tombolBatal: "Batal",
+    tombolBuat: (nama: string) => (nama ? `Buat kelas ${nama}` : "Buat kelas ini"),
+    galat: {
+      namaKosong: "Isi nama kelas dulu, misalnya Kelompok A.",
+    },
+  },
+  tahunAjaranBaru: {
+    judul: "Tahun ajaran baru",
+    sub: "Dua semester. Anak yang sudah terdaftar tidak memakai kuota lagi.",
+    kelompokTahun: "Tahun ajaran",
+    labelNama: "Nama",
+    bantuanNama: "Tahun ajaran, misalnya 2027/2028.",
+    kelompokSemesterI: "Semester I (Ganjil)",
+    kelompokSemesterII: "Semester II (Genap)",
+    kelompokKerangka: "Kerangka rapor",
+    labelMulai: "Mulai",
+    labelSelesai: "Selesai",
+    labelBatasAjukan: "Batas guru mengajukan rapor",
+    batasAjukan: [
+      { minggu: "1", label: "1 minggu sebelum selesai" },
+      { minggu: "2", label: "2 minggu sebelum selesai" },
+      { minggu: "3", label: "3 minggu sebelum selesai" },
+      { minggu: "4", label: "4 minggu sebelum selesai" },
+    ],
+    batasBelumDipakai:
+      "Batas pengajuan belum disimpan server: rapor dikunci pada tanggal selesai semester. Pilihannya ditampilkan sesuai gambar A6.",
+    labelTemplate: "Template kurikulum",
+    bantuanTemplate: "Ditetapkan tim e-Rapor. Rapor yang sudah terbit tetap memakai versi lamanya.",
+    tanpaTemplate: "Belum ada template kurikulum. Hubungi pengelola platform sebelum membuat tahun ajaran.",
+    tombolBatal: "Batal",
+    /** Selama nama belum diisi, tombolnya menyebut hasilnya tanpa mengulang judul layar. */
+    tombolBuat: (nama: string) => (nama ? `Buat tahun ajaran ${nama}` : "Buat tahun ajaran ini"),
+    berhasil: (nama: string) => `Tahun ajaran ${nama} dibuat beserta dua semesternya. Sekarang buat kelasnya.`,
+    catatanSalin:
+      "Setelah dibuat, kelasnya belum bisa disalin dari tahun sebelumnya. Buat tiap kelas di layar Kelas dan anak; pertanyaan penyalinan menyusul.",
+    galat: {
+      namaPendek: "Nama tahun ajaran paling sedikit 4 karakter, misalnya 2027/2028.",
+      mulaiKosong: "Isi tanggal mulai semester ini.",
+      selesaiKosong: "Isi tanggal selesai semester ini.",
+      urutanSalah: "Tanggal selesai harus setelah tanggal mulai.",
+      semesterTumpangTindih: "Semester I harus selesai sebelum Semester II mulai.",
+      diLuarTahun: "Semester harus berada di dalam rentang tahun ajaran.",
+    },
+  },
+  detailKelas: {
+    remahKelasAnak: "Kelas dan anak",
+    sub: (usia: string, jumlahAnak: number, guru: string) =>
+      `${usia} · ${jumlahAnak === 1 ? "1 anak" : `${jumlahAnak} anak`} · guru ${guru}`,
+    subTanpaGuru: (usia: string, jumlahAnak: number) =>
+      `${usia} · ${jumlahAnak === 1 ? "1 anak" : `${jumlahAnak} anak`} · belum ada guru`,
+    guruKelas: "Guru kelas",
+    guruPendamping: (jumlah: number) => (jumlah === 1 ? "1 guru pendamping" : `${jumlah} guru pendamping`),
+    belumAdaWali: "Belum ada wali kelas. Undang atau tugaskan guru lewat tombol di kanan.",
+    belumAdaPendamping: "Belum ada guru pendamping.",
+    pasfoto: "Pasfoto",
+    tombolUbah: "Ubah",
+    kembaliKeKelasAnak: "Kembali ke Kelas dan anak",
+    tombolUndang: "Undang guru pendamping",
+    tombolImpor: "Impor dari Excel",
+    tombolTambahAnak: "Tambah anak",
+    kolom: {
+      nama: "Nama lengkap",
+      panggilan: "Panggilan",
+      tanggalLahir: "Tanggal lahir",
+      orangTua: "Orang tua",
+      identitas: "Identitas",
+      ubah: "Ubah",
+    },
+    identitasLengkap: "Lengkap",
+    identitasKurang: (bagian: string) => `${bagian} belum ada`,
+    ubahNama: (nama: string) => `Ubah data ${nama}`,
+    anakKosong: "Belum ada anak di kelas ini",
+    anakKosongKet: "Impor dari Excel atau tambah satu per satu. Setiap anak memakai satu kuota.",
+    catatanIdentitas:
+      "Identitas yang belum lengkap tidak menahan rapor, tetapi halaman 3 cetak akan kosong di bagian itu.",
+    hpCatatan: "Menambah anak banyak sekaligus dirancang untuk laptop. Di HP, tambah satu per satu.",
+  },
+  undangGuru: {
+    judul: (kelas: string) => `Undang guru ke ${kelas}`,
+    keterangan: "Tautan undangan berlaku 7 hari.",
+    labelEmail: "Email guru",
+    bantuanEmail: "Undangan dikirim ke alamat ini. Pakai email yang benar-benar dibuka guru.",
+    labelNama: "Nama guru",
+    bantuanNama: "Nama yang tercetak di rapor. Boleh dikosongkan; guru melengkapinya sendiri.",
+    labelPeran: "Peran di kelas ini",
+    peranWali: "Guru kelas",
+    peranPendamping: "Guru pendamping",
+    bantuanPeran: "Guru kelas namanya tercetak di rapor dan hanya satu per kelas. Guru pendamping hak isinya sama.",
+    tombolBatal: "Batal",
+    tombolKirim: "Kirim undangan",
+    berhasil: (email: string) => `Undangan dikirim ke ${email}`,
+    berhasilKeterangan: "Kirim tautannya sendiri bila email belum masuk.",
+    labelTautan: "Tautan undangan",
+    tombolSalin: "Salin tautan",
+    tersalin: "Tautan disalin",
+    tutup: "Tutup",
+    galat: {
+      emailKosong: "Isi email guru dulu, misalnya nama@sekolah.sch.id.",
+    },
+    catatanEmail:
+      "Pengiriman email belum aktif di versi ini. Salin tautan di bawah dan kirim lewat WhatsApp atau pesan lain.",
+  },
   masuk: {
     judul: "Masuk ke e-Rapor",
     labelEmail: "Email",
@@ -166,8 +312,14 @@ export const TEKS = {
   },
   beranda: {
     judul: (nama: string) => `Selamat datang, ${nama}`,
-    sub: (lembaga: string, kuota: number) =>
-      `${lembaga} sudah aktif. Kuota ${kuota} anak, berlaku sampai tiap anak lulus.`,
+    /**
+     * Butir tinjauan T-009: angkanya SISA kuota (bacaRingkasLembaga), jadi kalimatnya menyebut
+     * sisa dan total sekaligus. Total 0 (token tanpa kuota) cukup disebut sekali.
+     */
+    sub: (lembaga: string, sisa: number, total: number) =>
+      total <= 0
+        ? `${lembaga} sudah aktif.`
+        : `${lembaga} sudah aktif. Sisa kuota ${sisa} dari ${total} anak, berlaku sampai tiap anak lulus.`,
     subTanpaKuota: (lembaga: string) => `${lembaga} sudah aktif.`,
     judulLangkah: "Langkah 3 dari 3: siapkan kelas",
     dataPaudAkun: "Data PAUD dan akun",
@@ -179,7 +331,7 @@ export const TEKS = {
     undangGuru: "Undang guru",
     ketUndangGuru: "Guru menerima tautan undangan yang berlaku 7 hari.",
     belumTersedia:
-      "Membuat kelas, memasukkan anak, dan mengundang guru dibangun pada langkah berikutnya. Akun dan lembaga Anda sudah siap.",
+      "Mulai dari Buat kelas: tahun ajaran baru dan kelas pertamanya dibuat di sana. Anak dan guru ditambahkan dari dalam kelasnya.",
     judulGuru: "Belum ada kelas yang ditugaskan",
     ketGuru: "Admin lembaga menugaskan kelas kepada Anda lewat menu Kelas dan anak. Kelas yang sudah ditugaskan muncul di sini.",
     judulBelumAda: "Belum ada kelas yang ditugaskan",

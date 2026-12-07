@@ -6,11 +6,15 @@ import { cn } from "@/lib/cn";
  * bantuan di bawah label, galat di bawah bidang dan tersambung lewat aria-describedby.
  * Validasi saat bidang ditinggalkan (onBlur), bukan setiap ketikan.
  */
-const KOTAK =
+/** Kelas kotak kontrol kit; diekspor supaya komponen bidang lain (BidangTanggal) tampil identik. */
+export const KOTAK_KONTROL =
   "min-h-sentuh w-full rounded-sedang border border-garis-kontrol bg-kertas px-3 text-isi-hp text-tinta lg:text-isi " +
   "aria-invalid:border-bahaya aria-invalid:border-2 disabled:bg-latar disabled:text-tinta-redup read-only:bg-latar";
 
-function Bingkai({ id, label, wajib, bantuan, galat, children }: { id: string; label: string; wajib?: boolean; bantuan?: string; galat?: string; children: ReactNode }) {
+const KOTAK = KOTAK_KONTROL;
+
+/** Bingkai label + bantuan + galat untuk satu bidang. Diekspor untuk komponen bidang lain di kit. */
+export function FieldLabelBingkai({ id, label, wajib, bantuan, galat, children }: { id: string; label: string; wajib?: boolean; bantuan?: string; galat?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="font-semibold">
@@ -23,6 +27,8 @@ function Bingkai({ id, label, wajib, bantuan, galat, children }: { id: string; l
     </div>
   );
 }
+
+const Bingkai = FieldLabelBingkai;
 
 function terangkan(id: string, bantuan?: string, galat?: string) {
   return [bantuan && `${id}-bantuan`, galat && `${id}-galat`].filter(Boolean).join(" ") || undefined;
