@@ -2,20 +2,20 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: Claude (jawaban pemilik produk atas 4 keputusan)
+Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 002)
 
 ## Sekarang
 
 - Langkah aktif: 2. Masuk, aktivasi token dan isian awal PAUD (M0, M6)
 - Sedang dikerjakan: belum ada
-- Tertahan: belum ada (MinIO ditunda ke langkah 4, lihat Keputusan)
+- Tertahan: belum ada (sisi server langkah 2 selesai; layar M0/M6/M1-M5 menunggu tugas 003)
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
 | No | Langkah | Fitur | Syarat selesai | Keadaan |
 |---|---|---|---|---|
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | selesai (menunggu tinjauan) |
-| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | belum |
+| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | dikerjakan: server selesai (laporan 002), layar menyusul di tugas 003 |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | belum |
 | 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | belum |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
@@ -40,10 +40,11 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 Lembar isian kosong untuk tulis tangan: PERLU, dikerjakan sebagai tambahan langkah 9 memakai mesin cetak yang sama. Jangan dikerjakan sebelum langkah 9.
 - 2026-12-07 MinIO: ditunda. Langkah 2 dan 3 tidak menyimpan berkas, jadi tidak butuh MinIO. Cari gambar pengganti di awal langkah 4 (pasfoto, impor Excel); `profiles: ["minio"]` di docker-compose dibiarkan.
 - 2026-12-07 Web tidak jadi layanan Docker Compose dulu: cukup `pnpm dev`. Dockerfile web dan worker dibuat di langkah 12 (staging).
+- 2026-12-07 Server langkah 2 (laporan 002): Better Auth 1.7 + plugin organization, peran lembaga `admin`/`kepala_satuan`/`guru` di `member.role` berkoma, super admin dari SUPER_ADMIN_EMAILS. Akun pertama = `admin,kepala_satuan`. 11 tabel + migrasi 0000_awal. `authorize` 17 aksi, `scoped` wajib. Token sekali pakai diuji (termasuk dua aktivasi bersamaan). Undangan guru 7 hari, tautan dikembalikan (belum ada SMTP).
 
 ## Butuh keputusan pemilik produk
 
-- (kosong)
+- Bolehkah admin lembaga mengisi ceklis/narasi seperti kepala satuan? PRD hanya menyebut kepala "semua hak admin", tidak sebaliknya. Sementara: admin tidak boleh (dari laporan 002).
 
 ## Data yang belum siap
 

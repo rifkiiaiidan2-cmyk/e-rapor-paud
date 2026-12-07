@@ -1,0 +1,59 @@
+import { auditLogs } from "@/db/schema";
+import type { BasisData, PangkalanData } from "./db";
+
+/**
+ * Log audit (PRD bagian "Log audit wajib"). Setiap aksi di daftar itu WAJIB memanggil ini
+ * di transaksi yang sama dengan perubahan datanya, supaya log dan data tidak pernah berbeda.
+ *
+ * actor_kind: "pengguna" (staf lembaga atau pengelola), "orang_tua" (lewat tautan), "sistem" (worker/otomatis).
+ */
+export type AksiAudit =
+  | "report.submit"
+  | "report.return"
+  | "report.approve"
+  | "report.publish"
+  | "report.unlock"
+  | "checklist.bulk_fill"
+  | "sentence.edit"
+  | "share.create"
+  | "share.revoke"
+  | "share.pin_failed"
+  | "share.locked"
+  | "share.open"
+  | "token.create"
+  | "token.cancel"
+  | "token.activate"
+  | "token.failed"
+  | "quota.add"
+  | "student.delete"
+  | "curriculum.import";
+
+export interface EntriAudit {
+  institutionId?: string | null;
+  actorUserId?: string | null;
+  actorKind: "pengguna" | "orang_tua" | "sistem";
+  action: AksiAudit;
+  entity: string;
+  entityId?: string | null;
+  data?: Record<string, unknown>;
+  ip?: string | null;
+}
+
+/** Menulis satu baris audit_logs. `db` boleh berupa transaksi agar ikut rollback. */
+export async function catatAudit(db: PangkalanData, entri: EntriAudit): Promise<void> {
+  /*
+   * Transaksi dan klien biasa memakai API insert yang sama; tipe Drizzle untuk keduanya
+   * berbeda hanya pada generik relasi, jadi disamakan di sini sekali, bukan di setiap pemanggil.
+   */
+  const penulis = db as BasisData;
+  await penulis.insert(auditLogs).values({
+    institutionId: entri.institutionId ?? null,
+    actorUserId: entri.actorUserId ?? null,
+    actorKind: entri.actorKind,
+    action: entri.action,
+    entity: entri.entity,
+    entityId: entri.entityId ?? null,
+    data: entri.data ?? {},
+    ip: entri.ip ?? null,
+  });
+}

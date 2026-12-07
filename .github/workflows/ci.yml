@@ -1,7 +1,9 @@
 name: CI
 
-# Langkah 1 (PRD Urutan pembangunan): install, typecheck, lint, cek:desain, test.
+# Langkah 1 dan 2 (PRD Urutan pembangunan): install, typecheck, lint, cek:desain, test.
 # Playwright menjalankan dua layar acuan di lebar 375 dan 1280 pada server dev yang ia nyalakan sendiri.
+# Tes integrasi (token, undangan, Better Auth, koneksi) memakai layanan postgres di bawah; tes itu
+# menerapkan migrasi db/migrations sendiri dan mengosongkan tabelnya di setiap tes.
 on:
   push:
     branches: [main]
@@ -17,8 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Dipakai tes integrasi db/koneksi.test.ts di CI (layanan postgres di bawah).
+      # Tes integrasi di CI memakai layanan postgres di bawah (wajib jalan, tidak dilewati).
       DATABASE_URL: postgres://erapor:erapor@localhost:5432/erapor
+      # Rahasia contoh, hanya untuk CI. Produksi memakai nilai sungguhan di server.
+      BETTER_AUTH_SECRET: rahasia-ci-erapor-paud-jangan-dipakai-di-produksi
+      BETTER_AUTH_URL: http://localhost:3000
       CI: true
 
     services:
