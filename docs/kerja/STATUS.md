@@ -2,13 +2,13 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: ui-rapor (laporan 005)
+Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 006)
 
 ## Sekarang
 
 - Langkah aktif: 3. Template kurikulum (langkah 2 diterima)
 - Sedang dikerjakan: belum ada
-- Tertahan: tidak ada. T-004 dan T-007 sudah dikerjakan (laporan 005, menunggu tinjauan). Masih terbuka: T-006 dan T-008 (bisa dikerjakan kapan saja); T-003 untuk langkah 4, T-005 untuk langkah 12.
+- Tertahan: tidak ada. T-006 dan T-008 sudah dikerjakan (laporan 006, menunggu tinjauan). Masih terbuka: T-003 untuk langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -42,6 +42,7 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 Web tidak jadi layanan Docker Compose dulu: cukup `pnpm dev`. Dockerfile web dan worker dibuat di langkah 12 (staging).
 - 2026-12-07 Server langkah 2 (laporan 002): Better Auth 1.7 + plugin organization, peran lembaga `admin`/`kepala_satuan`/`guru` di `member.role` berkoma, super admin dari SUPER_ADMIN_EMAILS. Akun pertama = `admin,kepala_satuan`. 11 tabel + migrasi 0000_awal. `authorize` 17 aksi, `scoped` wajib. Token sekali pakai diuji (termasuk dua aktivasi bersamaan). Undangan guru 7 hari, tautan dikembalikan (belum ada SMTP).
 - 2026-12-07 Layar langkah 2 (laporan 004, dirapikan di 005): isian M6-1 DAN kode token disimpan di sessionStorage sampai akun dibuat (token baru terpakai di M6-2). Kode token tidak pernah dibawa di URL; /aktivasi/data dan /aktivasi/akun memeriksanya lewat cekTokenAction di PenjagaToken, dan aktifkanToken memeriksa ulang di server. M4 hanya mengganti lembaga aktif dan menu; hak akses tetap dari seluruh peran akun di server. Beranda: kepala/admin ke /kelas-anak, guru ke /.
+- 2026-12-07 Halaman tidak membaca tabel sendiri (laporan 006): nama lembaga dan kuota lewat `server/layanan/lembaga.ts` (`bacaNamaLembaga`, `bacaRingkasLembaga`) yang memanggil `authorize` dan `scoped`. /kelas-anak memakai aksi `token.lihat` dan menampilkan `sisa`, bukan `total`. Tes koneksi PostgreSQL (`db/koneksi.test.ts`) hanya dilewati bila sambungan gagal; di CI kegagalan sambungan = tes gagal.
 - 2026-12-07 Admin lembaga TIDAK mengisi ceklis, data semester, narasi, atau mengajukan rapor. Sudah tertulis di tabel hak akses Spesifikasi teknis (kolom Admin: Tidak), jadi bukan pertanyaan terbuka. Akun pertama tetap bisa karena juga memegang kepala_satuan.
 
 ## Butuh keputusan pemilik produk

@@ -1,13 +1,11 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { KepalaLaptop, Kerangka } from "@/components/ui/Kerangka";
 import { DaftarLangkah, type ButirLangkah } from "@/components/ui/Langkah";
 import { KepalaHP } from "@/components/ui/Navigasi";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
-import { accessTokens, organization } from "@/db/schema";
-import { db } from "@/server/db";
-import { bacaKuota } from "@/server/layanan/token";
+import { authorize } from "@/server/authorize";
+import { bacaRingkasLembaga } from "@/server/layanan/lembaga";
 import { NAMA_PERAN } from "@/server/peran";
 import { konteksSesi } from "@/server/sesi";
 import { menuPeran } from "@/lib/menu";
@@ -20,24 +18,32 @@ import { TEKS } from "@/messages/id";
  *
  * Tombol butir 2 sampai 4 sengaja nonaktif: layarnya baru dibangun pada langkah 4 dan 6, dan
  * alasan itu ditulis di catatan bawah daftar (DESIGN.md 8: sebut apa yang bisa dilakukan).
+ *
+ * Hak lihat dan pembacaan data TIDAK lagi dilakukan di halaman ini (butir tinjauan T-006):
+ * hak lihat lewat authorize("token.lihat"), data lewat server/layanan/lembaga.ts yang menyaring
+ * institution_id dari sesi.
  */
 export default async function HalamanKelasDanAnak() {
   const ctx = await konteksSesi();
   const pengguna = ctx.pengguna;
-  const institutionId = ctx.institutionId;
-  if (!pengguna || !institutionId) redirect("/masuk");
+  if (!pengguna) redirect("/masuk");
 
-  const kepalaAtauAdmin = ctx.peran.includes("kepala_satuan") || ctx.peran.includes("admin");
-  if (!kepalaAtauAdmin) redirect("/");
+  /*
+   * Aksi token.lihat = admin lembaga dan kepala satuan (PRD, tabel hak akses). Guru dan
+   * pengelola platform tanpa lembaga dikembalikan ke berandanya masing-masing.
+   */
+  if (authorize(ctx, "token.lihat")) redirect("/");
 
-  const [lembaga] = await db.select({ nama: organization.name }).from(organization).where(eq(organization.id, institutionId));
-  const [token] = await db.select({ id: accessTokens.id }).from(accessTokens).where(eq(accessTokens.institutionId, institutionId));
-  const kuota = token ? (await bacaKuota(db, token.id)).total : null;
+  /* Nama lembaga dan kuota dari layanan; layanan memeriksa ulang hak akses di server. */
+  const ringkas = await bacaRingkasLembaga(ctx);
+  if (!ringkas.ok) redirect("/");
+
+  const { nama: namaLembaga, kuota } = ringkas.data;
 
   const menu = menuPeran(ctx.peran, "/kelas-anak");
   const jabatan = ctx.peran.includes("kepala_satuan") ? NAMA_PERAN.kepala_satuan : NAMA_PERAN.admin;
-  const namaLembaga = lembaga?.nama ?? "";
-  const sub = kuota === null ? TEKS.beranda.subTanpaKuota(namaLembaga) : TEKS.beranda.sub(namaLembaga, kuota);
+  /* Sisa kuota, bukan total: mulai langkah 4 angka ini berkurang setiap anak ditambahkan. */
+  const sub = kuota === null ? TEKS.beranda.subTanpaKuota(namaLembaga) : TEKS.beranda.sub(namaLembaga, kuota.sisa);
 
   const butir: ButirLangkah[] = [
     { nomor: 2, judul: TEKS.beranda.buatKelas, keterangan: TEKS.beranda.ketBuatKelas, aksi: <Tombol ragam="utama" disabled>{TEKS.beranda.buatKelas}</Tombol> },

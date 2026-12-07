@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { KepalaLaptop, Kerangka } from "@/components/ui/Kerangka";
 import { KepalaHP } from "@/components/ui/Navigasi";
 import { Catatan } from "@/components/ui/Umpan";
-import { organization } from "@/db/schema";
-import { db } from "@/server/db";
+import { bacaNamaLembaga } from "@/server/layanan/lembaga";
 import { NAMA_PERAN } from "@/server/peran";
 import { konteksSesi } from "@/server/sesi";
 import { menuPengelola, menuPeran } from "@/lib/menu";
@@ -20,9 +18,12 @@ export default async function Beranda() {
   const pengguna = ctx.pengguna;
   if (!pengguna) redirect("/masuk");
 
-  const [lembaga] = ctx.institutionId
-    ? await db.select({ nama: organization.name }).from(organization).where(eq(organization.id, ctx.institutionId))
-    : [];
+  /*
+   * Nama lembaga untuk kepala layar, lewat server/layanan/lembaga.ts: penyaring institution_id
+   * dari sesi ada di satu tempat (butir tinjauan T-006), bukan kueri lepas di halaman.
+   */
+  const lembaga = ctx.institutionId ? await bacaNamaLembaga(ctx) : null;
+  const namaLembaga = lembaga?.ok ? lembaga.data.nama : "";
 
   const pengelola = ctx.superAdmin && ctx.peran.length === 0;
   const menu = pengelola ? menuPengelola("/") : menuPeran(ctx.peran, "/");
@@ -32,7 +33,7 @@ export default async function Beranda() {
 
   return (
     <Kerangka
-      lembaga={lembaga?.nama ?? ""}
+      lembaga={namaLembaga}
       menu={menu.laptop}
       menuHP={menu.hp}
       semester={TEKS.beranda.semesterBelumDiatur}
@@ -40,7 +41,7 @@ export default async function Beranda() {
       jabatan={jabatan}
     >
       <KepalaHP judul={judul} />
-      <KepalaLaptop judul={judul} sub={lembaga?.nama} />
+      <KepalaLaptop judul={judul} sub={namaLembaga} />
 
       <div className="px-4 pb-8 lg:px-7">
         <Catatan ragam="info">{keterangan}</Catatan>
