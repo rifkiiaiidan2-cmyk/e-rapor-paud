@@ -2,20 +2,20 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: backend-rapor (laporan 003, menutup T-001 dan T-002)
+Diperbarui: 2026-12-07, oleh: ui-rapor (laporan 004)
 
 ## Sekarang
 
 - Langkah aktif: 2. Masuk, aktivasi token dan isian awal PAUD (M0, M6)
 - Sedang dikerjakan: belum ada
-- Tertahan: belum ada (sisi server langkah 2 menunggu tinjauan ulang; layar M0/M6/M1-M5 menunggu tugas 003)
+- Tertahan: langkah 2 menunggu tinjauan. Sisi server diterima (002, 003); layar M0, M6-1..M6-3, M1-M5 selesai (004).
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
 | No | Langkah | Fitur | Syarat selesai | Keadaan |
 |---|---|---|---|---|
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
-| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | dikerjakan: server selesai, T-001 dan T-002 ditutup (laporan 003), menunggu tinjauan ulang; layar menyusul di tugas 003 |
+| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | selesai (menunggu tinjauan): server diterima (002, 003), layar M0/M6/M1-M5 (004). M3 dan M5 baru tampil, menunggu SMTP dan two-factor |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | belum |
 | 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | belum |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
@@ -45,7 +45,7 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 
 ## Butuh keputusan pemilik produk
 
-- (kosong)
+- 2026-12-07 (dari laporan 004) "Tahun ajaran berjalan" diisi saat aktivasi (M6-1, seperti gambar acuan) atau cukup dibuat admin di A6 langkah 4? Sementara: tidak diisi saat aktivasi.
 
 ## Data yang belum siap
 

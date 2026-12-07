@@ -126,10 +126,17 @@ Di HP, tabel lebar digulir menyamping di dalam kotaknya (`TabelData` sudah begit
 | `TabelCeklis`, `PitaSubElemen`, `BarisCeklis` | Ceklis.tsx | Ceklis TP di laptop, kolom KM/SM/K seperti buku | Tombol KM/SM/K besar berlabel di laptop |
 | `ButirCeklisHP` | Ceklis.tsx | Ceklis TP di HP, segmen Kadang/Sering/Konsisten | Tabel kolom di HP |
 | `KertasRapor`, `KotakNarasi` | KertasRapor.tsx | Pratinjau rapor (isi rapor, cek dan ajukan, persetujuan, orang tua). `tanda="kembar"` / `"mirip"` | Menampilkan narasi di luar kertas |
-| `Catatan` | Umpan.tsx | Komentar kepala sekolah (`komentar`), peringatan, galat halaman, info | Notifikasi sementara (pakai Toast Radix, bagian 8) |
+| `Catatan` | Umpan.tsx | Komentar kepala sekolah (`komentar`), peringatan, galat halaman, info, hasil pemeriksaan baik (`berhasil`, mis. "Token berlaku" di M0) | Notifikasi sementara (pakai Toast Radix, bagian 8) |
 | `StatusSimpan` | Umpan.tsx | Wajib di setiap layar isian: tersimpan, menyimpan, luring, gagal | Tombol "Simpan" untuk ceklis (ceklis tersimpan otomatis) |
 | `RingkasKelas`, `GrupAnak`, `BarisAnak` | Kelas.tsx | Beranda kelas, daftar anak menurut keadaan | Kartu per anak dalam grid |
 | `Bidang`, `BidangPilih`, `KelompokBidang` | Formulir.tsx | Semua formulir: data semester, identitas anak, masuk, PIN | Placeholder sebagai pengganti label |
+| `BidangPanjang` | Formulir.tsx | Bidang beberapa baris: alamat lembaga (M6-1), catatan kepala sekolah, refleksi orang tua | Menulis `textarea` sendiri tanpa label |
+| `BidangCentang` | Formulir.tsx | Satu kotak centang berlabel: persetujuan pemrosesan data (M6-1), pilihan ganda di dialog | Pilihan KM/SM/K (itu selalu radio) |
+| `BidangSandi` | Sandi.tsx | Bidang kata sandi dengan tombol tampilkan/sembunyikan: M1, M2, M6-2 | Memblokir tempel (paste) |
+| `Panel` | Panel.tsx | Satu panel putih di layar masuk dan aktivasi (M0–M5) | Membungkus layar setelah masuk (itu Kerangka) |
+| `TautanTombol` | Tombol.tsx | Tautan yang tampil sebagai tombol karena berpindah halaman ("Aktifkan PAUD dengan token", "Kembali ke halaman masuk") | Tombol untuk aksi; untuk aksi pakai `Tombol` |
+| `BarisPilihan` | BarisPilihan.tsx | Baris lebar penuh berjudul + keterangan + panah: memilih peran/lembaga (M4) | Daftar anak (itu GrupAnak/BarisAnak) |
+| `DaftarLangkah` | Langkah.tsx | Daftar langkah penyiapan bernomor di beranda sesudah aktivasi (M6-3) | Daftar tugas berulang di layar kerja |
 | `TabelData` | Formulir.tsx | Tabel admin: anak, token, lembaga, log | Kepala tabel navy (navy khusus ceklis) |
 | `Kosong` | Formulir.tsx | Keadaan kosong: sebut apa yang belum ada + satu aksi | Layar kosong tanpa arahan |
 

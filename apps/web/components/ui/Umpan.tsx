@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, Check, CloudOff, Info, Loader2, MessageSquare, XCircle } from "lucide-react";
+import { AlertTriangle, Check, CircleCheck, CloudOff, Info, Loader2, MessageSquare, XCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -13,6 +13,8 @@ const CATATAN = {
   perhatian: { kelas: "bg-perhatian-muda border-perhatian-garis", ikon: "text-perhatian", Ikon: AlertTriangle },
   bahaya: { kelas: "bg-bahaya-muda border-bahaya", ikon: "text-bahaya", Ikon: XCircle },
   info: { kelas: "bg-pita-muda border-pita-garis", ikon: "text-pita", Ikon: Info },
+  /** hasil pemeriksaan yang baik dan perlu tetap terlihat, mis. "Token berlaku" di layar M0 */
+  berhasil: { kelas: "bg-berhasil-muda border-berhasil", ikon: "text-berhasil", Ikon: CircleCheck },
 } as const;
 
 export function Catatan({

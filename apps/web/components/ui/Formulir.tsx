@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -35,9 +35,11 @@ export interface BidangProps extends InputHTMLAttributes<HTMLInputElement> {
   galat?: string;
   /** satuan di kanan, mis. "cm" atau "kg" */
   satuan?: string;
+  /** kontrol tambahan di dalam bidang, mis. tombol tampilkan kata sandi (lihat BidangSandi) */
+  aksi?: ReactNode;
 }
 
-export function Bidang({ label, bantuan, galat, satuan, required, className, id: idLuar, ...rest }: BidangProps) {
+export function Bidang({ label, bantuan, galat, satuan, aksi, required, className, id: idLuar, ...rest }: BidangProps) {
   const idBawaan = useId();
   const id = idLuar ?? idBawaan;
   return (
@@ -51,6 +53,7 @@ export function Bidang({ label, bantuan, galat, satuan, required, className, id:
           className={cn(KOTAK, className)}
           {...rest}
         />
+        {aksi}
         {satuan && <span className="text-tinta-redup">{satuan}</span>}
       </div>
     </Bingkai>
@@ -82,6 +85,71 @@ export function BidangPilih({ label, bantuan, galat, pilihan, required, classNam
         ))}
       </select>
     </Bingkai>
+  );
+}
+
+
+export interface BidangPanjangProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label: string;
+  bantuan?: string;
+  galat?: string;
+}
+
+/**
+ * Bidang isian beberapa baris: alamat lengkap lembaga, catatan kepala sekolah, refleksi orang tua.
+ * Aturan label dan galat sama dengan Bidang; tingginya mengikuti rows (bawaan 3 baris).
+ */
+export function BidangPanjang({ label, bantuan, galat, required, className, id: idLuar, rows = 3, ...rest }: BidangPanjangProps) {
+  const idBawaan = useId();
+  const id = idLuar ?? idBawaan;
+  return (
+    <Bingkai id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+      <textarea
+        id={id}
+        rows={rows}
+        required={required}
+        aria-invalid={galat ? true : undefined}
+        aria-describedby={terangkan(id, bantuan, galat)}
+        className={cn(KOTAK, "py-2", className)}
+        {...rest}
+      />
+    </Bingkai>
+  );
+}
+
+export interface BidangCentangProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  bantuan?: string;
+  galat?: string;
+}
+
+/**
+ * Satu kotak centang dengan label di kanannya (persetujuan pemrosesan data, pilihan ganda).
+ * BUKAN untuk KM/SM/K: pilihan tingkat selalu radio (DESIGN.md bagian 10).
+ */
+export function BidangCentang({ label, bantuan, galat, required, className, id: idLuar, ...rest }: BidangCentangProps) {
+  const idBawaan = useId();
+  const id = idLuar ?? idBawaan;
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="flex min-h-sentuh items-center gap-2.5">
+        <input
+          id={id}
+          type="checkbox"
+          required={required}
+          aria-invalid={galat ? true : undefined}
+          aria-describedby={terangkan(id, bantuan, galat)}
+          className={cn("size-5 shrink-0 accent-map", className)}
+          {...rest}
+        />
+        <span className="font-semibold">
+          {label}
+          {required && <span className="text-bahaya"> *<span className="sr-only"> wajib</span></span>}
+        </span>
+      </label>
+      {bantuan && <p id={`${id}-bantuan`} className="text-kecil text-tinta-redup">{bantuan}</p>}
+      {galat && <p id={`${id}-galat`} role="alert" className="text-kecil font-semibold text-bahaya">{galat}</p>}
+    </div>
   );
 }
 

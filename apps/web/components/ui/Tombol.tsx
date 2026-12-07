@@ -1,4 +1,5 @@
-import { forwardRef, type ButtonHTMLAttributes } from "react";
+import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes } from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -55,3 +56,30 @@ export const Tombol = forwardRef<HTMLButtonElement, TombolProps>(function Tombol
     </button>
   );
 });
+/**
+ * Tautan yang tampil sebagai tombol (mis. "Aktifkan PAUD dengan token" di layar M0/M1).
+ * Dipakai bila aksinya berpindah halaman, bukan menjalankan aksi; gayanya sama dengan Tombol
+ * supaya target sentuh dan ragamnya tetap dari kit.
+ */
+export interface TautanTombolProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  href: string;
+  ragam?: Exclude<Ragam, "teks">;
+  ukuran?: Ukuran;
+}
+
+export function TautanTombol({ href, ragam = "kedua", ukuran = "normal", className, children, ...rest }: TautanTombolProps) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "inline-flex items-center justify-center gap-2 rounded-sedang px-4 font-semibold transition-colors",
+        ukuran === "hp" ? "min-h-sentuh-hp" : "min-h-sentuh",
+        RAGAM[ragam],
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </Link>
+  );
+}

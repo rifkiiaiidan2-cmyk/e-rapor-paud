@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Bidang, KelompokBidang } from "@/components/ui/Formulir";
+import { BidangSandi } from "@/components/ui/Sandi";
+import { Panel } from "@/components/ui/Panel";
+import { Tombol } from "@/components/ui/Tombol";
+import { Catatan } from "@/components/ui/Umpan";
+import { authClient } from "@/lib/auth-client";
+import { bacaDataAktivasi, hapusDataAktivasi, type DataAktivasi } from "@/lib/aktivasi";
+import { aktifkanTokenAction } from "@/server/actions/token";
+import { TEKS } from "@/messages/id";
+
+/**
+ * M6-2: akun pengelola. Aktifkan token mengirim data lembaga (langkah 1) dan akun sekaligus,
+ * lalu pengguna langsung masuk dan mendarat di beranda lembaga (M6-3).
+ */
+export function FormAkun({ kode }: { kode: string }) {
+  const router = useRouter();
+  const [data, setData] = useState<DataAktivasi | null>(null);
+  const [nama, setNama] = useState("");
+  const [email, setEmail] = useState("");
+  const [sandi, setSandi] = useState("");
+  const [memuat, setMemuat] = useState(false);
+  const [galat, setGalat] = useState<string | undefined>(undefined);
+  const [galatBidang, setGalatBidang] = useState<{ nama?: string; email?: string; sandi?: string }>({});
+
+  useEffect(() => {
+    const tersimpan = bacaDataAktivasi();
+    if (!tersimpan || tersimpan.kode !== kode) {
+      router.replace("/aktivasi");
+      return;
+    }
+    setData(tersimpan);
+    setNama(tersimpan.lembaga.namaKepala ?? "");
+  }, [kode, router]);
+
+  async function kirim(peristiwa: FormEvent<HTMLFormElement>) {
+    peristiwa.preventDefault();
+    if (!data) return;
+
+    const temuan: { nama?: string; email?: string; sandi?: string } = {};
+    if (nama.trim().length < 2) temuan.nama = TEKS.galat.namaBelumBenar;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) temuan.email = TEKS.galat.emailBelumBenar;
+    if (sandi.length < 8) temuan.sandi = TEKS.galat.kataSandiPendek;
+    setGalatBidang(temuan);
+    if (temuan.nama || temuan.email || temuan.sandi) return;
+
+    setMemuat(true);
+    setGalat(undefined);
+    const surel = email.trim().toLowerCase();
+
+    const jawab = await aktifkanTokenAction({
+      kode: data.kode,
+      lembaga: data.lembaga,
+      akun: { nama: nama.trim(), email: surel, kataSandi: sandi },
+      setujuPemrosesanData: true,
+    });
+
+    if (!jawab.ok) {
+      setMemuat(false);
+      setGalat(jawab.message);
+      setGalatBidang({
+        nama: jawab.fields?.["akun.nama"],
+        email: jawab.fields?.["akun.email"],
+        sandi: jawab.fields?.["akun.kataSandi"],
+      });
+      return;
+    }
+
+    const masuk = await authClient.signIn.email({ email: surel, password: sandi });
+    setMemuat(false);
+    if (masuk.error) {
+      hapusDataAktivasi();
+      setGalat(TEKS.galat.masukOtomatisGagal);
+      return;
+    }
+
+    hapusDataAktivasi();
+    router.replace("/kelas-anak");
+  }
+
+  return (
+    <Panel>
+      <div className="flex flex-col gap-1">
+        <p className="text-kecil text-tinta-redup">{TEKS.aktivasi.langkah2}</p>
+        <h1 className="text-judul-hp font-bold text-map">{TEKS.aktivasi.judulAkun}</h1>
+        <p className="text-tinta-redup">{TEKS.aktivasi.subAkun}</p>
+      </div>
+
+      {galat && <Catatan ragam="bahaya">{galat}</Catatan>}
+
+      <form onSubmit={kirim} className="flex flex-col gap-4" noValidate>
+        <KelompokBidang judul={TEKS.aktivasi.kelompokAkun}>
+          <Bidang
+            label={TEKS.aktivasi.labelNama}
+            bantuan={TEKS.aktivasi.bantuanNama}
+            required
+            value={nama}
+            onChange={(peristiwa) => setNama(peristiwa.target.value)}
+            galat={galatBidang.nama}
+            autoComplete="name"
+          />
+          <Bidang
+            label={TEKS.aktivasi.labelEmail}
+            bantuan={TEKS.aktivasi.bantuanEmail}
+            required
+            type="email"
+            inputMode="email"
+            value={email}
+            onChange={(peristiwa) => setEmail(peristiwa.target.value)}
+            galat={galatBidang.email}
+            autoComplete="email"
+          />
+          <BidangSandi
+            label={TEKS.aktivasi.labelSandi}
+            bantuan={TEKS.aktivasi.bantuanSandi}
+            required
+            value={sandi}
+            onChange={(peristiwa) => setSandi(peristiwa.target.value)}
+            galat={galatBidang.sandi}
+            autoComplete="new-password"
+          />
+        </KelompokBidang>
+
+        <Tombol type="submit" ragam="utama" memuat={memuat}>
+          {TEKS.aktivasi.tombolBuatAkun}
+        </Tombol>
+      </form>
+    </Panel>
+  );
+}
