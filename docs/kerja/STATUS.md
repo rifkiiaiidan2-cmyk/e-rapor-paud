@@ -2,20 +2,20 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-07, oleh: ui-rapor (laporan 004)
+Diperbarui: 2026-12-07, oleh: peninjau (tinjauan [004])
 
 ## Sekarang
 
-- Langkah aktif: 2. Masuk, aktivasi token dan isian awal PAUD (M0, M6)
+- Langkah aktif: 3. Template kurikulum (langkah 2 diterima)
 - Sedang dikerjakan: belum ada
-- Tertahan: langkah 2 menunggu tinjauan. Sisi server diterima (002, 003); layar M0, M6-1..M6-3, M1-M5 selesai (004).
+- Tertahan: tidak ada. SARAN T-004, T-006, T-007, T-008 terbuka di TINJAUAN.md (kerjakan sebelum atau bersama tugas berikutnya); T-003 untuk langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
 | No | Langkah | Fitur | Syarat selesai | Keadaan |
 |---|---|---|---|---|
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
-| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | selesai (menunggu tinjauan): server diterima (002, 003), layar M0/M6/M1-M5 (004). M3 dan M5 baru tampil, menunggu SMTP dan two-factor |
+| 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002, 003, 004). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | belum |
 | 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | belum |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
@@ -41,11 +41,13 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-07 MinIO: ditunda. Langkah 2 dan 3 tidak menyimpan berkas, jadi tidak butuh MinIO. Cari gambar pengganti di awal langkah 4 (pasfoto, impor Excel); `profiles: ["minio"]` di docker-compose dibiarkan.
 - 2026-12-07 Web tidak jadi layanan Docker Compose dulu: cukup `pnpm dev`. Dockerfile web dan worker dibuat di langkah 12 (staging).
 - 2026-12-07 Server langkah 2 (laporan 002): Better Auth 1.7 + plugin organization, peran lembaga `admin`/`kepala_satuan`/`guru` di `member.role` berkoma, super admin dari SUPER_ADMIN_EMAILS. Akun pertama = `admin,kepala_satuan`. 11 tabel + migrasi 0000_awal. `authorize` 17 aksi, `scoped` wajib. Token sekali pakai diuji (termasuk dua aktivasi bersamaan). Undangan guru 7 hari, tautan dikembalikan (belum ada SMTP).
+- 2026-12-07 Layar langkah 2 (laporan 004): isian M6-1 disimpan di sessionStorage sampai akun dibuat (token baru terpakai di M6-2). M4 hanya mengganti lembaga aktif dan menu; hak akses tetap dari seluruh peran akun di server. Beranda: kepala/admin ke /kelas-anak, guru ke /.
 - 2026-12-07 Admin lembaga TIDAK mengisi ceklis, data semester, narasi, atau mengajukan rapor. Sudah tertulis di tabel hak akses Spesifikasi teknis (kolom Admin: Tidak), jadi bukan pertanyaan terbuka. Akun pertama tetap bisa karena juga memegang kepala_satuan.
 
 ## Butuh keputusan pemilik produk
 
 - 2026-12-07 (dari laporan 004) "Tahun ajaran berjalan" diisi saat aktivasi (M6-1, seperti gambar acuan) atau cukup dibuat admin di A6 langkah 4? Sementara: tidak diisi saat aktivasi.
+- 2026-12-07 (dari laporan 004) Tombol butir 2-4 di M6-3 (Buat kelas, Masukkan anak, Undang guru): dibiarkan nonaktif dengan catatan penjelas sampai layarnya ada di langkah 4, atau disembunyikan? Sementara: nonaktif.
 
 ## Data yang belum siap
 

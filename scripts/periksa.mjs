@@ -21,9 +21,53 @@ const RUN = process.env.npm_execpath ? `"${process.execPath}" "${process.env.npm
 function jalankan(nama, perintah) {
   const t0 = Date.now();
   const r = spawnSync(perintah, { shell: true, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
-  const keluaran = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split(/\r?\n/);
+  // eslint-disable-next-line no-control-regex
+  const keluaran = `${r.stdout ?? ""}${r.stderr ?? ""}`.replace(/\x1b\[[0-9;]*m/g, "").trim().split(/\r?\n/);
   const lolos = r.status === 0;
-  return { nama, lolos, detik: Math.round((Date.now() - t0) / 100) / 10, ekor: lolos ? [] : keluaran.slice(-15) };
+  return { nama, lolos, detik: Math.round((Date.now() - t0) / 100) / 10, ekor: lolos ? [] : keluaran.slice(-15), keluaran };
+}
+
+/**
+ * Jumlah tes per pelari dari keluaran `pnpm test`. Tes yang dilewati (test.skip bersyarat,
+ * mis. saat PostgreSQL mati) membuat "LOLOS" menyesatkan, jadi jumlahnya selalu ditampilkan.
+ * Vitest:     " Tests  77 passed | 1 skipped (78)" dan per berkas "(2 tests | 1 skipped)".
+ * Playwright: "  10 passed (13.0s)", "  2 skipped", "  1 failed", dan baris "  -  3 [chromium] › ..." per tes dilewati.
+ * null = pelari itu tidak berjalan (mis. unit gagal sehingga e2e tidak dimulai) atau formatnya tidak terbaca.
+ */
+function hitungTes(keluaran) {
+  const kosong = () => ({ lulus: 0, dilewati: 0, gagal: 0, berkasDilewati: [] });
+  let unit = null;
+  let e2e = null;
+  for (const baris of keluaran) {
+    const v = baris.match(/^\s*Tests\s+(.+)$/);
+    if (v) {
+      unit ??= kosong();
+      for (const [, n, jenis] of v[1].matchAll(/(\d+) (passed|skipped|failed|todo)/g)) {
+        if (jenis === "passed") unit.lulus += Number(n);
+        else if (jenis === "failed") unit.gagal += Number(n);
+        else unit.dilewati += Number(n);
+      }
+      continue;
+    }
+    const vb = baris.match(/^\s*\S\s+(\S+)\s+\(\d+ tests? \|.*?(\d+) skipped/);
+    if (vb) (unit ??= kosong()).berkasDilewati.push(vb[1]);
+    const p = baris.match(/^\s+(\d+) (passed|skipped|failed|flaky|did not run|interrupted)\b/);
+    if (p) {
+      e2e ??= kosong();
+      const n = Number(p[1]);
+      if (p[2] === "passed" || p[2] === "flaky") e2e.lulus += n;
+      else if (p[2] === "failed" || p[2] === "interrupted") e2e.gagal += n;
+      else e2e.dilewati += n;
+    }
+    const pd = baris.match(/^\s+-\s+\d+\s+(\[.+)$/);
+    if (pd) (e2e ??= kosong()).berkasDilewati.push(pd[1].trim());
+  }
+  return { unit, e2e };
+}
+
+function teksTes(nama, h) {
+  if (!h) return `${nama} tidak berjalan atau tidak terbaca`;
+  return `${nama} ${h.lulus} lulus, ${h.dilewati} dilewati${h.gagal ? `, ${h.gagal} gagal` : ""}`;
 }
 
 function git(args) {
@@ -34,7 +78,14 @@ function git(args) {
 const langkah = [];
 langkah.push(ada("typecheck") ? jalankan("typecheck", `${RUN} typecheck`) : { nama: "typecheck", lolos: false, ekor: ["script typecheck belum ada di package.json"] });
 langkah.push(jalankan("cek:desain", "node scripts/cek-desain.mjs"));
-if (!cepat && ada("test")) langkah.push(jalankan("test", `${RUN} test`));
+if (!cepat && ada("test")) {
+  const t = jalankan("test", `${RUN} test`);
+  t.jumlah = hitungTes(t.keluaran);
+  langkah.push(t);
+}
+for (const l of langkah) delete l.keluaran;
+const tes = langkah.find((l) => l.nama === "test")?.jumlah;
+const totalDilewati = tes ? (tes.unit?.dilewati ?? 0) + (tes.e2e?.dilewati ?? 0) : 0;
 
 /* Berkas yang berubah sejak tinjauan terakhir, dengan tanda risiko. */
 const BERISIKO = [
@@ -70,6 +121,7 @@ const hasil = {
   sejakTinjauan: dasar || "(belum pernah ditinjau: hanya commit terakhir)",
   semuaLolos: langkah.every((l) => l.lolos),
   langkah,
+  tesDilewati: totalDilewati,
   commitBaru: laporan,
   berkasBerisiko: daftar.filter((x) => x.risiko),
   berkasLain: { jumlah: daftar.filter((x) => !x.risiko).length, barisTambah: daftar.reduce((a, x) => a + x.tambah, 0), barisHapus: daftar.reduce((a, x) => a + x.hapus, 0) },
@@ -83,7 +135,12 @@ writeFileSync("docs/kerja/periksa-terakhir.json", JSON.stringify(hasil, null, 1)
 
 for (const l of langkah) {
   console.log(`${l.lolos ? "LOLOS" : "GAGAL"}  ${l.nama}${l.detik ? `  (${l.detik} dtk)` : ""}`);
+  if (l.jumlah) console.log(`       ${teksTes("unit", l.jumlah.unit)}; ${teksTes("e2e", l.jumlah.e2e)}`);
   for (const e of l.ekor) console.log(`       ${e}`);
+}
+if (totalDilewati) {
+  console.log(`\nPERHATIAN: ${totalDilewati} tes dilewati. LOLOS tidak berarti tes ini berjalan; sebut alasannya di laporan.`);
+  for (const b of [...(tes.unit?.berkasDilewati ?? []), ...(tes.e2e?.berkasDilewati ?? [])]) console.log(`  ${b}`);
 }
 if (hasil.berkasBerisiko.length) {
   console.log("\nBerkas berisiko sejak tinjauan terakhir (sebut di laporan bagian Berisiko):");
