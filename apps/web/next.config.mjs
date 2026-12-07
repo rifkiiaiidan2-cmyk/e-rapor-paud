@@ -24,10 +24,26 @@ const { loadEnvConfig } = nextEnv;
 const AKAR_REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 loadEnvConfig(AKAR_REPO, process.env.NODE_ENV !== "production", console, true);
 
-/** @type {import('next').NextConfig} */
+/**
+ * Batas isi Server Action (T-024). Bawaannya 1 MB, sedangkan layar A4 menerima berkas Excel
+ * sampai 5 MB (BATAS_BYTE_EXCEL di lib/impor/anak.ts). Berkas itu dikirim sebagai base64 di
+ * dalam JSON, jadi isinya membengkak 4/3: 5 MB menjadi ~6,68 MB (BATAS_BASE64 di
+ * server/actions/impor.ts). Tanpa setelan ini, berkas 1-5 MB yang LOLOS pemeriksaan server
+ * sudah ditolak Next lebih dulu dengan galat kerangka tanpa pesan, sebelum kode kita sempat
+ * menjelaskan sebabnya. 7 MB memberi ruang untuk selubung JSON; batas sebenarnya tetap
+ * diperiksa di uraiBerkas (layer aplikasi), sehingga Next hanya jaring pengaman terakhir.
+ *
+ * serverActions masuk di bawah experimental sesuai dokumentasi Next 16 yang terpasang
+ * (node_modules/next/dist/docs/app/api-reference/config/next-config-js/serverActions.md).
+ */
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "7mb",
+    },
+  },
 };
 
 export default nextConfig;

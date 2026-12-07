@@ -2,12 +2,12 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-08, oleh: backend-rapor (laporan 016)
+Diperbarui: 2026-12-08, oleh: backend-rapor (laporan [017])
 
 ## Sekarang
 
 - Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
-- Sedang dikerjakan: server A diterima (014, 015). Server B impor Excel selesai dan menunggu tinjauan (016): templat unduhan, baca di memori, validasi per baris, pratinjau, satu transaksi, batas kuota; 30 anak 0,11 detik. Berikutnya: layar A1-A6 (ui-rapor), lalu pasfoto (menunggu MinIO). Terbuka: T-009 untuk layar langkah 4, T-005 untuk langkah 12.
+- Sedang dikerjakan: impor Excel [016]; T-023 dan T-024 ditutup di [017], menunggu tinjauan. Setelah itu layar A1-A6 (ui-rapor). Terbuka: T-009 untuk layar langkah 4, T-005 untuk langkah 12.
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -49,9 +49,9 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-08 Pemilik produk: tepat SATU wali kelas per kelas (namanya di rapor); guru lain di kelas itu pendamping dengan hak isi yang sama.
 - 2026-12-08 Pemilik produk: anak yang rapornya pernah dicetak (tahun ajaran mana pun) tidak boleh dihapus walau salah input; perbaiki datanya atau tandai keluar. Kuota tetap terhitung.
 - 2026-12-08 T-019/T-020/T-021 (laporan 015): guru membaca anak hanya lewat `wajibAnakTerlihat` di scoped.ts (anak di luar kelas tugasnya = FORBIDDEN, juga untuk ubah, hapus, tandai keadaan). class_teachers.role = 'wali'|'pendamping' dengan indeks unik parsial (class_id) WHERE role='wali'; aturWaliKelas menerima waliUserId + pendampingUserIds; KelasTampil memakai `wali` dan `guru`, bukan urutan baris. Migrasi 0004 mengubah FK semesters/classes/enrollments ke academic_years jadi restrict, dan `hapusTahunAjaran` menolak CONFLICT bila sudah punya kelas.
+- 2026-12-08 T-023/T-024 (laporan 017): `xlsx` dari tarball resmi SheetJS `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` (npm berhenti di 0.18.5, tanpa fix GHSA-4r6h-8v6p-xvw6 dan GHSA-5pgg-2g8v-p4x9); lock menyimpan sha512-nya, dan `pnpm install` kini butuh cdn.sheetjs.com. `experimental.serverActions.bodySizeLimit` = "7mb" untuk base64 berkas 5 MB (~6,68 MB); batas sebenarnya tetap di `uraiBerkas`.
 
 ## Butuh keputusan pemilik produk
-
 - Tidak ada.
 
 ## Data yang belum siap
