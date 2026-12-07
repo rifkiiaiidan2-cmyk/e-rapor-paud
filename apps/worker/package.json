@@ -1,0 +1,17 @@
+{
+  "name": "@erapor/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Konsumen pg-boss dan Playwright untuk cetak rapor. Kerangka kosong; diisi pada langkah 9.",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "node --experimental-strip-types src/index.ts",
+    "start": "node --experimental-strip-types src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "5.9.3"
+  }
+}

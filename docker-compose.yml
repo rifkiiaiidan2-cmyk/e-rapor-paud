@@ -1,0 +1,62 @@
+# Layanan pengembangan lokal e-Rapor PAUD.
+#   docker compose up -d       menyalakan PostgreSQL 16 dan MinIO
+#   docker compose ps          memeriksa keadaan
+#   docker compose down        mematikan (data tetap di volume)
+# Port, nama basis data, dan nama variabel mengikuti docs/kerja/LINGKUNGAN.md.
+# Rahasia contoh di bawah hanya untuk lokal; produksi memakai nilai dari .env di server.
+services:
+  postgres:
+    image: postgres:16
+    container_name: erapor-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: erapor
+      POSTGRES_USER: erapor
+      POSTGRES_PASSWORD: erapor
+      TZ: Asia/Jakarta
+    ports:
+      - "5432:5432"
+    volumes:
+      - erapor-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erapor -d erapor"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # MinIO: API 9000, konsol 9001, bucket "erapor" (nama variabel dari .env.example).
+  # Gambar ditandai "profil minio" karena registry Docker Hub menolak `minio/minio`
+  # pada 7 Des 2026 (lihat laporan 001). Nyalakan dengan:
+  #   docker compose --profile minio up -d
+  minio:
+    image: minio/minio:latest
+    container_name: erapor-minio
+    profiles: ["minio"]
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: erapor
+      MINIO_ROOT_PASSWORD: erapor-rahasia
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - erapor-miniodata:/data
+
+  # Membuat bucket "erapor" sekali setelah MinIO siap, lalu berhenti.
+  minio-bucket:
+    image: minio/mc:latest
+    profiles: ["minio"]
+    depends_on:
+      - minio
+    entrypoint:
+      - sh
+      - -c
+      - |
+        until mc alias set lokal http://minio:9000 erapor erapor-rahasia; do sleep 2; done
+        mc mb --ignore-existing lokal/erapor
+        echo "bucket erapor siap"
+
+volumes:
+  erapor-pgdata:
+  erapor-miniodata:

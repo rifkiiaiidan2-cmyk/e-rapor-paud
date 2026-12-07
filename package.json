@@ -1,0 +1,28 @@
+{
+  "name": "e-rapor-paud",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @erapor/web dev",
+    "build": "pnpm --filter @erapor/web build",
+    "start": "pnpm --filter @erapor/web start",
+    "typecheck": "pnpm --filter @erapor/web typecheck && pnpm --filter @erapor/worker typecheck",
+    "lint": "pnpm --filter @erapor/web lint",
+    "test": "pnpm --filter @erapor/web test",
+    "test:unit": "pnpm --filter @erapor/web test:unit",
+    "test:e2e": "pnpm --filter @erapor/web test:e2e",
+    "db:generate": "pnpm --filter @erapor/web db:generate",
+    "db:migrate": "pnpm --filter @erapor/web db:migrate",
+    "db:cek": "pnpm --filter @erapor/web db:cek",
+    "cek:desain": "node scripts/cek-desain.mjs",
+    "periksa": "node scripts/periksa.mjs",
+    "foto": "node scripts/foto-layar.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

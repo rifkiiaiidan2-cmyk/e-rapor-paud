@@ -34,7 +34,7 @@ export function TabBagian({
     <div
       role="tablist"
       aria-label="Bagian rapor"
-      className={cn("flex", hp ? "gap-1.5 overflow-x-auto px-1" : "flex-wrap border-b border-garis")}
+      className={cn("flex", hp ? "relative gap-1.5 overflow-x-auto px-1" : "flex-wrap border-b border-garis")}
     >
       {bagian.map((b) => {
         const pilih = b.id === aktif;

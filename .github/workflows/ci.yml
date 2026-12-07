@@ -1,0 +1,65 @@
+name: CI
+
+# Langkah 1 (PRD Urutan pembangunan): install, typecheck, lint, cek:desain, test.
+# Playwright menjalankan dua layar acuan di lebar 375 dan 1280 pada server dev yang ia nyalakan sendiri.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Dipakai tes integrasi db/koneksi.test.ts di CI (layanan postgres di bawah).
+      DATABASE_URL: postgres://erapor:erapor@localhost:5432/erapor
+      CI: true
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: erapor
+          POSTGRES_USER: erapor
+          POSTGRES_PASSWORD: erapor
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U erapor -d erapor"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Cek desain
+        run: pnpm cek:desain
+
+      - name: Pasang Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Test
+        run: pnpm test

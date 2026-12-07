@@ -1,0 +1,14 @@
+{
+  "name": "@erapor/curriculum",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Data template kurikulum buku LACP PAUD 2025 (3 elemen, 14 capaian, 45 sub-elemen, 266 TP). JSON di sini tidak diubah; versi baru dibuat sebagai berkas baru.",
+  "type": "module",
+  "exports": {
+    "./buku-lacp-paud-2025.json": "./buku-lacp-paud-2025.json"
+  },
+  "files": [
+    "buku-lacp-paud-2025.json",
+    "README.md"
+  ]
+}

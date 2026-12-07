@@ -1,0 +1,6 @@
+/*
+ * Satu-satunya tempat Tailwind dan token desain diimpor (docs/desain/DESIGN.md bagian 1).
+ * Jangan menambah warna atau ukuran di sini: tambahkan di tokens.css.
+ */
+@import "tailwindcss";
+@import "./tokens.css";
