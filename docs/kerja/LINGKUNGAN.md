@@ -11,7 +11,7 @@ Fakta mesin pengembangan. Diperbarui 7 Desember 2026. Kalau ada yang berubah, ag
 | Node.js | 24.19 |
 | pnpm | 10.34 (terpasang global). Jangan memakai npm atau yarn di repo ini |
 | Git | 2.54, identitas sudah diatur. Akhir baris LF (`.gitattributes`) |
-| Docker | Docker Desktop dengan WSL2 (Ubuntu 24.04). Dinyalakan pemilik produk; kalau `docker` tidak bisa dihubungi, tulis di laporan, jangan mencoba memasang ulang |
+| Docker | Docker Desktop 29.10 + Compose v5.8, backend WSL2 (Ubuntu 24.04), terpasang dan teruji 7 Des 2026. Dinyalakan pemilik produk; kalau `docker` tidak bisa dihubungi, tulis di laporan, jangan mencoba memasang ulang |
 | Browser untuk tes | Chromium dari Playwright (`pnpm exec playwright install chromium`). Microsoft Edge juga ada |
 | Lokasi repo | `C:\Users\rifki\e-rapor-paud\app` (tanpa spasi). Jangan membaca atau menulis di luar folder ini |
 

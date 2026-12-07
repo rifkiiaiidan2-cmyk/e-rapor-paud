@@ -24,7 +24,7 @@ Aturan pegangan:
 | Data 266 TP dari buku di `packages/curriculum/` | Selesai (Claude) |
 | Repo git, skill DeepSeek Harness di `.dsh/skills/` (juga agent OpenCode): `ui-rapor`, `backend-rapor`, `periksa-desain` | Selesai (Claude) |
 | pnpm 10 terpasang | Selesai (Claude) |
-| **Docker Desktop** terpasang dan berjalan (untuk PostgreSQL dan MinIO) | **Anda**: pasang dari docker.com, butuh admin dan restart |
+| Docker Desktop 29.10 terpasang dan teruji (untuk PostgreSQL dan MinIO). Nyalakan Docker Desktop setiap kali mau koding | Selesai (Claude) |
 | Identitas git (rifkiiaiidan2-cmyk, email noreply GitHub) dan repo privat github.com/rifkiiaiidan2-cmyk/e-rapor-paud | Selesai (Claude) |
 
 ## Fase 1 · Fondasi (langkah 1)
