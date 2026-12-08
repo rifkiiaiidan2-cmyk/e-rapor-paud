@@ -44,6 +44,8 @@ export interface PropsLayarCeklis {
   anak: { enrollmentId: string; nama: string; panggilan: string }[];
   /** nilai tersimpan saat halaman dibuka; kunci "enrollmentId|nodeId" */
   awal: Record<string, Tingkat | null>;
+  /** pemilik antrean di perangkat: `${userId}|${institutionId}` dari sesi */
+  pemilik: string;
   semesterPilihan: OpsiPilih[];
   tpPilihan: OpsiPilih[];
   tautan: { sebelumnya: string | null; berikutnya: string | null; selesai: string };
@@ -67,12 +69,13 @@ export function LayarCeklis({
   jumlahAnak,
   anak,
   awal,
+  pemilik,
   semesterPilihan,
   tpPilihan,
   tautan,
 }: PropsLayarCeklis) {
   const router = useRouter();
-  const { nilai, ubah, keadaan, ditolak, selesaikan } = usePengirimCeklis({ classId, semesterId, awal });
+  const { nilai, ubah, keadaan, ditolak, selesaikan, jenis } = usePengirimCeklis({ classId, semesterId, awal, pemilik });
 
   /**
    * Penanda "layar sudah hidup" untuk tes ujung ke ujung. Halaman ini dirender server lebih dulu,
@@ -223,6 +226,12 @@ export function LayarCeklis({
         data-ceklis-hidup="belum"
         className="flex flex-col gap-4 px-4 pb-8 pt-3 lg:px-7 lg:pt-4"
       >
+        {/*
+         * Antrean memori (Rancangan L05-4 keputusan 5): penyimpanan di HP tidak tersedia, jadi isian
+         * hanya hidup selama halaman terbuka. Guru harus tahu itu SEBELUM sinyalnya putus.
+         */}
+        {jenis === "memori" && <Catatan ragam="perhatian">{TEKS.ceklisPerTp.penyimpananMemori}</Catatan>}
+
         {/* Sel yang ditolak server: siapa anaknya dan kenapa, bukan hanya warna. */}
         {ditolak.map((d) => (
           <Catatan key={d.enrollmentId} ragam="bahaya">

@@ -347,6 +347,11 @@ export const TEKS = {
       tp_tidak_dikenal: "TP ini bukan bagian kurikulum tahun ajaran kelas ini.",
     } as Record<string, string>,
     galatBaca: "Ceklis tidak bisa dibuka. Muat ulang halaman ini; bila tetap gagal, keluar lalu masuk lagi.",
+    /**
+     * Catatan perhatian di atas ceklis saat peramban tidak memberi penyimpanan di HP (mode privat,
+     * penyimpanan diblokir). Isian tetap bisa diisi, tetapi hilang bila halaman ditutup.
+     */
+    penyimpananMemori: "Penyimpanan di HP tidak tersedia. Jangan tutup halaman saat sinyal putus.",
     /** teks bantuan papan ketik di bawah tabel laptop (Rancangan L05-3 keputusan 7) */
     bantuanPapanKetik:
       "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah anak, Backspace menghapus.",

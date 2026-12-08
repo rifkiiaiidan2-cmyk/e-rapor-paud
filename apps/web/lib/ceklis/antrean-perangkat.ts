@@ -101,6 +101,18 @@ function salin(p: PerubahanPerangkat): PerubahanPerangkat {
   };
 }
 
+/**
+ * Apakah isi antrean masih PERSIS yang tadi dikirim (butir tinjauan T-046).
+ *
+ * Membandingkan `clientUpdatedAt` saja tidak cukup: `simpan` menganggap waktu yang SAMA sebagai
+ * lebih baru (klik kedua pada milidetik yang sama harus menang), jadi dua perubahan berbeda dengan
+ * waktu yang sama bisa membuat yang TERBARU ikut terhapus ketika kiriman lamanya berhasil. Karena
+ * itu nilainya ikut dibandingkan: hanya perubahan yang waktunya DAN nilainya sama yang dihapus.
+ */
+function masihYangDikirim(lama: PerubahanPerangkat, kirim: PerubahanPerangkat): boolean {
+  return lama.clientUpdatedAt === kirim.clientUpdatedAt && lama.level === kirim.level;
+}
+
 /** Kunci teks satu sel di dalam satu kelas dan semester (dipakai antrean memori). */
 function kunciTeks(p: PerubahanPerangkat): string {
   return `${p.classId}|${p.semesterId}|${p.enrollmentId}|${p.nodeId}`;
@@ -162,7 +174,7 @@ class AntreanDexie implements AntreanPerangkat {
         const kunci = kunciBaris(this.pemilik, p);
         const lama = await this.basis.perubahan.get(kunci);
         if (lama === undefined) continue;
-        if (lama.clientUpdatedAt !== p.clientUpdatedAt) continue;
+        if (!masihYangDikirim(lama, p)) continue;
         await this.basis.perubahan.delete(kunci);
       }
     });
@@ -211,7 +223,7 @@ class AntreanMemori implements AntreanPerangkat {
     for (const p of daftar) {
       const kunci = kunciTeks(p);
       const lama = this.isi.get(kunci);
-      if (lama === undefined || lama.clientUpdatedAt !== p.clientUpdatedAt) continue;
+      if (lama === undefined || !masihYangDikirim(lama, p)) continue;
       this.isi.delete(kunci);
     }
     return Promise.resolve();

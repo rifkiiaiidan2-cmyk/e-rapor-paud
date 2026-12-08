@@ -4,38 +4,49 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BATAS } from "@/lib/batas";
 import type { KeadaanSimpan } from "@/components/ui/Umpan";
 import type { Tingkat } from "@/components/ui/Ceklis";
+import { bukaAntrean, type AntreanPerangkat, type PerubahanPerangkat } from "@/lib/ceklis/antrean-perangkat";
 import { simpanSelCeklisAction } from "@/server/actions/ceklis";
-import { kembalikanKeAntrean, kunciSel, nilaiLayarDariHasil, type Perubahan, type SelDitolak } from "./antrean";
+import {
+  kelompokkanKiriman,
+  kunciSel,
+  nilaiLayarDariHasil,
+  timpaDenganAntrean,
+  type Perubahan,
+  type SelDitolak,
+} from "./antrean";
 
 /**
- * Pengirim simpanan ceklis per TP (Rancangan L05-3, layar G3).
+ * Pengirim simpanan ceklis per TP (Rancangan L05-3 layar G3, diganti antrean perangkat oleh
+ * Rancangan L05-4 misi 2).
  *
- * Ceklis TIDAK punya tombol Simpan: setiap klik langsung tampil (optimis), lalu dikirim sendiri
- * sesudah perubahan terakhir. Isi berkas ini sengaja dipisah dari layarnya karena L05-4 akan
- * MENGGANTI isinya dengan antrean Dexie (tanpa sinyal) tanpa mengubah antarmukanya: layar tetap
- * memanggil ubah(), tetap membaca keadaan dan ditolak.
+ * Ceklis TIDAK punya tombol Simpan: setiap klik langsung tampil (optimis), DISIMPAN DULU di HP
+ * (IndexedDB lewat lib/ceklis/antrean-perangkat.ts), lalu dikirim sendiri sesudah perubahan
+ * terakhir. Dengan begitu guru di kelas bersinyal naik-turun tetap bisa mengisi: klik yang belum
+ * sempat terkirim tidak hilang saat halaman ditutup atau dimuat ulang, dan terkirim sendiri saat
+ * sinyal kembali. Antarmuka yang dipakai layar tidak berubah — layar tetap memanggil ubah(), tetap
+ * membaca keadaan dan ditolak — kecuali `jenis`, yang memberi tahu layar apakah isian benar-benar
+ * selamat saat halaman ditutup (antrean memori tidak).
  *
- * Aturan antrean (kiriman gagal, "usang", "ditolak") ada di antrean.ts sebagai fungsi murni
- * dengan tesnya sendiri; berkas ini hanya menyambungkannya ke React. Satu aturan yang dijaga:
- * PERUBAHAN YANG LEBIH BARU SELALU MENANG (butir tinjauan T-045).
+ * Aturan antrean ("usang", "ditolak", siapa menang) tetap di antrean.ts sebagai fungsi murni
+ * dengan tesnya sendiri; berkas ini hanya menyambungkannya ke React dan ke antrean perangkat.
+ * Satu aturan yang dijaga: PERUBAHAN YANG LEBIH BARU SELALU MENANG (T-045, T-046).
  *
- * Tiga keadaan yang harus benar (rancangan keputusan 5):
- *   - "usang"   nilai yang dikirim kalah dari yang ada di server; layar memakai nilai server.
- *   - "ditolak" (anak keluar, TP bukan versi kurikulum kelas, anak bukan kelas ini) nilai
- *               dikembalikan ke nilai terakhir yang tersimpan, dan alasannya disebut di layar.
- *   - gagal     jaringan atau server tidak menjawab: keadaan "gagal", kirim ulang 5 detik lagi.
+ * Keadaan simpan (Rancangan L05-4 keputusan 6):
+ *   - "luring"    HP sedang tanpa sinyal, atau kiriman gagal karena jaringan — isian aman di HP;
+ *   - "gagal"     server menjawab ok:false, atau antrean memori gagal mengirim;
+ *   - "menyimpan", "tersimpan" seperti sebelumnya.
  *
- * Antarmuka rancangan: usePengirimCeklis({ classId, semesterId }) -> { ubah, keadaan, ditolak }.
- * Tambahan yang tidak disebut rancangan tetapi dibutuhkan layar: "awal" (nilai yang sudah ada di
- * server, supaya tampilan pertama benar), "nilai" (pembaca nilai terkini untuk dirender), dan
- * "selesaikan" (kirim semua yang tertunda sebelum berpindah TP atau semester; hasilnya false bila
- * masih ada yang tertunda, dan layar WAJIB tidak berpindah).
+ * Pemicu kirim (keputusan 7): 600 ms sesudah perubahan terakhir, event `online`, saat layar
+ * dibuka bila antrean berisi, dan setiap 15 detik selama masih ada yang tertunda.
  */
 
-/** Jeda kirim sesudah perubahan terakhir (rancangan keputusan 5). */
+/** Jeda kirim sesudah perubahan terakhir (keputusan 7). */
 const JEDA_KIRIM_MS = 600;
-/** Jeda kirim ulang setelah gagal. */
-const JEDA_GAGAL_MS = 5000;
+/** Jeda kirim ulang selama masih ada yang tertunda: percobaan berkala tiap 15 detik. */
+const JEDA_ULANG_MS = 15_000;
+
+/** Dari mana antrean berasal: IndexedDB (isian selamat) atau memori (isian hilang saat ditutup). */
+export type JenisAntrean = "perangkat" | "memori";
 
 export type { SelDitolak };
 
@@ -48,139 +59,177 @@ export interface PengirimCeklis {
   ditolak: SelDitolak[];
   /**
    * Kirim semua yang tertunda SEKARANG, dipakai sebelum berpindah TP atau semester.
-   * Hasilnya true bila antrean benar-benar kosong sesudahnya.
+   * Hasilnya true bila layar boleh berpindah.
    */
   selesaikan: () => Promise<boolean>;
+  /** jenis antrean yang dipakai; null selama antrean belum selesai dibuka */
+  jenis: JenisAntrean | null;
+}
+
+/**
+ * Keadaan simpan untuk kiriman yang gagal.
+ *
+ * "luring" hanya jujur bila isian benar-benar tersimpan di perangkat. Pada antrean memori tidak ada
+ * yang selamat saat halaman ditutup, jadi kegagalan jaringan di sana tetap "gagal" seperti T-045.
+ */
+function keadaanSaatGagal(jenis: JenisAntrean, sebab: "luring" | "gagal"): KeadaanSimpan {
+  return sebab === "luring" && jenis === "perangkat" ? "luring" : "gagal";
 }
 
 export function usePengirimCeklis({
   classId,
   semesterId,
   awal,
+  pemilik,
 }: {
   classId: string;
   semesterId: string;
   /** nilai yang sudah tersimpan di server saat layar dibuka; kuncinya "enrollmentId|nodeId" */
   awal: Record<string, Tingkat | null>;
+  /**
+   * Pemilik antrean di perangkat: `${userId}|${institutionId}` dari sesi. Guru lain yang memakai
+   * HP yang sama tidak melihat atau mengirim isian orang lain (Rancangan L05-4 keputusan 4).
+   */
+  pemilik: string;
 }): PengirimCeklis {
   const [nilai, setNilai] = useState<Record<string, Tingkat | null>>(awal);
   const [keadaan, setKeadaan] = useState<KeadaanSimpan>("tersimpan");
   const [ditolak, setDitolak] = useState<SelDitolak[]>([]);
-  /** Ada perubahan yang belum terkirim. State, bukan ref, karena dipakai memasang beforeunload. */
+  /** Ada perubahan kelas+semester ini yang belum terkirim. State, karena dipakai memasang beforeunload. */
   const [tertunda, setTertunda] = useState(false);
+  const [jenis, setJenis] = useState<JenisAntrean | null>(null);
 
-  /** Kiriman yang sedang berjalan (kosong = tidak ada), supaya selesaikan() bisa menunggunya. */
-  const jalannya = useRef<Promise<void>>(Promise.resolve());
-
-  /* Perubahan yang belum terkirim, dan nilai terakhir yang sudah dipastikan server. */
-  const antre = useRef<Map<string, Perubahan>>(new Map());
+  /** Jenis antrean untuk keputusan di dalam callback (state bisa basi di sana). */
+  const jenisRef = useRef<JenisAntrean | null>(null);
+  /** Antrean perangkat; dibuka sekali per layar, lalu dipakai bersama oleh semua kiriman. */
+  const janjiAntrean = useRef<Promise<AntreanPerangkat> | null>(null);
+  /** Rantai penulisan ke antrean, supaya kiriman tidak berangkat sebelum kliknya mendarat. */
+  const menulis = useRef<Promise<void>>(Promise.resolve());
+  /** Kiriman yang sedang berjalan, supaya pemicu yang berdekatan tidak mengirim dua kali. */
+  const sedangKirim = useRef<Promise<number> | null>(null);
+  /** Sel yang sudah diklik di layar ini: isi antrean lama tidak boleh mengembalikannya. */
+  const sudahDiklik = useRef<Set<string>>(new Set());
+  /** Nilai terakhir yang sudah dipastikan server. */
   const tersimpan = useRef<Map<string, Tingkat | null>>(new Map(Object.entries(awal)));
   const pewaktu = useRef<ReturnType<typeof setTimeout> | null>(null);
   /* Layar bisa berpindah TP; pengiriman yang sedang jalan tidak boleh menimpa state sesudahnya. */
   const hidup = useRef(true);
 
-  useEffect(() => {
-    hidup.current = true;
-    return () => {
-      hidup.current = false;
-      if (pewaktu.current) clearTimeout(pewaktu.current);
-    };
-  }, []);
+  const buka = useCallback((): Promise<AntreanPerangkat> => {
+    janjiAntrean.current ??= bukaAntrean(pemilik);
+    return janjiAntrean.current;
+  }, [pemilik]);
 
-  /*
-   * Peringatan sebelum halaman ditutup selama masih ada perubahan yang belum terkirim (T-045c).
-   * Antrean hanya hidup di memori sampai L05-4 memasang Dexie: menutup tab, memuat ulang, atau
-   * mengetik alamat lain membuang isian guru tanpa jejak. Peramban menampilkan peringatan
-   * bawaannya sendiri; yang bisa dilakukan halaman hanya memintanya lewat preventDefault.
-   */
-  useEffect(() => {
-    if (!tertunda) return;
-    const cegah = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", cegah);
-    return () => window.removeEventListener("beforeunload", cegah);
-  }, [tertunda]);
+  /** Sisa perubahan kelas+semester ini di antrean. */
+  const hitungSisa = useCallback(async (): Promise<number> => {
+    const antrean = await buka();
+    return (await antrean.ambil({ classId, semesterId })).length;
+  }, [buka, classId, semesterId]);
 
   /*
    * Kiriman berikutnya dipanggil lewat ref, bukan lewat variabel kirim di bawah: kirim
-   * menjadwalkan DIRINYA SENDIRI (kirim ulang setelah gagal, dan sisa antrean), dan memanggil
-   * variabel yang belum selesai dideklarasikan ditolak aturan react-hooks/immutability.
+   * menjadwalkan DIRINYA SENDIRI (kiriman berikutnya, dan percobaan ulang), dan memanggil variabel
+   * yang belum selesai dideklarasikan ditolak aturan react-hooks/immutability.
    */
-  const kirimRef = useRef<() => Promise<void>>(async () => {});
+  const kirimRef = useRef<() => Promise<number>>(async () => 0);
 
-  const jadwalkan = useCallback((ms: number) => {
-    if (pewaktu.current) clearTimeout(pewaktu.current);
-    pewaktu.current = setTimeout(() => void kirimRef.current(), ms);
+  /** Menjalankan kirim() tanpa tumpang tindih; pemicu yang datang bersamaan menumpang kiriman yang sama. */
+  const jalankanKirim = useCallback(async (): Promise<number> => {
+    if (sedangKirim.current) return sedangKirim.current;
+    const jalan = kirimRef.current();
+    sedangKirim.current = jalan;
+    try {
+      return await jalan;
+    } finally {
+      if (sedangKirim.current === jalan) sedangKirim.current = null;
+    }
   }, []);
 
+  const jadwalkan = useCallback(
+    (ms: number) => {
+      if (pewaktu.current) clearTimeout(pewaktu.current);
+      pewaktu.current = setTimeout(() => void jalankanKirim(), ms);
+    },
+    [jalankanKirim],
+  );
+
   /**
-   * Mengirim antrean. Sel yang gagal dikembalikan ke antrean supaya tidak hilang; sel yang
-   * ditolak dikembalikan ke nilai terakhir yang tersimpan. Aturan mainnya di antrean.ts.
+   * Mengirim isi antrean. Sel yang ditolak server (jawaban final) dihapus dari antrean dan layar
+   * kembali ke nilai terakhir yang tersimpan; sel yang gagal karena jaringan atau ok:false TETAP di
+   * antrean dan dicoba lagi. Aturan mainnya di antrean.ts.
+   *
+   * Hasilnya jumlah perubahan yang masih tertunda untuk kelas+semester ini.
    */
-  const kirim = useCallback(async () => {
+  const kirim = useCallback(async (): Promise<number> => {
     pewaktu.current = null;
-    if (antre.current.size === 0) {
+    /* Semua klik yang sudah tercatat ubah() mendarat di antrean lebih dulu. */
+    await menulis.current;
+    const antrean = await buka();
+    if (!hidup.current) return 0;
+
+    const isi = await antrean.ambil({ classId, semesterId }, BATAS.selCeklisPerKirim);
+    if (isi.length === 0) {
       setTertunda(false);
-      return;
+      return 0;
     }
 
-    const kiriman = [...antre.current.entries()].slice(0, BATAS.selCeklisPerKirim);
-    for (const [kunci] of kiriman) antre.current.delete(kunci);
+    let gagal: "luring" | "gagal" | null = null;
+    for (const kelompok of kelompokkanKiriman(isi, BATAS.selCeklisPerKirim)) {
+      let hasil;
+      try {
+        hasil = await simpanSelCeklisAction({
+          classId: kelompok.classId,
+          semesterId: kelompok.semesterId,
+          sel: kelompok.sel.map((p) => ({
+            enrollmentId: p.enrollmentId,
+            nodeId: p.nodeId,
+            level: p.level,
+            clientUpdatedAt: p.clientUpdatedAt,
+          })),
+        });
+      } catch {
+        /* Jaringan putus: isian tetap di antrean perangkat dan dikirim saat sinyal kembali. */
+        gagal ??= "luring";
+        continue;
+      }
 
-    /*
-     * Sisa antrean dikirim sesudah kiriman ini, bukan dibiarkan menunggu pewaktu: sesudah
-     * kiriman pertama antrean tadi sudah kosong, jadi tanpa penjadwalan ini sisa yang lebih dari
-     * BATAS per kiriman tidak pernah terkirim dan status terus berbunyi "Menyimpan".
-     */
-    if (antre.current.size > 0) jadwalkan(JEDA_KIRIM_MS);
+      if (!hasil.ok) {
+        /* Ditolak seluruhnya (mis. FORBIDDEN): jangan dihapus, coba lagi nanti. */
+        gagal ??= "gagal";
+        continue;
+      }
 
-    let hasil;
-    try {
-      hasil = await simpanSelCeklisAction({
-        classId,
-        semesterId,
-        sel: kiriman.map(([, p]) => ({
-          enrollmentId: p.enrollmentId,
-          nodeId: p.nodeId,
-          level: p.level,
-          clientUpdatedAt: p.clientUpdatedAt,
-        })),
-      });
-    } catch {
-      kembalikanKeAntrean(antre.current, kiriman);
-      if (!hidup.current) return;
-      setTertunda(true);
-      setKeadaan("gagal");
-      jadwalkan(JEDA_GAGAL_MS);
-      return;
+      /* Dihapus hanya bila nilainya belum berubah lagi selama kiriman berjalan (T-046). */
+      await antrean.hapusTerkirim(kelompok.sel);
+      if (!hidup.current) return 0;
+
+      const sisa = await antrean.ambil({ classId: kelompok.classId, semesterId: kelompok.semesterId });
+      const masihTertunda = new Map<string, Perubahan>(
+        sisa.map((p) => [
+          kunciSel(p.enrollmentId, p.nodeId),
+          { enrollmentId: p.enrollmentId, nodeId: p.nodeId, level: p.level, clientUpdatedAt: p.clientUpdatedAt },
+        ]),
+      );
+      const { layar, tersimpan: baru, ditolak: tolak } = nilaiLayarDariHasil(hasil.data.sel, masihTertunda, tersimpan.current);
+      tersimpan.current = baru;
+      if (Object.keys(layar).length > 0) setNilai((lama) => ({ ...lama, ...layar }));
+      if (tolak.length > 0) setDitolak(tolak);
     }
 
-    if (!hasil.ok) {
-      kembalikanKeAntrean(antre.current, kiriman);
-      if (!hidup.current) return;
-      setTertunda(true);
-      setKeadaan("gagal");
-      jadwalkan(JEDA_GAGAL_MS);
-      return;
+    if (!hidup.current) return 0;
+
+    const sisaAkhir = await hitungSisa();
+    setTertunda(sisaAkhir > 0);
+    if (sisaAkhir === 0) {
+      setKeadaan("tersimpan");
+      return 0;
     }
 
-    if (!hidup.current) return;
-
-    const { layar, tersimpan: baru, ditolak: tolak } = nilaiLayarDariHasil(hasil.data.sel, antre.current, tersimpan.current);
-    tersimpan.current = baru;
-    if (Object.keys(layar).length > 0) setNilai((lama) => ({ ...lama, ...layar }));
-    if (tolak.length > 0) setDitolak(tolak);
-
-    const masihTertunda = antre.current.size > 0;
-    setTertunda(masihTertunda);
-    if (masihTertunda) {
-      setKeadaan("menyimpan");
-      jadwalkan(JEDA_KIRIM_MS);
-      return;
-    }
-    setKeadaan("tersimpan");
-  }, [classId, semesterId, jadwalkan]);
+    /* Masih ada sisa: percobaan ulang menurut sebabnya, dan sisa yang lebih dari batas segera dikirim. */
+    setKeadaan(gagal === null ? "menyimpan" : keadaanSaatGagal(antrean.jenis, gagal));
+    jadwalkan(gagal === null ? JEDA_KIRIM_MS : JEDA_ULANG_MS);
+    return sisaAkhir;
+  }, [buka, classId, semesterId, hitungSisa, jadwalkan]);
 
   /*
    * Kiriman berikutnya selalu memakai versi kirim yang TERBARU, lewat effect. Ditulis di effect
@@ -190,28 +239,105 @@ export function usePengirimCeklis({
     kirimRef.current = kirim;
   }, [kirim]);
 
-  /** Membungkus kirim() supaya setiap pengiriman tercatat sebagai "sedang berjalan". */
-  const kirimSekarang = useCallback(async () => {
-    const jalan = kirimRef.current();
-    jalannya.current = jalan;
-    try {
-      await jalan;
-    } finally {
-      if (jalannya.current === jalan) jalannya.current = Promise.resolve();
-    }
-  }, []);
+  /**
+   * Saat layar dibuka: buka antrean, lalu timpa nilai server dengan isian yang masih menunggu di HP.
+   * Kalau antreannya berisi, kirim SEKARANG juga (keputusan 7).
+   *
+   * Penimpaan terjadi sesudah antrean terbuka (bukan saat render), jadi layar sempat menampilkan
+   * nilai server lebih dulu. Sel yang sudah diklik di layar ini dilewati: isi antrean yang terbaca
+   * sebelum kliknya mendarat tidak boleh mengembalikan nilai yang barusan dipilih guru.
+   */
+  const muat = useCallback(async () => {
+    const antrean = await buka();
+    if (!hidup.current) return;
+    jenisRef.current = antrean.jenis;
+    setJenis(antrean.jenis);
+
+    const isi = await antrean.ambil({ classId, semesterId });
+    if (!hidup.current || isi.length === 0) return;
+
+    setNilai((lama) => {
+      const baru = timpaDenganAntrean(lama, isi, { classId, semesterId });
+      for (const kunci of sudahDiklik.current) baru[kunci] = lama[kunci] ?? null;
+      return baru;
+    });
+    setTertunda(true);
+    setKeadaan(navigator.onLine === false && antrean.jenis === "perangkat" ? "luring" : "menyimpan");
+    jadwalkan(0);
+  }, [buka, classId, semesterId, jadwalkan]);
+
+  useEffect(() => {
+    hidup.current = true;
+    void muat();
+    return () => {
+      hidup.current = false;
+      if (pewaktu.current) clearTimeout(pewaktu.current);
+    };
+  }, [muat]);
+
+  /*
+   * Peringatan sebelum halaman ditutup HANYA untuk antrean memori (T-045c): di sana isian hilang
+   * saat tab ditutup, sedangkan antrean perangkat sudah aman dan dikirim saat layar dibuka lagi.
+   * Peramban menampilkan peringatan bawaannya sendiri; yang bisa dilakukan halaman hanya memintanya
+   * lewat preventDefault.
+   */
+  useEffect(() => {
+    if (!tertunda || jenis !== "memori") return;
+    const cegah = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", cegah);
+    return () => window.removeEventListener("beforeunload", cegah);
+  }, [tertunda, jenis]);
+
+  /* Percobaan berkala selama masih ada yang tertunda (keputusan 7: tiap 15 detik). */
+  useEffect(() => {
+    if (!tertunda) return;
+    const berkala = setInterval(() => void jalankanKirim(), JEDA_ULANG_MS);
+    return () => clearInterval(berkala);
+  }, [tertunda, jalankanKirim]);
+
+  /* Sinyal kembali: kirim yang tertunda saat itu juga (keputusan 7). */
+  useEffect(() => {
+    const saatOnline = () => void jalankanKirim();
+    window.addEventListener("online", saatOnline);
+    return () => window.removeEventListener("online", saatOnline);
+  }, [jalankanKirim]);
 
   const ubah = useCallback(
     (enrollmentId: string, nodeId: string, level: Tingkat | null) => {
       const kunci = kunciSel(enrollmentId, nodeId);
       setNilai((lama) => ({ ...lama, [kunci]: level }));
       setDitolak((lama) => lama.filter((d) => d.enrollmentId !== enrollmentId));
-      antre.current.set(kunci, { enrollmentId, nodeId, level, clientUpdatedAt: new Date().toISOString() });
+      sudahDiklik.current.add(kunci);
+
+      const perubahan: PerubahanPerangkat = {
+        classId,
+        semesterId,
+        enrollmentId,
+        nodeId,
+        level,
+        clientUpdatedAt: new Date().toISOString(),
+      };
+      /*
+       * Ditulis ke antrean lewat satu rantai: dua klik berurutan pada sel yang sama tidak boleh
+       * saling mendahului, dan kirim() menunggu rantai ini sebelum membaca antrean.
+       */
+      menulis.current = menulis.current
+        .then(async () => {
+          const antrean = await buka();
+          await antrean.simpan(perubahan);
+        })
+        .catch(() => {
+          /* Antrean menolak menulis (penyimpanan penuh/diblokir): jujur lewat keadaan simpan. */
+          if (hidup.current) setKeadaan("gagal");
+        });
+
       setTertunda(true);
-      setKeadaan("menyimpan");
+      setKeadaan(navigator.onLine === false && jenisRef.current !== "memori" ? "luring" : "menyimpan");
       jadwalkan(JEDA_KIRIM_MS);
     },
-    [jadwalkan],
+    [buka, classId, semesterId, jadwalkan],
   );
 
   /**
@@ -219,35 +345,40 @@ export function usePengirimCeklis({
    * terakhir tidak hilang.
    *
    * Perulangannya berhenti begitu satu kiriman tidak mengurangi antrean (server menolak atau
-   * jaringan putus). Tanpa syarat itu, kiriman yang gagal terus dikembalikan ke antrean dan
-   * perulangannya tidak pernah selesai — halaman tidak jadi berpindah sama sekali.
+   * jaringan putus). Tanpa syarat itu, kiriman yang gagal terus dicoba dan perulangannya tidak
+   * pernah selesai — halaman tidak jadi berpindah sama sekali.
    *
-   * Hasilnya false bila masih ada yang tertunda. Layar WAJIB tidak berpindah dalam keadaan itu
-   * (T-045c): antrean hanya ada di memori, jadi berpindah halaman membuang isian guru diam-diam.
+   * Boleh tidaknya berpindah tergantung jenis antreannya (keputusan 5):
+   *   - perangkat: SELALU boleh. Isian sudah ada di HP dan dikirim saat layar dibuka lagi.
+   *   - memori: hanya bila antrean benar-benar kosong (T-045c), sebab berpindah halaman membuang
+   *     isian yang tidak tersimpan di mana pun.
    */
   const selesaikan = useCallback(async (): Promise<boolean> => {
     /*
      * Pengiriman yang sedang jalan ditunggu lebih dulu. Tanpa ini, kiriman yang berangkat tepat
-     * sebelum guru menekan "TP berikutnya" belum masuk antrean saat diperiksa, jadi dianggap
-     * tidak ada yang perlu dikirim dan perubahan terakhir bisa hilang.
+     * sebelum guru menekan "TP berikutnya" belum tercatat, jadi dianggap tidak ada yang perlu
+     * dikirim dan perubahan terakhir bisa hilang.
      */
-    await jalannya.current;
+    if (sedangKirim.current) await sedangKirim.current;
     if (pewaktu.current) clearTimeout(pewaktu.current);
     pewaktu.current = null;
-    let sisa = antre.current.size;
+
+    let sisa = await hitungSisa();
     while (sisa > 0) {
-      await kirimSekarang();
-      const sekarang = antre.current.size;
+      await jalankanKirim();
+      const sekarang = await hitungSisa();
       if (sekarang >= sisa) break;
       sisa = sekarang;
     }
-    return antre.current.size === 0;
-  }, [kirimSekarang]);
+
+    const beres = (await hitungSisa()) === 0;
+    return jenisRef.current === "memori" ? beres : true;
+  }, [hitungSisa, jalankanKirim]);
 
   const nilaiSel = useCallback(
     (enrollmentId: string, nodeId: string): Tingkat | null => nilai[kunciSel(enrollmentId, nodeId)] ?? null,
     [nilai],
   );
 
-  return { nilai: nilaiSel, ubah, keadaan, ditolak, selesaikan };
+  return { nilai: nilaiSel, ubah, keadaan, ditolak, selesaikan, jenis };
 }

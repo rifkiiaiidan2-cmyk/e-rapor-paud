@@ -61,6 +61,16 @@ describe.each([
     expect(await a.ambil()).toEqual([sel({ enrollmentId: "e1", level: "K", clientUpdatedAt: t(5) })]);
   });
 
+  it("hapusTerkirim tidak menghapus perubahan lain yang waktunya sama tetapi nilainya berbeda (T-046)", async () => {
+    const a = await buka(dbBaru());
+    await a.simpan(sel({ level: "SM", clientUpdatedAt: t(1) }));
+    const terkirim = await a.ambil();
+    /* Klik kedua pada milidetik yang sama: waktunya sama, nilainya berbeda. */
+    await a.simpan(sel({ level: "K", clientUpdatedAt: t(1) }));
+    await a.hapusTerkirim(terkirim);
+    expect(await a.ambil()).toEqual([sel({ level: "K", clientUpdatedAt: t(1) })]);
+  });
+
   it("menyaring per kelas dan semester, urut clientUpdatedAt, dengan batas jumlah", async () => {
     const a = await buka(dbBaru());
     await a.simpan(sel({ nodeId: "n3", clientUpdatedAt: t(3) }));

@@ -1,10 +1,13 @@
 import type { Tingkat } from "@/components/ui/Ceklis";
+import type { PerubahanPerangkat } from "@/lib/ceklis/antrean-perangkat";
 
 /**
  * Aturan antrean simpanan ceklis (Rancangan L05-3 keputusan 5, butir tinjauan T-045).
  *
- * Isinya fungsi MURNI, dipisah dari pengirim.ts supaya bisa dites tanpa React dan tanpa jam:
- * isi pengirim akan diganti antrean Dexie di L05-4, sedangkan aturan di berkas ini tetap dipakai.
+ * Isinya fungsi MURNI, dipisah dari pengirim.ts supaya bisa dites tanpa React dan tanpa jam.
+ * Sejak L05-4 misi 2 pengirim menyimpan ke antrean perangkat (lib/ceklis/antrean-perangkat.ts);
+ * aturan di berkas ini tetap dipakai apa adanya, ditambah `timpaDenganAntrean` (nilai layar saat
+ * dibuka) dan `kelompokkanKiriman` (satu permintaan = satu kelas + satu semester).
  *
  * Satu aturan yang dijaga semuanya: PERUBAHAN YANG LEBIH BARU SELALU MENANG. Layar menampilkan
  * klik terakhir guru, jadi hasil kiriman sebelumnya tidak boleh menimpa klik itu — baik saat
@@ -40,6 +43,62 @@ export interface HasilSel {
 /** Kunci satu sel: satu anak di satu TP. */
 export function kunciSel(enrollmentId: string, nodeId: string): string {
   return `${enrollmentId}|${nodeId}`;
+}
+
+/**
+ * Nilai layar saat dibuka: nilai server DITIMPA perubahan yang masih menunggu di antrean
+ * perangkat (Rancangan L05-4 misi 2).
+ *
+ * Antrean perangkat bisa berisi klik yang belum sempat terkirim (sinyal putus, halaman ditutup).
+ * Tanpa penimpaan ini, membuka layar menampilkan nilai server yang lebih lama dan guru melihat
+ * isiannya "hilang" padahal masih ada di HP. Perubahan kelas atau semester LAIN diabaikan: antrean
+ * satu pemilik bisa memuat beberapa kelas sekaligus, sedangkan layar hanya menampilkan satu.
+ * Level null berarti sel dikosongkan, jadi layar juga harus kosong — bukan kembali ke nilai server.
+ */
+export function timpaDenganAntrean(
+  awal: Record<string, Tingkat | null>,
+  antre: readonly PerubahanPerangkat[],
+  saring: { classId: string; semesterId: string },
+): Record<string, Tingkat | null> {
+  const hasil: Record<string, Tingkat | null> = { ...awal };
+  for (const p of antre) {
+    if (p.classId !== saring.classId || p.semesterId !== saring.semesterId) continue;
+    hasil[kunciSel(p.enrollmentId, p.nodeId)] = p.level;
+  }
+  return hasil;
+}
+
+/** Sekumpulan sel yang dikirim dalam SATU permintaan: satu kelas dan satu semester. */
+export interface KelompokKiriman {
+  classId: string;
+  semesterId: string;
+  sel: PerubahanPerangkat[];
+}
+
+/**
+ * Membagi isi antrean menjadi kiriman yang bisa diterima `simpanSelCeklisAction`: satu kelas, satu
+ * semester, dan paling banyak `batas` sel per permintaan (Rancangan L05-4 keputusan 7).
+ *
+ * Urutan di dalam tiap kelompok dipertahankan (clientUpdatedAt naik), dan urutan kelompok mengikuti
+ * kemunculan pertamanya, supaya kiriman yang lebih lama tidak didahulukan tanpa alasan.
+ */
+export function kelompokkanKiriman(daftar: readonly PerubahanPerangkat[], batas: number): KelompokKiriman[] {
+  const perKelompok = Math.max(1, Math.floor(batas));
+  const kelompok = new Map<string, KelompokKiriman>();
+  for (const p of daftar) {
+    const kunci = `${p.classId}|${p.semesterId}`;
+    const ada = kelompok.get(kunci);
+    if (ada) ada.sel.push(p);
+    else kelompok.set(kunci, { classId: p.classId, semesterId: p.semesterId, sel: [p] });
+  }
+
+  const hasil: KelompokKiriman[] = [];
+  for (const isi of kelompok.values()) {
+    for (let i = 0; i < isi.sel.length; i += perKelompok) {
+      hasil.push({ classId: isi.classId, semesterId: isi.semesterId, sel: isi.sel.slice(i, i + perKelompok) });
+    }
+  }
+  return hasil;
 }
 
 /**

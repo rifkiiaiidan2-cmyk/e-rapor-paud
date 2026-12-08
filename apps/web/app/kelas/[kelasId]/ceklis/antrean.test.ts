@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  kelompokkanKiriman,
   kembalikanKeAntrean,
   nilaiLayarDariHasil,
+  timpaDenganAntrean,
   type Antrean,
   type HasilSel,
   type Perubahan,
 } from "./antrean";
 import type { Tingkat } from "@/components/ui/Ceklis";
+import type { PerubahanPerangkat } from "@/lib/ceklis/antrean-perangkat";
 
 /**
  * Tes aturan antrean ceklis (butir tinjauan T-045): kiriman yang gagal, "usang", dan "ditolak"
@@ -70,6 +73,76 @@ describe("kembalikanKeAntrean (T-045a)", () => {
     expect(antre.get(KUNCI)?.level).toBe("K");
     expect(antre.get("enr-2|tp-1")?.level).toBe("KM");
     expect(antre.size).toBe(2);
+  });
+});
+
+function perangkat(over: Partial<PerubahanPerangkat> = {}): PerubahanPerangkat {
+  return { classId: "k1", semesterId: "s1", enrollmentId: ANAK, nodeId: TP, level: "SM", clientUpdatedAt: "2026-12-09T01:00:00.000Z", ...over };
+}
+
+describe("timpaDenganAntrean (L05-4 misi 2)", () => {
+  it("perubahan yang masih di antrean menimpa nilai server", () => {
+    const awal = { [KUNCI]: "K" as Tingkat | null };
+
+    const hasil = timpaDenganAntrean(awal, [perangkat({ level: "KM" })], { classId: "k1", semesterId: "s1" });
+
+    expect(hasil).toEqual({ [KUNCI]: "KM" });
+  });
+
+  it("perubahan kelas atau semester lain diabaikan", () => {
+    const awal = { [KUNCI]: "K" as Tingkat | null };
+
+    const hasil = timpaDenganAntrean(
+      awal,
+      [perangkat({ classId: "k2", level: "KM" }), perangkat({ semesterId: "s2", level: "SM" })],
+      { classId: "k1", semesterId: "s1" },
+    );
+
+    expect(hasil).toEqual({ [KUNCI]: "K" });
+  });
+
+  it("level null di antrean berarti sel kosong di layar, bukan kembali ke nilai server", () => {
+    const awal = { [KUNCI]: "SM" as Tingkat | null };
+
+    const hasil = timpaDenganAntrean(awal, [perangkat({ level: null })], { classId: "k1", semesterId: "s1" });
+
+    expect(hasil).toEqual({ [KUNCI]: null });
+  });
+
+  it("sel yang tidak ada di antrean tetap memakai nilai server", () => {
+    const lain = "enr-2|tp-1";
+    const awal = { [KUNCI]: "K" as Tingkat | null, [lain]: "SM" as Tingkat | null };
+
+    const hasil = timpaDenganAntrean(awal, [perangkat({ level: "KM" })], { classId: "k1", semesterId: "s1" });
+
+    expect(hasil).toEqual({ [KUNCI]: "KM", [lain]: "SM" });
+  });
+});
+
+describe("kelompokkanKiriman (L05-4 keputusan 7)", () => {
+  it("memisahkan kelompok per kelas dan semester", () => {
+    const kelompok = kelompokkanKiriman(
+      [perangkat({ nodeId: "n1" }), perangkat({ classId: "k2", nodeId: "n2" }), perangkat({ nodeId: "n3" })],
+      200,
+    );
+
+    expect(kelompok.map((k) => [k.classId, k.semesterId, k.sel.map((p) => p.nodeId)])).toEqual([
+      ["k1", "s1", ["n1", "n3"]],
+      ["k2", "s1", ["n2"]],
+    ]);
+  });
+
+  it("memotong kelompok yang lebih besar dari batas, urutannya dipertahankan", () => {
+    const kelompok = kelompokkanKiriman(
+      [perangkat({ nodeId: "n1" }), perangkat({ nodeId: "n2" }), perangkat({ nodeId: "n3" })],
+      2,
+    );
+
+    expect(kelompok.map((k) => k.sel.map((p) => p.nodeId))).toEqual([["n1", "n2"], ["n3"]]);
+  });
+
+  it("antrean kosong tidak menghasilkan kiriman", () => {
+    expect(kelompokkanKiriman([], 200)).toEqual([]);
   });
 });
 

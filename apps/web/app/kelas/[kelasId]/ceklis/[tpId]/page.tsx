@@ -39,6 +39,11 @@ export default async function HalamanCeklisTp({
 
   const lembaga = await bacaNamaLembaga(ctx);
   if (!lembaga.ok) redirect("/");
+  /* Lembaga aktif pasti ada bila nama lembaga terbaca; penjagaan ini hanya menyempitkan tipenya. */
+  const institutionId = ctx.institutionId;
+  if (!institutionId) redirect("/");
+  /** Pemilik antrean ceklis di perangkat (Rancangan L05-4 keputusan 4). */
+  const pemilik = `${pengguna.id}|${institutionId}`;
 
   const tahun = await daftarTahunAjaran(ctx);
   const semesterBerjalanLayar = tahun.ok ? semesterBerjalan(tahun.data) : null;
@@ -132,6 +137,7 @@ export default async function HalamanCeklisTp({
         jumlahAnak={peta.data.jumlahAnak}
         anak={matriks.data.anak}
         awal={awal}
+        pemilik={pemilik}
         semesterPilihan={semester.tahun.semester.map((s) => ({ nilai: s.id, label: namaSemester(s.number) }))}
         tpPilihan={datar.map((tp) => ({
           nilai: tp.id,
