@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { auditLogs, account, classTeachers, classes, invitation, invitationClasses, member, organization, user } from "@/db/schema";
 import {
@@ -499,6 +500,51 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
 
     const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
     expect(audit?.data).toMatchObject({ peranKelas: "pendamping", peranKelasDiturunkan: true });
+  });
+
+  /**
+   * T-032: guru yang sudah wali di kelas itu tidak turun jadi pendamping gara-gara menerima
+   * undangan berperan pendamping ke kelasnya sendiri. Sebelum perbaikan, baris penugasannya
+   * ditimpa (onConflictDoUpdate set role), sehingga namanya hilang dari rapor.
+   */
+  it("wali kelas menerima undangan pendamping ke kelasnya sendiri, tetap wali (T-032)", async () => {
+    const waliId = await buatPengguna("wali@contoh.invalid", "Wali Kelas");
+    await jadikanAnggotaUji(lembaga, waliId, "guru");
+    await db.insert(classTeachers).values({ classId: kelasId, userId: waliId, role: "wali" });
+
+    /*
+     * Undangan disisipkan langsung: undangGuru menolak email yang sudah menjadi anggota, sedangkan
+     * jalur yang diuji di sini justru terimaUndangan untuk akun yang SUDAH ada (mis. undangan
+     * dikirim sebelum ia ditetapkan sebagai wali).
+     */
+    const undanganId = randomUUID();
+    await db.insert(invitation).values({
+      id: undanganId,
+      organizationId: lembaga,
+      email: "wali@contoh.invalid",
+      role: "guru",
+      status: "pending",
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      inviterId: adminId,
+    });
+    await db.insert(invitationClasses).values({ invitationId: undanganId, classId: kelasId, role: "pendamping" });
+
+    const wali = konteksUji({
+      pengguna: { id: waliId, email: "wali@contoh.invalid", nama: "Wali Kelas" },
+      peran: ["guru"],
+      institutionId: lembaga,
+      kelasGuru: [kelasId],
+    });
+    const hasil = await terimaUndangan(wali, { invitationId: undanganId });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+
+    /* Tetap wali, dan bukan "penurunan" yang dicatat. */
+    expect(hasil.data.kelas).toEqual({ classId: kelasId, peran: "wali", diturunkan: false });
+    const baris = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
+    expect(baris).toHaveLength(1);
+    expect(baris[0]?.userId).toBe(waliId);
+    expect(baris[0]?.role).toBe("wali");
   });
 
   it("undangan tanpa kelas tidak membuat penugasan apa pun", async () => {

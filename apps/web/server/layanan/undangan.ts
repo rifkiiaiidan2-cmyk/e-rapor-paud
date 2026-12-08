@@ -223,6 +223,9 @@ export interface PenempatanKelas {
  * isinya sama) dan penurunannya dicatat di audit oleh pemanggil — bukan gagal, karena menolak
  * keanggotaan hanya gara-gara wali sudah terisi akan membingungkan guru yang sudah menerima
  * tautan.
+ *
+ * Arah penurunan hanya SATU arah (T-032): wali bisa turun jadi pendamping hanya lewat alur di
+ * atas, dan guru yang sudah wali tidak pernah turun karena menerima undangan pendamping.
  */
 async function tautkanGuruKeKelas(
   tx: PangkalanData,
@@ -239,16 +242,47 @@ async function tautkanGuruKeKelas(
     .select({ userId: classTeachers.userId })
     .from(classTeachers)
     .where(and(eq(classTeachers.classId, penunjukan.classId), eq(classTeachers.role, "wali")));
+  /* Baris penugasan yang SUDAH ada untuk guru ini, bila undangannya diulang (T-032). */
+  const [sebelumnya] = await tx
+    .select({ role: classTeachers.role })
+    .from(classTeachers)
+    .where(and(eq(classTeachers.classId, penunjukan.classId), eq(classTeachers.userId, userId)));
   const diminta: "wali" | "pendamping" = penunjukan.role === "wali" ? "wali" : "pendamping";
-  const peran: "wali" | "pendamping" = diminta === "wali" && waliAda && waliAda.userId !== userId ? "pendamping" : diminta;
 
-  await tx
-    .insert(classTeachers)
-    .values({ classId: penunjukan.classId, userId, role: peran })
-    /* Sudah ditugaskan sebelumnya (mis. undangan diulang): jangan gandakan barisnya. */
-    .onConflictDoUpdate({ target: [classTeachers.classId, classTeachers.userId], set: { role: peran } });
+  /*
+   * Butir tinjauan T-032: guru yang SUDAH wali di kelas ini tidak pernah turun menjadi pendamping
+   * karena menerima undangan berperan pendamping ke kelasnya sendiri. Sebelumnya baris lama
+   * ditimpa apa adanya (onConflictDoUpdate set role), sehingga namanya hilang dari rapor.
+   * Kenaikan pendamping menjadi wali tetap boleh, dan hanya bila kelasnya memang belum berwali.
+   */
+  let peran: "wali" | "pendamping";
+  if (sebelumnya?.role === "wali") {
+    peran = "wali";
+  } else if (diminta === "wali" && waliAda && waliAda.userId !== userId) {
+    peran = "pendamping";
+  } else {
+    peran = diminta;
+  }
 
-  return { classId: penunjukan.classId, peran, diturunkan: diminta !== peran };
+  if (peran === "wali") {
+    /* Naik jadi wali (atau memang sudah wali): barisnya boleh ditulis ulang. */
+    await tx
+      .insert(classTeachers)
+      .values({ classId: penunjukan.classId, userId, role: "wali" })
+      .onConflictDoUpdate({ target: [classTeachers.classId, classTeachers.userId], set: { role: "wali" } });
+  } else {
+    /*
+     * Pendamping TIDAK PERNAH menimpa peran yang sudah ada: onConflictDoNothing menjaga wali
+     * tetap wali, dan undangan yang diulang tidak menggandakan barisnya.
+     */
+    await tx
+      .insert(classTeachers)
+      .values({ classId: penunjukan.classId, userId, role: "pendamping" })
+      .onConflictDoNothing({ target: [classTeachers.classId, classTeachers.userId] });
+  }
+
+  /* diturunkan = permintaan wali yang tidak bisa dipenuhi; wali yang dipertahankan bukan penurunan. */
+  return { classId: penunjukan.classId, peran, diturunkan: diminta === "wali" && peran === "pendamping" };
 }
 
 /* ------------------------------------------------------------------ *

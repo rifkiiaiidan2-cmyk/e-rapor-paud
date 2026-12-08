@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { accessTokens, classes, enrollments, quotaChanges, students } from "@/db/schema";
+import { academicYears, accessTokens, classes, enrollments, quotaChanges, students } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
 import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
@@ -65,7 +65,17 @@ export const SkemaTambahAnak = z.object({
   addressProvince: z.string().trim().max(BATAS.provinsi).optional(),
 });
 
-export const SkemaUbahAnak = SkemaTambahAnak.partial().extend({
+/**
+ * Identitas anak TANPA kelas: layar A3 mengubah butir identitas saja.
+ *
+ * Pindah kelas bukan urusan A3. Riwayat kelas disimpan per tahun ajaran (enrollments) dan pindah
+ * kelas harus lewat aksi tersendiri, supaya riwayat itu tidak tertimpa tanpa sengaja. Karena itu
+ * `classId` dibuang dari skema ubah: klien yang menyelipkannya tidak akan mengubah apa pun
+ * (Zod membuang kunci asing), bukan ditolak dengan pesan yang membingungkan.
+ */
+export const SkemaIdentitasAnak = SkemaTambahAnak.omit({ classId: true });
+
+export const SkemaUbahAnak = SkemaIdentitasAnak.partial().extend({
   studentId: z.string().uuid(TEKS.galat.anakTidakAda),
 });
 
@@ -188,13 +198,22 @@ const KOLOM_ANAK = {
 /**
  * Satu anak (hidup) di lembaga, beserta keadaan keikutsertaannya.
  * Penyaring institution_id selalu ikut, juga pada pencarian berdasarkan id.
+ *
+ * Anak yang sudah naik kelompok punya lebih dari satu baris enrollments (satu per tahun ajaran),
+ * sedangkan kolom status diambil dari keikutsertaannya. Baris yang dipakai adalah TAHUN AJARAN
+ * TERBARU (startsOn terbesar), bukan baris pertama yang dikembalikan PostgreSQL: tanpa urutan
+ * yang pasti, keadaan anak bisa berubah-ubah antar pemanggilan. Untuk anak yang baru punya satu
+ * keikutsertaan, hasilnya sama saja.
  */
 async function bacaSatuAnak(db: PangkalanData, institutionId: string, studentId: string): Promise<AnakTampil> {
   const [baris] = await db
     .select(KOLOM_ANAK)
     .from(students)
     .leftJoin(enrollments, eq(enrollments.studentId, students.id))
-    .where(and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId), isNull(students.deletedAt)));
+    .leftJoin(academicYears, eq(academicYears.id, enrollments.academicYearId))
+    .where(and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId), isNull(students.deletedAt)))
+    .orderBy(desc(academicYears.startsOn))
+    .limit(1);
   if (!baris) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakAda));
   return keTampil(baris);
 }
@@ -318,8 +337,7 @@ export async function ubahAnak(
     wajibBoleh(ctx, "anak.kelola");
     const institutionId = lembagaAktif(ctx);
     const isi = SkemaUbahAnak.parse(input);
-    const { studentId, classId, ...bidang } = isi;
-    if (classId) await wajibKelasTerlihat(ctx, classId, db);
+    const { studentId, ...bidang } = isi;
     /* Penjaga yang sama dengan bacaAnak (T-019): hak baca berlaku juga untuk hak ubah. */
     await wajibAnakTerlihat(ctx, studentId, db);
 
@@ -493,6 +511,70 @@ export async function bacaAnak(
     /* Butir tinjauan T-019: guru hanya boleh membuka anak di kelas yang ditugaskan kepadanya. */
     await wajibAnakTerlihat(ctx, studentId, db);
     return bacaSatuAnak(db, institutionId, studentId);
+  });
+}
+
+/** Kelas tempat anak ini dibuka di layar A3, beserta tahun ajarannya (untuk remah roti). */
+export interface KelasAnakLayar {
+  id: string;
+  nama: string;
+  tahunAjaran: string;
+  ageGroup: string;
+}
+
+export interface AnakUntukLayar {
+  anak: AnakTampil;
+  kelas: KelasAnakLayar;
+}
+
+/**
+ * Satu anak untuk layar A3 (identitas murid), beserta kelas tempat layar itu dibuka.
+ *
+ * Rute A3 adalah /kelas-anak/<kelasId>/anak/<anakId>, jadi kelasnya bagian dari alamat. Kelas itu
+ * diperiksa dua kali: wajibKelasTerlihat (milik lembaga di sesi, dan untuk guru harus kelas yang
+ * ditugaskan) dan keanggotaan anak di kelas tersebut pada tahun ajaran mana pun. Tanpa pemeriksaan
+ * kedua, admin bisa membuka anak lewat kelas yang bukan kelasnya dan remah rotinya menyesatkan.
+ *
+ * Anak yang tidak terdaftar di kelas itu dijawab NOT_FOUND dengan pesan sendiri
+ * ("Anak ini tidak terdaftar di kelas itu pada tahun ajaran ini."), bukan FORBIDDEN: pemanggilnya
+ * sudah terbukti berhak atas lembaga dan kelasnya, jadi tidak ada yang perlu disembunyikan.
+ */
+export async function bacaAnakUntukLayar(
+  ctx: Konteks,
+  input: { classId: string; studentId: string },
+  db: BasisData = dbBawaan,
+): Promise<Hasil<AnakUntukLayar>> {
+  return bungkus(async () => {
+    wajibBoleh(ctx, "anak.baca", { classId: input.classId });
+    const institutionId = lembagaAktif(ctx);
+    const studentId = z.string().uuid(TEKS.galat.anakTidakAda).parse(input.studentId);
+    await wajibKelasTerlihat(ctx, input.classId, db);
+    await wajibAnakTerlihat(ctx, studentId, db);
+
+    const [kelas] = await db
+      .select({ id: classes.id, nama: classes.name, ageGroup: classes.ageGroup, tahunAjaran: academicYears.name })
+      .from(classes)
+      .innerJoin(academicYears, eq(academicYears.id, classes.academicYearId))
+      .where(and(eq(classes.id, input.classId), milikLembaga(institutionId, classes.institutionId)));
+    if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+
+    const [keanggotaan] = await db
+      .select({ id: enrollments.id })
+      .from(enrollments)
+      .where(
+        and(
+          eq(enrollments.studentId, studentId),
+          eq(enrollments.classId, input.classId),
+          milikLembaga(institutionId, enrollments.institutionId),
+        ),
+      )
+      .limit(1);
+    if (!keanggotaan) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakDiKelas));
+
+    return {
+      anak: await bacaSatuAnak(db, institutionId, studentId),
+      kelas: { id: kelas.id, nama: kelas.nama, tahunAjaran: kelas.tahunAjaran, ageGroup: kelas.ageGroup },
+    };
   });
 }
 

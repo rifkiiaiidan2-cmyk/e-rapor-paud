@@ -14,12 +14,10 @@ import { Client } from "pg";
  *      maxLength, jadi nilai yang sampai ke server selalu sah),
  *   2. penghitung sisa karakter baru muncul saat sisa < 20, dan berganti kalimat tepat di batas.
  *
- * CATATAN (jujur, sesuai aturan serah terima): butir T-031 mencontohkan "nama anak" di layar A3.
- * Layar A3 belum dibangun (STATUS.md mencatatnya sebagai sisa langkah 4), jadi belum ada rute
- * yang bisa dibuka. Tes ini memakai bidang ber-batas 120 di layar yang SUDAH ada: "Nama guru" di
- * dialog A5 (/kelas-anak/[kelasId]). Batasnya berasal dari konstanta yang sama
- * (BATAS.namaOrangTua) dan komponen yang sama (Bidang), jadi perilaku nama anak nanti identik.
- * Begitu A3 dibangun, satu tes serupa perlu ditambahkan untuk nama anak.
+ * CATATAN: butir T-031 mencontohkan "nama anak" di layar A3. Saat butir itu dikerjakan, A3 belum
+ * dibangun, jadi tes di berkas ini memakai "Nama guru" di dialog A5. Sejak A3 dibangun
+ * (/kelas-anak/<kelasId>/anak/<anakId>, laporan 021), batas "Nama lengkap" anak 120 karakter
+ * dibuktikan di e2e/kelas.spec.ts ("admin mengubah identitas anak dari A2 lewat layar A3").
  *
  * Data uji hanya data palsu, dibuat langsung di PostgreSQL lalu dihapus lagi.
  */

@@ -2,6 +2,7 @@
 
 import {
   bacaAnak,
+  bacaAnakUntukLayar,
   daftarAnakKelas,
   hapusAnak,
   kuotaLembaga,
@@ -9,6 +10,7 @@ import {
   ubahAnak,
   ubahKeadaanAnak,
   type AnakTampil,
+  type AnakUntukLayar,
   type InputTambahAnak,
 } from "@/server/layanan/anak";
 import { type KuotaToken } from "@/server/layanan/token";
@@ -52,6 +54,14 @@ export async function daftarAnakKelasAction(input: { classId: string }): Promise
 
 export async function bacaAnakAction(input: { studentId: string }): Promise<Hasil<AnakTampil>> {
   return bacaAnak(await konteksSesi(), input);
+}
+
+/** Layar A3: satu anak beserta kelas tempat layarnya dibuka (remah roti dan judul). */
+export async function bacaAnakUntukLayarAction(input: {
+  classId: string;
+  studentId: string;
+}): Promise<Hasil<AnakUntukLayar>> {
+  return bacaAnakUntukLayar(await konteksSesi(), input);
 }
 
 export async function kuotaLembagaAction(): Promise<Hasil<KuotaToken | null>> {

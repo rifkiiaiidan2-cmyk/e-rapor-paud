@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { UserRound } from "lucide-react";
+import { ChevronRight, UserRound } from "lucide-react";
 import { Kerangka, KepalaLaptop } from "@/components/ui/Kerangka";
 import { Kosong, TabelData } from "@/components/ui/Formulir";
 import { KartuLembut } from "@/components/ui/KartuLembut";
@@ -25,8 +25,8 @@ import { DialogUndangGuru } from "./undang";
  * Wali kelas dibaca dari kelas.wali, yang diisi layanan dari kolom class_teachers.role, BUKAN dari
  * urutan baris (butir tinjauan T-020). Guru pendamping disebut jumlahnya di keterangan kartu.
  *
- * "Ubah" per anak menuju A3 (identitas murid) yang dibangun pada langkah berikutnya; sampai itu
- * tautannya belum aktif dan alasannya ada di catatan bawah daftar, bukan tautan yang menipu.
+ * "Ubah" per anak (dan barisnya sendiri di HP) menuju A3, identitas murid
+ * (/kelas-anak/<kelasId>/anak/<anakId>), yang sekarang sudah ada.
  */
 export default async function HalamanDetailKelas({ params }: { params: Promise<{ kelasId: string }> }) {
   const ctx = await konteksSesi();
@@ -144,7 +144,15 @@ export default async function HalamanDetailKelas({ params }: { params: Promise<{
                       <td className={kurang ? "text-perhatian" : "text-tinta-redup"}>
                         {kurang ?? TEKS.detailKelas.identitasLengkap}
                       </td>
-                      <td>{TEKS.detailKelas.tombolUbah}</td>
+                      <td>
+                        <Link
+                          href={`/kelas-anak/${kelas.data.id}/anak/${a.id}`}
+                          aria-label={TEKS.detailKelas.ubahNama(a.fullName)}
+                          className="inline-flex min-h-sentuh items-center text-pita underline underline-offset-4"
+                        >
+                          {TEKS.detailKelas.tombolUbah}
+                        </Link>
+                      </td>
                     </tr>
                   );
                 })}
@@ -155,14 +163,25 @@ export default async function HalamanDetailKelas({ params }: { params: Promise<{
               {daftarAnak.map((a) => {
                 const kurang = identitasKurang(a);
                 return (
-                  <li key={a.id} className="flex items-center gap-3 border-b border-garis-muda px-4 py-3 last:border-b-0">
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{a.fullName}</span>
-                      <span className="block text-kecil text-tinta-redup">
-                        {a.nickname ?? a.fullName} · {tanggal(a.birthDate)}
+                  <li key={a.id} className="border-b border-garis-muda last:border-b-0">
+                    {/*
+                      Di HP, barisnya sendiri tautan ke A3: layar identitas juga bisa dibuka dari HP,
+                      hanya tata letaknya yang disederhanakan (DESIGN.md 8).
+                    */}
+                    <Link
+                      href={`/kelas-anak/${kelas.data.id}/anak/${a.id}`}
+                      aria-label={TEKS.detailKelas.ubahNama(a.fullName)}
+                      className="flex min-h-sentuh items-center gap-3 px-4 py-3 hover:bg-latar"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{a.fullName}</span>
+                        <span className="block text-kecil text-tinta-redup">
+                          {a.nickname ?? a.fullName} · {tanggal(a.birthDate)}
+                        </span>
+                        {kurang && <span className="block text-kecil text-perhatian">{kurang}</span>}
                       </span>
-                      {kurang && <span className="block text-kecil text-perhatian">{kurang}</span>}
-                    </span>
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-garis-kontrol" />
+                    </Link>
                   </li>
                 );
               })}

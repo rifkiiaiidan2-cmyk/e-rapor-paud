@@ -50,6 +50,12 @@ test.describe("Atur guru kelas di A2 (T-026)", () => {
       await db.query("delete from invitation_classes where class_id in (select id from classes where institution_id = $1)", [id]);
       await db.query("delete from invitation where organization_id = $1", [id]);
       await db.query("delete from class_teachers where class_id in (select id from classes where institution_id = $1)", [id]);
+      /*
+       * enrollments (dan anaknya) lebih dulu: kunci asing enrollments.class_id memakai restrict
+       * (T-021), jadi kelas tidak bisa dihapus selama masih ada anak terdaftar.
+       */
+      await db.query("delete from enrollments where institution_id = $1", [id]);
+      await db.query("delete from students where institution_id = $1", [id]);
       await db.query("delete from classes where institution_id = $1", [id]);
       await db.query("delete from semesters where institution_id = $1", [id]);
       await db.query("delete from academic_years where institution_id = $1", [id]);
@@ -176,6 +182,102 @@ test.describe("Atur guru kelas di A2 (T-026)", () => {
       : page.locator("li", { hasText: "Kelompok B" }).first();
     await expect(barisSesudah.getByText(/Nia Kurniasih/)).toBeVisible();
     await expect(barisSesudah.getByText("Belum ada guru")).toHaveCount(0);
+  });
+
+  /**
+   * A3 identitas murid: admin membuka anak dari daftar A2, mengubah nama panggilan, lalu data
+   * benar-benar tersimpan. Sekaligus menutup catatan T-031 ("begitu A3 dibangun, satu tes serupa
+   * perlu ditambahkan untuk nama anak"): nama lengkap di A3 berhenti di 120 karakter.
+   */
+  test("admin mengubah identitas anak dari A2 lewat layar A3", async ({ page }) => {
+    const db = klien;
+    if (!db) {
+      if (process.env.CI) throw new Error("PostgreSQL tidak menyala; tes identitas anak butuh basis data.");
+      test.skip(true, "PostgreSQL tidak menyala; tes identitas anak butuh basis data.");
+      return;
+    }
+
+    const { hashPassword } = await import("better-auth/crypto");
+    const adminId = randomUUID();
+    const lembagaId = randomUUID();
+    const kelasId = randomUUID();
+    const tahunId = randomUUID();
+    const anakId = randomUUID();
+    const emailAdmin = `admin-identitas-${randomUUID().slice(0, 8)}@example.invalid`;
+    penggunaDibuat.push(adminId);
+    lembagaDibuat.push(lembagaId);
+
+    await db.query('insert into "user" (id, name, email) values ($1, $2, $3)', [adminId, "Admin Uji", emailAdmin]);
+    await db.query("insert into account (id, account_id, provider_id, user_id, password) values ($1, $2, 'credential', $3, $4)", [
+      randomUUID(),
+      adminId,
+      adminId,
+      await hashPassword(SANDI),
+    ]);
+    await db.query("insert into organization (id, name, slug) values ($1, $2, $3)", [
+      lembagaId,
+      "KB Uji Identitas",
+      `uji-${lembagaId.slice(0, 8)}`,
+    ]);
+    await db.query("insert into member (id, organization_id, user_id, role) values ($1, $2, $3, 'admin')", [
+      randomUUID(),
+      lembagaId,
+      adminId,
+    ]);
+    const versiId = randomUUID();
+    versiDibuat.push(versiId);
+    await db.query("insert into curriculum_versions (id, code, name, version_number) values ($1, $2, $3, $4)", [
+      versiId,
+      `uji-${versiId.slice(0, 8)}`,
+      "Template uji",
+      randomInt(1, 1_000_000),
+    ]);
+    await db.query(
+      "insert into academic_years (id, institution_id, name, starts_on, ends_on, curriculum_version_id) values ($1, $2, $3, $4, $5, $6)",
+      [tahunId, lembagaId, "2026/2027", "2026-07-01", "2027-06-30", versiId],
+    );
+    await db.query(
+      "insert into semesters (id, institution_id, academic_year_id, number, starts_on, ends_on) values ($1, $2, $3, 1, $4, $5), ($6, $2, $3, 2, $7, $8)",
+      [randomUUID(), lembagaId, tahunId, "2026-07-01", "2026-12-31", randomUUID(), "2027-01-01", "2027-06-30"],
+    );
+    await db.query("insert into classes (id, institution_id, academic_year_id, name, age_group) values ($1, $2, $3, $4, $5)", [
+      kelasId,
+      lembagaId,
+      tahunId,
+      "Kelompok B",
+      "5-6",
+    ]);
+    /* Satu anak palsu, langsung di basis data: kuota tidak dihitung di tes ini. */
+    await db.query(
+      "insert into students (id, institution_id, full_name, nickname, birth_date, sex) values ($1, $2, $3, $4, $5, 'P')",
+      [anakId, lembagaId, "Naura Zahira", "Naura", "2021-04-12"],
+    );
+    await db.query(
+      "insert into enrollments (id, institution_id, student_id, class_id, academic_year_id) values ($1, $2, $3, $4, $5)",
+      [randomUUID(), lembagaId, anakId, kelasId, tahunId],
+    );
+
+    await page.goto("/masuk", { waitUntil: "networkidle" });
+    await bidang(page, "Email").fill(emailAdmin);
+    await bidang(page, "Kata sandi").fill(SANDI);
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/kelas-anak");
+
+    /* A2 → A3 lewat tautan Ubah (laptop) atau baris anak (HP); keduanya berlabel "Ubah data ...". */
+    await page.goto(`/kelas-anak/${kelasId}`, { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: "Ubah data Naura Zahira" }).first().click();
+    await expect(page).toHaveURL((url) => url.pathname === `/kelas-anak/${kelasId}/anak/${anakId}`);
+
+    /* Nama lengkap ber-batas 120 (T-031 untuk layar A3). */
+    const namaLengkap = bidang(page, "Nama lengkap");
+    await expect(namaLengkap).toHaveAttribute("maxLength", "120");
+
+    await bidang(page, "Nama panggilan").fill("Naura R");
+    await page.getByRole("button", { name: "Simpan identitas Naura R" }).click();
+    await expect(page.getByText("Identitas Naura R tersimpan.")).toBeVisible();
+
+    const tersimpan = await db.query("select nickname, full_name from students where id = $1", [anakId]);
+    expect(tersimpan.rows).toEqual([{ nickname: "Naura R", full_name: "Naura Zahira" }]);
   });
 
   test("dialog A5 menyimpan kelas dan peran yang dipilih ke undangan (T-025)", async ({ page }) => {

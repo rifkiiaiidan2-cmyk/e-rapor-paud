@@ -145,8 +145,10 @@ try {
    * pilihan radio terlihat).
    */
 
+  let anakPertama = "";
   for (const [i, a] of ANAK.entries()) {
     const siswaId = randomUUID();
+    if (i === 0) anakPertama = siswaId;
     await db.query(
       "insert into students (id, institution_id, full_name, nickname, birth_date, sex, mother_name, nisn, photo_key) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
       [siswaId, lembagaId, a.nama, a.panggilan, a.lahir, i % 2 === 0 ? "L" : "P", a.ibu, a.nisn, a.foto ? `foto/${siswaId}.jpg` : null],
@@ -207,6 +209,12 @@ try {
 
       await foto("a2-detail-kelas", `/kelas-anak/${kelasA}`);
       await foto("a6-tahun-ajaran-baru", "/kelas-anak/tahun-ajaran/baru");
+
+      /*
+       * A3 identitas murid (laporan 021). Anak pertama di Kelompok A dibuka lewat rutenya
+       * sendiri; isiannya sudah terisi supaya fotonya memperlihatkan formulir berisi, bukan kosong.
+       */
+      await foto("a3-identitas-murid", `/kelas-anak/${kelasA}/anak/${anakPertama}`);
 
       await konteks.close();
     }

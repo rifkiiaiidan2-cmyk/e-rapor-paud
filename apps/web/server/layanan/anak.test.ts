@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
-import { auditLogs, enrollments, students } from "@/db/schema";
+import { academicYears, auditLogs, enrollments, students } from "@/db/schema";
 import {
   buatKelasUji,
   buatLembagaUji,
@@ -16,6 +16,7 @@ import {
 import { db } from "@/server/db";
 import {
   bacaAnak,
+  bacaAnakUntukLayar,
   daftarAnakKelas,
   hapusAnak,
   kuotaLembaga,
@@ -23,10 +24,12 @@ import {
   ubahAnak,
   ubahKeadaanAnak,
   SkemaTambahAnak,
+  SkemaUbahAnak,
   type InputTambahAnak,
 } from "@/server/layanan/anak";
 import { hitungKuotaTerpakai } from "@/server/layanan/token";
 import { BATAS } from "@/lib/batas";
+import { TEKS } from "@/messages/id";
 
 /**
  * Data anak: identitas (F03), batas kuota (F17), dan aturan hapus (keputusan pemilik produk
@@ -423,6 +426,130 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     expect(SkemaTambahAnak.safeParse({ ...dasar, nickname: "X".repeat(BATAS.panggilanAnak) }).success).toBe(true);
     expect(SkemaTambahAnak.safeParse({ ...dasar, nickname: "X".repeat(BATAS.panggilanAnak + 1) }).success).toBe(false);
     expect(SkemaTambahAnak.safeParse({ ...dasar, fullName: "X".repeat(BATAS.namaAnak) }).success).toBe(true);
+  });
+
+  /* ------------------------------------------------------------------ *
+   * A3 identitas murid (layar /kelas-anak/<kelasId>/anak/<anakId>)
+   * ------------------------------------------------------------------ */
+
+  it("A3: layar identitas membuka anak beserta kelas dan tahun ajarannya", async () => {
+    const { kelas, tahun, admin } = await siapkanLembaga(3);
+    const tambah = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    const hasil = await bacaAnakUntukLayar(admin, { classId: kelas, studentId: tambah.data.id });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+
+    expect(hasil.data.anak.fullName).toBe("Naura Zahira");
+    expect(hasil.data.anak.addressStreet).toBe("Jl. Melati 12");
+    expect(hasil.data.kelas).toEqual({ id: kelas, nama: "Kelompok A", tahunAjaran: "2026/2027", ageGroup: "4-5" });
+    expect(tahun.id).toBeTruthy();
+  });
+
+  it("A3: anak yang tidak terdaftar di kelas itu dijawab NOT_FOUND dengan pesan sendiri", async () => {
+    const { lembaga, tahun, kelas, admin } = await siapkanLembaga(3);
+    const kelasLain = await buatKelasUji(lembaga, tahun.id, "Kelompok B", "5-6");
+    const tambah = await tambahAnak(admin, { ...ANAK, classId: kelasLain });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    /* admin berhak atas lembaganya, jadi yang salah adalah kelas di alamat, bukan izinnya */
+    const hasil = await bacaAnakUntukLayar(admin, { classId: kelas, studentId: tambah.data.id });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) {
+      expect(hasil.code).toBe("NOT_FOUND");
+      expect(hasil.message).toBe(TEKS.galat.anakTidakDiKelas);
+      /* identitas anak tidak bocor lewat pesan galat */
+      expect(JSON.stringify(hasil)).not.toContain("Jl. Melati");
+    }
+  });
+
+  it("A3: guru hanya membuka identitas anak di kelas yang ditugaskan kepadanya", async () => {
+    const { lembaga, tahun, kelas, admin } = await siapkanLembaga(3);
+    const kelasLain = await buatKelasUji(lembaga, tahun.id, "Kelompok B", "5-6");
+    const tambah = await tambahAnak(admin, { ...ANAK, classId: kelasLain });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    const guruKelasA = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelas] });
+    expect((await bacaAnakUntukLayar(guruKelasA, { classId: kelasLain, studentId: tambah.data.id })).ok).toBe(false);
+
+    const guruKelasB = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelasLain] });
+    expect((await bacaAnakUntukLayar(guruKelasB, { classId: kelasLain, studentId: tambah.data.id })).ok).toBe(true);
+  });
+
+  it("A3: kelas lembaga lain ditolak walau anaknya di lembaga pemanggil", async () => {
+    const a = await siapkanLembaga(3);
+    const b = await siapkanLembaga(3);
+    const tambah = await tambahAnak(a.admin, { ...ANAK, classId: a.kelas });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    expect((await bacaAnakUntukLayar(a.admin, { classId: b.kelas, studentId: tambah.data.id })).ok).toBe(false);
+    expect((await bacaAnakUntukLayar(b.admin, { classId: b.kelas, studentId: tambah.data.id })).ok).toBe(false);
+  });
+
+  it("A3: ubahAnak tidak menerima classId, jadi pindah kelas tidak terjadi diam-diam", async () => {
+    const { lembaga, tahun, kelas, admin } = await siapkanLembaga(3);
+    const kelasLain = await buatKelasUji(lembaga, tahun.id, "Kelompok B", "5-6");
+    const tambah = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    /*
+     * Klien menyelipkan classId (disusun lewat variabel supaya tipe masukan tetap jujur):
+     * kunci asing dibuang Zod, bukan diterapkan.
+     */
+    const selipan: Record<string, string> = { classId: kelasLain };
+    const ubah = await ubahAnak(admin, { studentId: tambah.data.id, nickname: "Naura R", ...selipan });
+    expect(ubah.ok).toBe(true);
+    if (ubah.ok) expect(ubah.data.nickname).toBe("Naura R");
+
+    const keanggotaan = await db.select().from(enrollments).where(eq(enrollments.studentId, tambah.data.id));
+    expect(keanggotaan).toHaveLength(1);
+    expect(keanggotaan[0]?.classId).toBe(kelas);
+    /* dan skema ubah memang tidak punya kunci classId sama sekali */
+    expect(Object.keys(SkemaUbahAnak.shape)).not.toContain("classId");
+  });
+
+  it("A3: anak dengan dua keikutsertaan membaca status dari tahun ajaran terbaru", async () => {
+    const { lembaga, tahun, kelas, admin } = await siapkanLembaga(3);
+    const tambah = await tambahAnak(admin, { ...ANAK, classId: kelas });
+    expect(tambah.ok).toBe(true);
+    if (!tambah.ok) return;
+
+    /*
+     * Tahun ajaran berikutnya, dengan anak yang sama naik kelompok ke kelas B. Tanggal mulainya
+     * ditulis eksplisit: helper buatTahunAjaranUji selalu memakai 2026-07-01, sehingga dua tahun
+     * ajaran akan sama tanggalnya dan "terbaru" tidak bisa dibedakan.
+     */
+    const tahunDepan = await buatTahunAjaranUji(lembaga, "2027/2028");
+    await db.update(academicYears).set({ startsOn: "2027-07-01", endsOn: "2028-06-30" }).where(eq(academicYears.id, tahunDepan.id));
+    const kelasDepan = await buatKelasUji(lembaga, tahunDepan.id, "Kelompok B", "5-6");
+    await db.insert(enrollments).values({
+      institutionId: lembaga,
+      studentId: tambah.data.id,
+      classId: kelasDepan,
+      academicYearId: tahunDepan.id,
+      status: "aktif",
+    });
+    /* keikutsertaan tahun lalu sudah ditutup */
+    await db
+      .update(enrollments)
+      .set({ status: "lulus" })
+      .where(and(eq(enrollments.studentId, tambah.data.id), eq(enrollments.academicYearId, tahun.id)));
+
+    const dibaca = await bacaAnak(admin, { studentId: tambah.data.id });
+    expect(dibaca.ok).toBe(true);
+    if (dibaca.ok) expect(dibaca.data.status).toBe("aktif");
+
+    /* dibaca berulang kali harus memberi jawaban yang sama (dulu bergantung urutan baris) */
+    for (let i = 0; i < 3; i += 1) {
+      const ulang = await bacaAnak(admin, { studentId: tambah.data.id });
+      expect(ulang.ok && ulang.data.status).toBe("aktif");
+    }
   });
 
   it("T-031: isi butir identitas yang melewati batas ditolak (alamat 201, telepon 31)", async () => {

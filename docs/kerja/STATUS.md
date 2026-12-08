@@ -2,12 +2,12 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-08, oleh: backend-rapor (laporan 020)
+Diperbarui: 2026-12-08, oleh: agent backend-rapor ([021])
 
 ## Sekarang
 
 - Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
-- Sedang dikerjakan: T-025..T-030 menunggu tinjauan (laporan 019); T-031 (batas panjang semua kolom isian) dan T-028 ditutup di laporan 020. Berikutnya: A3 identitas anak, A4 layar impor, A7, A8, pasfoto. Terbuka juga: T-005 (langkah 12).
+- Sedang dikerjakan: 021 selesai (A3 identitas anak di /kelas-anak/[kelasId]/anak/[anakId]; T-032 ditutup). Sisa langkah 4: A4 layar impor, A7 pengaturan lembaga, A8 naik kelompok, pasfoto. Terbuka: T-033 (ui-rapor) dan T-005 (langkah 12). Mulai langkah 5: rancangan dulu oleh peninjau (docs/kerja/tugas/).
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -16,7 +16,7 @@ Diperbarui: 2026-12-08, oleh: backend-rapor (laporan 020)
 | 1 | Fondasi: monorepo, Next.js, Drizzle, Docker Compose, CI, kit desain terpasang | | `pnpm test` dan lint lulus di CI, /contoh/isi-rapor dan /contoh/kelas tampil | diterima |
 | 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002-006, 008). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | diterima (007, 009, 010). SARAN P3 (T-012..T-014) ditutup di 011, T-015 di 012; menunggu tinjauan |
-| 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | dikerjakan (014-016 server, 30 anak 0,11 dtk; 018 layar A1, A2, A5, A6 + M6-3; 019 menutup T-025..T-030). Sisa: A3 identitas, A4 layar impor, A7, A8, pasfoto |
+| 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | dikerjakan (014-016 server, 30 anak 0,11 dtk; 018 layar A1, A2, A5, A6; 019-020 diterima; 021: A3 identitas + T-032). Sisa: A4 layar impor, A7, A8, pasfoto |
 | 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
 | 7 | Bank narasi, penyusunan narasi, ganti dan edit kalimat | F09, F10, F12 | Semua tes unit algoritma lulus | belum |
@@ -52,8 +52,8 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-08 T-025 (laporan 019): undangan membawa kelas + peran lewat tabel pendamping `invitation_classes` (PK invitation_id, FK classes restrict, role wali/pendamping), BUKAN kolom baru di tabel invitation Better Auth (dijaga db/skema-better-auth.test.ts). `undangGuru` menolak wali bila kelas sudah berwali (CONFLICT); saat diterima, guru masuk class_teachers dalam transaksi yang sama, dan bila wali keburu terisi ia turun jadi pendamping + audit. Penugasan guru yang sudah anggota lewat dialog "Atur guru kelas" di A2 (T-026). Daftar kelas A1 urut kelompok usia lalu nama.
 - 2026-12-08 T-031 dan T-028 (laporan 020): `apps/web/lib/batas.ts` memuat objek `BATAS`, satu sumber angka batas untuk Zod DAN `maxLength` layar. `BATAS.sandi` tetap 200 (bukan 128) karena Zod memang 200. `scripts/cek-desain.mjs` kini memeriksa per TAG: `<Bidang>`, `<BidangSandi>`, `<BidangPanjang>`, `<textarea>`, dan `<input>` teks tanpa `maxLength` = galat (date/hidden/radio/checkbox/file dikecualikan), jadi layar baru wajib memasangnya. Penghitung sisa karakter muncul hanya saat sisa < 20 (`TEKS.umum`). Panjang kolom database tidak diubah. `daftarKurikulumUntukLembaga` diperbaiki: versi aktif didahulukan (`orderBy` dua kunci).
 
-## Butuh keputusan pemilik produk
-- (kosong)
+- 2026-12-08 Pemilik produk: identitas sensitif anak (NIK, alamat jalan, HP orang tua, pasfoto) dienkripsi DI PERANGKAT dengan kunci milik lembaga sebelum dikirim; server menyimpan sandi acak dan tidak bisa membacanya (juga pengelola platform). Nama, tanggal lahir, nilai, dan narasi tetap terbaca server. Cetak halaman identitas di browser lembaga. Kunci hilang = data sensitif hilang, jadi aktivasi mencetak kunci pemulihan. Alasan: server bocor tetap aman, daya jual ke Dinas (UU PDP), kerja tanpa sinyal, server lebih ringan. Rancangan oleh peninjau sebelum NIK/pasfoto dibangun; jangan menambah kolom NIK teks biasa, dan kolom alamat/HP yang sudah ada akan dimigrasi ke bentuk terenkripsi.
+## Butuh keputusan pemilik produk: (kosong)
 
 ## Data yang belum siap
 - (Sudah siap) Teks seluruh TP ada di packages/curriculum/buku-lacp-paud-2025.json: 266 TP, 45 sub-elemen. Baca README di folder itu.
