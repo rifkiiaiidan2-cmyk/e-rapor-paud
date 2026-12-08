@@ -1,0 +1,626 @@
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { BATAS } from "@/lib/batas";
+import {
+  academicYears,
+  checklistEntries,
+  classes,
+  curriculumNodes,
+  enrollments,
+  semesters,
+  students,
+} from "@/db/schema";
+import { wajibBoleh } from "@/server/authorize";
+import { dbApp as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
+import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
+import type { Konteks } from "@/server/konteks";
+import { denganLembaga } from "@/server/rls";
+import { lembagaAktif, milikLembaga, wajibEnrollmentTerlihat, wajibKelasTerlihat } from "@/server/scoped";
+import { TEKS } from "@/messages/id";
+
+/**
+ * Ceklis TP (PRD F05 dan F06, Rancangan L05-1).
+ *
+ * Satu sel = satu anak (lewat enrollment), satu TP, satu semester, bernilai KM, SM, atau K.
+ * Layanan ini hanya menyimpan dan membaca; layar G1 sampai G3 dan antrean tanpa sinyal menyusul
+ * di L05-2 sampai L05-5.
+ *
+ * Empat aturan yang membentuk seluruh berkas ini (keputusan rancangan, jangan diubah diam-diam):
+ *
+ * 1. Sel yang dikosongkan TETAP punya baris dengan level NULL (keputusan 1). Karena itu kiriman
+ *    lama dari antrean tanpa sinyal yang tiba belakangan tidak menghidupkan lagi nilai yang sudah
+ *    dikosongkan: barisnya masih ada dan client_updated_at-nya lebih besar.
+ * 2. Perubahan terakhir menang: upsert hanya berlaku bila client_updated_at kiriman LEBIH BESAR
+ *    (ketat) dari yang tersimpan (keputusan 2). Sama atau lebih kecil = status "usang", dan
+ *    hasilnya membawa nilai yang ada di server.
+ * 3. Jam perangkat yang lebih dari 5 menit di depan jam server dipotong ke jam server
+ *    (keputusan 3), supaya jam HP yang salah tidak mengunci sel selamanya.
+ * 4. Tidak ada kunci tanggal (keputusan 4): kedua semester tahun ajaran kelas itu boleh diisi.
+ *    Penguncian hanya lewat status rapor di langkah 8.
+ *
+ * Koneksi: seluruh fungsi memakai koneksi aplikasi (db = erapor_app, tunduk RLS) di dalam
+ * denganLembaga (keputusan 7). dbPlatform TIDAK dipakai di sini.
+ */
+
+/** Nilai ceklis yang sah. Bukan BB/MB/BSH/BSB (keputusan pemilik produk). */
+export const TINGKAT_CEKLIS = ["KM", "SM", "K"] as const;
+export type Tingkat = (typeof TINGKAT_CEKLIS)[number];
+
+/** Kenapa satu sel ditolak. Ditolak per sel, bukan per kiriman. */
+export type AlasanTolakSel = "anak_tidak_aktif" | "anak_bukan_kelas_ini" | "tp_tidak_dikenal";
+
+export interface SelCeklisHasil {
+  enrollmentId: string;
+  nodeId: string;
+  status: "tersimpan" | "usang" | "ditolak";
+  /** nilai yang berlaku di server SESUDAH kiriman ini; null untuk sel yang ditolak */
+  level: Tingkat | null;
+  alasan: AlasanTolakSel | null;
+}
+
+export interface MatriksCeklis {
+  tp: { id: string; kode: string; judul: string }[];
+  anak: { enrollmentId: string; nama: string; panggilan: string }[];
+  sel: { enrollmentId: string; nodeId: string; level: Tingkat }[];
+}
+
+export interface CeklisAnak {
+  bisaDiubah: boolean;
+  elemen: {
+    id: string;
+    kode: string;
+    judul: string;
+    /** persen TP elemen ini yang sudah berisi, dibulatkan ke bawah */
+    persen: number;
+    subelemen: {
+      id: string;
+      kode: string;
+      judul: string;
+      tp: { id: string; kode: string; judul: string; level: Tingkat | null }[];
+    }[];
+  }[];
+}
+
+/* ------------------------------------------------------------------ *
+ * Skema masukan
+ * ------------------------------------------------------------------ */
+
+/**
+ * Nilai ceklis dari klien. Ditulis sebagai refine, bukan z.enum, supaya pesan galatnya dari
+ * messages/id.ts (Zod 4 memakai pesan bawaan berbahasa Inggris bila tidak diberi pesan).
+ */
+const SkemaTingkat = z
+  .string()
+  .refine((nilai): nilai is Tingkat => (TINGKAT_CEKLIS as readonly string[]).includes(nilai), TEKS.galat.levelCeklisTidakSah);
+
+export const SkemaSimpanSelCeklis = z.object({
+  classId: z.string().uuid(TEKS.galat.kelasTidakAda),
+  semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
+  sel: z
+    .array(
+      z.object({
+        enrollmentId: z.string().uuid(TEKS.galat.anakTidakAda),
+        nodeId: z.string().uuid(TEKS.galat.subelemenCeklisTidakAda),
+        level: SkemaTingkat.nullable(),
+        clientUpdatedAt: z.iso.datetime(TEKS.galat.waktuCeklisTidakSah),
+      }),
+    )
+    .min(1, TEKS.galat.selCeklisKosong)
+    .max(BATAS.selCeklisPerKirim, TEKS.galat.selCeklisTerlaluBanyak(BATAS.selCeklisPerKirim)),
+});
+
+export const SkemaBacaMatriks = z.object({
+  classId: z.string().uuid(TEKS.galat.kelasTidakAda),
+  semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
+  subelementId: z.string().uuid(TEKS.galat.subelemenCeklisTidakAda),
+});
+
+export const SkemaBacaCeklisAnak = z.object({
+  enrollmentId: z.string().uuid(TEKS.galat.anakTidakAda),
+  semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
+});
+
+export type InputSimpanSelCeklis = z.infer<typeof SkemaSimpanSelCeklis>;
+export type InputBacaMatriks = z.infer<typeof SkemaBacaMatriks>;
+export type InputBacaCeklisAnak = z.infer<typeof SkemaBacaCeklisAnak>;
+
+/* ------------------------------------------------------------------ *
+ * Bantu
+ * ------------------------------------------------------------------ */
+
+/** Batas jam perangkat yang masih dipercaya: 5 menit di depan jam server (keputusan 3). */
+const BATAS_JAM_MAJU_MS = 5 * 60 * 1000;
+
+/**
+ * Waktu kiriman dalam bentuk Date, dipotong ke jam server bila terlalu maju.
+ * "Terlalu maju" = lebih dari 5 menit di depan jam server; potongannya = jam server saat ini.
+ */
+function waktuKiriman(iso: string, jamServer: number): Date {
+  const waktu = Date.parse(iso);
+  return waktu > jamServer + BATAS_JAM_MAJU_MS ? new Date(jamServer) : new Date(waktu);
+}
+
+/** Nilai kolom level (text) menjadi Tingkat. Nilai di luar KM/SM/K dijaga check di database. */
+function keTingkat(nilai: string | null): Tingkat | null {
+  return nilai === "KM" || nilai === "SM" || nilai === "K" ? nilai : null;
+}
+
+/** Kunci satu sel untuk peta di memori: anak dan TP-nya. */
+function kunciSel(enrollmentId: string, nodeId: string): string {
+  return enrollmentId + "|" + nodeId;
+}
+
+/**
+ * Kelas, tahun ajarannya, dan versi kurikulumnya. Kelas sudah dipastikan terlihat pemanggil
+ * (wajibKelasTerlihat); pembacaan ulang ini hanya mengambil tahun ajaran dan versi kurikulumnya.
+ */
+async function kelasDanVersi(
+  db: PangkalanData,
+  institutionId: string,
+  classId: string,
+): Promise<{ academicYearId: string; curriculumVersionId: string }> {
+  const [baris] = await db
+    .select({ academicYearId: classes.academicYearId, curriculumVersionId: academicYears.curriculumVersionId })
+    .from(classes)
+    .innerJoin(academicYears, eq(academicYears.id, classes.academicYearId))
+    .where(and(eq(classes.id, classId), milikLembaga(institutionId, classes.institutionId)));
+  if (!baris) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+  return baris;
+}
+
+/**
+ * Memastikan semester yang dikirim memang semester tahun ajaran kelas itu (keputusan 4: yang
+ * diperiksa HANYA kepemilikan tahun ajarannya, bukan tanggal; kedua semester selalu boleh diisi).
+ * Selain itu VALIDATION untuk SELURUH kiriman, bukan per sel.
+ */
+async function wajibSemesterTahunAjaran(
+  db: PangkalanData,
+  institutionId: string,
+  semesterId: string,
+  academicYearId: string,
+): Promise<void> {
+  const [semester] = await db
+    .select({ academicYearId: semesters.academicYearId })
+    .from(semesters)
+    .where(and(eq(semesters.id, semesterId), milikLembaga(institutionId, semesters.institutionId)));
+  if (!semester) {
+    lempar(galat("VALIDATION", TEKS.galat.semesterCeklisTidakAda, { semesterId: TEKS.galat.semesterCeklisTidakAda }));
+  }
+  if (semester.academicYearId !== academicYearId) {
+    lempar(
+      galat("VALIDATION", TEKS.galat.semesterBukanTahunAjaranKelas, {
+        semesterId: TEKS.galat.semesterBukanTahunAjaranKelas,
+      }),
+    );
+  }
+}
+
+/** Id pengguna sesi; wajibBoleh sudah memastikan sesinya ada. */
+function penggunaSesi(ctx: Konteks): string {
+  const id = ctx.pengguna?.id;
+  if (!id) lempar(galat("FORBIDDEN", TEKS.galat.belumMasuk));
+  return id;
+}
+
+/* ------------------------------------------------------------------ *
+ * Simpan sel (G3)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Menyimpan sekumpulan sel ceklis. Urutan hasil SAMA dengan urutan masukan.
+ *
+ * Ditolak PER SEL (bukan per kiriman): anak bukan anggota kelas+tahun ajaran ini
+ * ("anak_bukan_kelas_ini"), anak berstatus keluar/lulus ("anak_tidak_aktif", keputusan 5), dan
+ * simpul yang bukan TP dari versi kurikulum tahun ajaran kelas itu ("tp_tidak_dikenal").
+ *
+ * Sel ganda dalam satu kiriman (kunci sama muncul dua kali): hanya yang clientUpdatedAt-nya
+ * terbesar yang diproses; sisanya berstatus "usang".
+ */
+export async function simpanSelCeklis(
+  ctx: Konteks,
+  input: InputSimpanSelCeklis,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<{ sel: SelCeklisHasil[] }>> {
+  return bungkus(async () => {
+    const isi = SkemaSimpanSelCeklis.parse(input);
+    wajibBoleh(ctx, "ceklis.isi", { classId: isi.classId });
+    const institutionId = lembagaAktif(ctx);
+    const penggunaId = penggunaSesi(ctx);
+    const jamServer = Date.now();
+
+    /*
+     * Penjaga kelas dipanggil SESUDAH authorize dan SEBELUM transaksi, sama seperti layanan lain
+     * (akademik.ts, anak.ts, impor.ts): penjaganya menerima BasisData, bukan Transaksi, dan ia
+     * membuka transaksinya sendiri dengan konteks lembaga yang sama.
+     */
+    await wajibKelasTerlihat(ctx, isi.classId, db);
+
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const kelas = await kelasDanVersi(tx, institutionId, isi.classId);
+        await wajibSemesterTahunAjaran(tx, institutionId, isi.semesterId, kelas.academicYearId);
+
+        /* Keanggotaan kelas dan keadaan anak, satu kueri untuk semua sel kiriman ini. */
+        const idEnrollment = [...new Set(isi.sel.map((s) => s.enrollmentId))];
+        const barisEnrollment = await tx
+          .select({
+            id: enrollments.id,
+            classId: enrollments.classId,
+            academicYearId: enrollments.academicYearId,
+            status: enrollments.status,
+          })
+          .from(enrollments)
+          .where(and(milikLembaga(institutionId, enrollments.institutionId), inArray(enrollments.id, idEnrollment)));
+        const petaEnrollment = new Map(barisEnrollment.map((b) => [b.id, b]));
+
+        /* TP yang sah: kind objective dari versi kurikulum tahun ajaran kelas ini. */
+        const idNode = [...new Set(isi.sel.map((s) => s.nodeId))];
+        const barisTp = await tx
+          .select({ id: curriculumNodes.id })
+          .from(curriculumNodes)
+          .where(
+            and(
+              eq(curriculumNodes.versionId, kelas.curriculumVersionId),
+              eq(curriculumNodes.kind, "objective"),
+              inArray(curriculumNodes.id, idNode),
+            ),
+          );
+        const petaTp = new Set(barisTp.map((b) => b.id));
+
+        /* 1. Saring per sel; simpan alasan penolakan menurut urutan masukan. */
+        const alasan: (AlasanTolakSel | null)[] = isi.sel.map((sel) => {
+          const enrollment = petaEnrollment.get(sel.enrollmentId);
+          if (
+            !enrollment ||
+            enrollment.classId !== isi.classId ||
+            enrollment.academicYearId !== kelas.academicYearId
+          ) {
+            return "anak_bukan_kelas_ini";
+          }
+          if (enrollment.status !== "aktif") return "anak_tidak_aktif";
+          if (!petaTp.has(sel.nodeId)) return "tp_tidak_dikenal";
+          return null;
+        });
+
+        /* 2. Waktu kiriman (dipotong bila jam perangkat terlalu maju), lalu buang sel ganda:
+              yang clientUpdatedAt-nya terbesar yang diproses. */
+        const waktu = isi.sel.map((sel) => waktuKiriman(sel.clientUpdatedAt, jamServer));
+        const pemenang = new Map<string, number>();
+        isi.sel.forEach((sel, i) => {
+          if (alasan[i] !== null) return;
+          const kunci = kunciSel(sel.enrollmentId, sel.nodeId);
+          const sekarang = pemenang.get(kunci);
+          if (sekarang === undefined) {
+            pemenang.set(kunci, i);
+            return;
+          }
+          const waktuLama = waktu[sekarang];
+          const waktuBaru = waktu[i];
+          if (waktuLama !== undefined && waktuBaru !== undefined && waktuBaru > waktuLama) {
+            pemenang.set(kunci, i);
+          }
+        });
+
+        /* 3. Upsert SATU pernyataan: yang kalah dari nilai di server tidak kembali dari returning. */
+        const indeksPemenang = [...pemenang.values()];
+        const tersimpan = new Map<string, Tingkat | null>();
+        if (indeksPemenang.length > 0) {
+          const nilai = indeksPemenang.flatMap((i) => {
+            const sel = isi.sel[i];
+            const w = waktu[i];
+            if (!sel || !w) return [];
+            return [
+              {
+                institutionId,
+                enrollmentId: sel.enrollmentId,
+                semesterId: isi.semesterId,
+                nodeId: sel.nodeId,
+                level: sel.level,
+                clientUpdatedAt: w,
+                updatedBy: penggunaId,
+              },
+            ];
+          });
+          if (nilai.length > 0) {
+            const kembali = await tx
+              .insert(checklistEntries)
+              .values(nilai)
+              .onConflictDoUpdate({
+                target: [checklistEntries.enrollmentId, checklistEntries.semesterId, checklistEntries.nodeId],
+                set: {
+                  level: sql`excluded.level`,
+                  clientUpdatedAt: sql`excluded.client_updated_at`,
+                  updatedBy: sql`excluded.updated_by`,
+                  updatedAt: sql`now()`,
+                },
+                /* Ketat: nilai yang sama atau lebih baru di server tidak ditimpa (keputusan 2). */
+                setWhere: sql`${checklistEntries.clientUpdatedAt} < excluded.client_updated_at`,
+              })
+              .returning({
+                enrollmentId: checklistEntries.enrollmentId,
+                nodeId: checklistEntries.nodeId,
+                level: checklistEntries.level,
+              });
+            for (const b of kembali) tersimpan.set(kunciSel(b.enrollmentId, b.nodeId), keTingkat(b.level));
+          }
+        }
+
+        /* 4. Sel yang tidak kembali dari returning berstatus "usang": hasilnya membawa nilai
+              yang ada di server, jadi nilainya dibaca sekali untuk semua sel seperti itu. */
+        const butuhNilaiServer = isi.sel.filter(
+          (sel, i) => alasan[i] === null && !tersimpan.has(kunciSel(sel.enrollmentId, sel.nodeId)),
+        );
+        const nilaiServer = new Map<string, Tingkat | null>();
+        if (butuhNilaiServer.length > 0) {
+          const idEnrollmentServer = [...new Set(butuhNilaiServer.map((s) => s.enrollmentId))];
+          const idNodeServer = [...new Set(butuhNilaiServer.map((s) => s.nodeId))];
+          const baris = await tx
+            .select({
+              enrollmentId: checklistEntries.enrollmentId,
+              nodeId: checklistEntries.nodeId,
+              level: checklistEntries.level,
+            })
+            .from(checklistEntries)
+            .where(
+              and(
+                milikLembaga(institutionId, checklistEntries.institutionId),
+                eq(checklistEntries.semesterId, isi.semesterId),
+                inArray(checklistEntries.enrollmentId, idEnrollmentServer),
+                inArray(checklistEntries.nodeId, idNodeServer),
+              ),
+            );
+          for (const b of baris) nilaiServer.set(kunciSel(b.enrollmentId, b.nodeId), keTingkat(b.level));
+        }
+
+        const hasil: SelCeklisHasil[] = isi.sel.map((sel, i) => {
+          const kunci = kunciSel(sel.enrollmentId, sel.nodeId);
+          const tolak = alasan[i] ?? null;
+          if (tolak !== null) {
+            return { enrollmentId: sel.enrollmentId, nodeId: sel.nodeId, status: "ditolak", level: null, alasan: tolak };
+          }
+          if (tersimpan.has(kunci)) {
+            return {
+              enrollmentId: sel.enrollmentId,
+              nodeId: sel.nodeId,
+              status: "tersimpan",
+              level: tersimpan.get(kunci) ?? null,
+              alasan: null,
+            };
+          }
+          return {
+            enrollmentId: sel.enrollmentId,
+            nodeId: sel.nodeId,
+            status: "usang",
+            level: nilaiServer.get(kunci) ?? null,
+            alasan: null,
+          };
+        });
+
+        return { sel: hasil };
+      },
+      db,
+    );
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Baca matriks satu sub-elemen untuk seluruh kelas (G3 laptop)
+ * ------------------------------------------------------------------ */
+
+/** Matriks TP x anak untuk satu sub-elemen dan satu semester. Hanya anak berstatus aktif. */
+export async function bacaMatriksCeklis(
+  ctx: Konteks,
+  input: InputBacaMatriks,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<MatriksCeklis>> {
+  return bungkus(async () => {
+    const isi = SkemaBacaMatriks.parse(input);
+    wajibBoleh(ctx, "ceklis.isi", { classId: isi.classId });
+    const institutionId = lembagaAktif(ctx);
+    await wajibKelasTerlihat(ctx, isi.classId, db);
+
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const kelas = await kelasDanVersi(tx, institutionId, isi.classId);
+        await wajibSemesterTahunAjaran(tx, institutionId, isi.semesterId, kelas.academicYearId);
+
+        /* Sub-elemen harus dari versi kurikulum tahun ajaran kelas ini. */
+        const [subelemen] = await tx
+          .select({ id: curriculumNodes.id })
+          .from(curriculumNodes)
+          .where(
+            and(
+              eq(curriculumNodes.id, isi.subelementId),
+              eq(curriculumNodes.versionId, kelas.curriculumVersionId),
+              eq(curriculumNodes.kind, "subelement"),
+            ),
+          );
+        if (!subelemen) {
+          lempar(
+            galat("VALIDATION", TEKS.galat.subelemenCeklisTidakAda, {
+              subelementId: TEKS.galat.subelemenCeklisTidakAda,
+            }),
+          );
+        }
+
+        const tp = await tx
+          .select({ id: curriculumNodes.id, kode: curriculumNodes.code, judul: curriculumNodes.title })
+          .from(curriculumNodes)
+          .where(and(eq(curriculumNodes.parentId, isi.subelementId), eq(curriculumNodes.kind, "objective")))
+          .orderBy(asc(curriculumNodes.sortOrder));
+
+        const anak = await tx
+          .select({ enrollmentId: enrollments.id, nama: students.fullName, panggilan: students.nickname })
+          .from(enrollments)
+          .innerJoin(students, eq(students.id, enrollments.studentId))
+          .where(
+            and(
+              milikLembaga(institutionId, enrollments.institutionId),
+              eq(enrollments.classId, isi.classId),
+              eq(enrollments.academicYearId, kelas.academicYearId),
+              /* keputusan 5: anak keluar atau lulus tidak muncul di matriks kelas */
+              eq(enrollments.status, "aktif"),
+              isNull(students.deletedAt),
+            ),
+          )
+          .orderBy(asc(students.fullName));
+
+        const idAnak = anak.map((a) => a.enrollmentId);
+        const idTp = tp.map((t) => t.id);
+        const sel: { enrollmentId: string; nodeId: string; level: Tingkat }[] = [];
+        if (idAnak.length > 0 && idTp.length > 0) {
+          const baris = await tx
+            .select({
+              enrollmentId: checklistEntries.enrollmentId,
+              nodeId: checklistEntries.nodeId,
+              level: checklistEntries.level,
+            })
+            .from(checklistEntries)
+            .where(
+              and(
+                milikLembaga(institutionId, checklistEntries.institutionId),
+                eq(checklistEntries.semesterId, isi.semesterId),
+                inArray(checklistEntries.enrollmentId, idAnak),
+                inArray(checklistEntries.nodeId, idTp),
+                /* sel kosong (level NULL) tidak ikut: layar menampilkannya sebagai kosong */
+                isNotNull(checklistEntries.level),
+              ),
+            );
+          for (const b of baris) {
+            const level = keTingkat(b.level);
+            if (level !== null) sel.push({ enrollmentId: b.enrollmentId, nodeId: b.nodeId, level });
+          }
+        }
+
+        return { tp, anak, sel };
+      },
+      db,
+    );
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Baca seluruh ceklis satu anak (G2)
+ * ------------------------------------------------------------------ */
+
+interface SimpulKurikulum {
+  id: string;
+  parentId: string | null;
+  kind: string;
+  kode: string;
+  judul: string;
+}
+
+/**
+ * Seluruh TP satu anak untuk satu semester, tersusun elemen > sub-elemen > TP (capaian dilewati,
+ * karena rapor PAUD menyusun narasi per sub-elemen). persen = bagian TP elemen itu yang sudah
+ * berisi, dibulatkan ke bawah.
+ *
+ * Anak berstatus keluar atau lulus tetap terbaca (keputusan 5): isian lamanya harus bisa dilihat,
+ * tetapi bisaDiubah false sehingga layar menampilkannya tanpa papan ketik.
+ */
+export async function bacaCeklisAnak(
+  ctx: Konteks,
+  input: InputBacaCeklisAnak,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<CeklisAnak>> {
+  return bungkus(async () => {
+    const isi = SkemaBacaCeklisAnak.parse(input);
+    const institutionId = lembagaAktif(ctx);
+
+    /*
+     * Kepemilikan anak diperiksa LEBIH DULU (wajibEnrollmentTerlihat: lembaga di sesi, dan untuk
+     * guru harus kelas yang ditugaskan), karena hak ceklis.isi berlingkup KELAS dan authorize()
+     * menuntut classId untuk guru. ClassId hasil penjaga itulah yang diperiksa authorize, jadi
+     * pemeriksaan perannya tetap lewat authorize, bukan ditulis ulang di sini.
+     */
+    const { classId } = await wajibEnrollmentTerlihat(ctx, isi.enrollmentId, db);
+    wajibBoleh(ctx, "ceklis.isi", { classId });
+
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const [enrollment] = await tx
+          .select({
+            id: enrollments.id,
+            academicYearId: enrollments.academicYearId,
+            status: enrollments.status,
+            curriculumVersionId: academicYears.curriculumVersionId,
+          })
+          .from(enrollments)
+          .innerJoin(academicYears, eq(academicYears.id, enrollments.academicYearId))
+          .where(and(eq(enrollments.id, isi.enrollmentId), milikLembaga(institutionId, enrollments.institutionId)));
+        if (!enrollment) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
+        await wajibSemesterTahunAjaran(tx, institutionId, isi.semesterId, enrollment.academicYearId);
+
+        /* Pohon kurikulum versi tahun ajaran anak ini: satu kueri, lalu disusun di memori. */
+        const simpul: SimpulKurikulum[] = await tx
+          .select({
+            id: curriculumNodes.id,
+            parentId: curriculumNodes.parentId,
+            kind: curriculumNodes.kind,
+            kode: curriculumNodes.code,
+            judul: curriculumNodes.title,
+          })
+          .from(curriculumNodes)
+          .where(eq(curriculumNodes.versionId, enrollment.curriculumVersionId))
+          .orderBy(asc(curriculumNodes.sortOrder), asc(curriculumNodes.code));
+
+        const anakDari = new Map<string, SimpulKurikulum[]>();
+        for (const s of simpul) {
+          if (!s.parentId) continue;
+          const daftar = anakDari.get(s.parentId);
+          if (daftar) daftar.push(s);
+          else anakDari.set(s.parentId, [s]);
+        }
+        const anakKind = (id: string, kind: string): SimpulKurikulum[] =>
+          (anakDari.get(id) ?? []).filter((s) => s.kind === kind);
+
+        /* Nilai yang tersimpan untuk anak ini di semester ini. */
+        const baris = await tx
+          .select({ nodeId: checklistEntries.nodeId, level: checklistEntries.level })
+          .from(checklistEntries)
+          .where(
+            and(
+              milikLembaga(institutionId, checklistEntries.institutionId),
+              eq(checklistEntries.enrollmentId, isi.enrollmentId),
+              eq(checklistEntries.semesterId, isi.semesterId),
+            ),
+          );
+        const nilai = new Map(baris.map((b) => [b.nodeId, keTingkat(b.level)]));
+
+        const elemen = simpul
+          .filter((s) => s.kind === "element" && s.parentId === null)
+          .map((e) => {
+            const subelemen = anakKind(e.id, "outcome").flatMap((capaian) =>
+              anakKind(capaian.id, "subelement").map((sub) => ({
+                id: sub.id,
+                kode: sub.kode,
+                judul: sub.judul,
+                tp: anakKind(sub.id, "objective").map((tp) => ({
+                  id: tp.id,
+                  kode: tp.kode,
+                  judul: tp.judul,
+                  level: nilai.get(tp.id) ?? null,
+                })),
+              })),
+            );
+            const semuaTp = subelemen.flatMap((s) => s.tp);
+            const berisi = semuaTp.filter((tp) => tp.level !== null).length;
+            return {
+              id: e.id,
+              kode: e.kode,
+              judul: e.judul,
+              persen: semuaTp.length === 0 ? 0 : Math.floor((berisi * 100) / semuaTp.length),
+              subelemen,
+            };
+          });
+
+        return { bisaDiubah: enrollment.status === "aktif", elemen };
+      },
+      db,
+    );
+  });
+}

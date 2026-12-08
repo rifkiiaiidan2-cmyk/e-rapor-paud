@@ -8,9 +8,9 @@
  *    Lembaga = organization, jadi institution_id bertipe text mengikuti id Better Auth.
  * 2. Tabel aplikasi: institution_profiles, access_tokens, quota_changes, audit_logs (langkah 2),
  *    curriculum_versions dan curriculum_nodes (langkah 3), lalu academic_years, semesters, classes,
- *    class_teachers, students, dan enrollments (langkah 4). Sisanya (reports, print_jobs, ...)
- *    menyusul pada langkah berikutnya sesuai docs/prd/Spesifikasi-teknis.md bagian
- *    "Skema database".
+ *    class_teachers, students, dan enrollments (langkah 4), lalu checklist_entries (langkah 5).
+ *    Sisanya (reports, print_jobs, ...) menyusul pada langkah berikutnya sesuai
+ *    docs/prd/Spesifikasi-teknis.md bagian "Skema database".
  *
  * Aturan: perubahan skema SELALU lewat migrasi baru (`pnpm db:generate`, lalu `pnpm db:migrate`).
  * Jangan mengedit migrasi lama, jangan memakai `drizzle-kit push`.
@@ -600,6 +600,61 @@ export const enrollments = pgTable(
     uniqueIndex("enrollments_anak_tahun_idx").on(t.studentId, t.academicYearId),
     index("enrollments_kelas_idx").on(t.classId),
     index("enrollments_lembaga_idx").on(t.institutionId),
+  ],
+);
+
+/* ------------------------------------------------------------------ *
+ * 5. Ceklis TP per anak (langkah 5, F05 dan F06; Rancangan L05-1)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Nilai ceklis satu sel: satu anak (lewat enrollment), satu TP, satu semester.
+ *
+ * Keputusan rancangan L05-1 nomor 1: sel yang DIKOSONGKAN tetap punya baris dengan level NULL,
+ * bukan baris yang dihapus. Alasannya `client_updated_at` harus tetap tersimpan, supaya kiriman
+ * lama dari antrean tanpa sinyal yang datang belakangan tidak menghidupkan lagi nilai yang sudah
+ * dikosongkan (perubahan terakhir menang, keputusan 2). Karena itu kolom level boleh NULL —
+ * berbeda dari DDL PRD yang `level not null`; ini disengaja.
+ *
+ * Keputusan 6: tidak ada audit per sel (audit ceklis hanya untuk isi massal, L05-5).
+ *
+ * Kunci asing memakai restrict semuanya: nilai rapor anak tidak boleh ikut terhapus saat
+ * enrollment, semester, atau simpul kurikulum dihapus (aturan T-011 untuk curriculum_nodes).
+ * Tabel ini berlembaga, jadi RLS dipasang migrasi rls_ceklis.
+ */
+export const checklistEntries = pgTable(
+  "checklist_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "restrict" }),
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => enrollments.id, { onDelete: "restrict" }),
+    semesterId: uuid("semester_id")
+      .notNull()
+      .references(() => semesters.id, { onDelete: "restrict" }),
+    /** simpul TP (kind = 'objective'); kunci asing restrict sesuai aturan T-011 */
+    nodeId: uuid("node_id")
+      .notNull()
+      .references(() => curriculumNodes.id, { onDelete: "restrict" }),
+    /** KM, SM, K; NULL = sel dikosongkan (keputusan 1), bukan baris yang dihapus */
+    level: text("level"),
+    /** jam perangkat saat guru mengubah sel; pembanding "perubahan terakhir menang" */
+    clientUpdatedAt: timestamp("client_updated_at", { withTimezone: true }).notNull(),
+    updatedBy: text("updated_by")
+      .notNull()
+      .references(() => user.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("checklist_entries_level_check", sql`${t.level} is null or ${t.level} in ('KM','SM','K')`),
+    /* Satu baris per sel; dasar upsert "on conflict" di layanan ceklis. */
+    uniqueIndex("checklist_entries_sel_idx").on(t.enrollmentId, t.semesterId, t.nodeId),
+    /* Membaca seluruh kelas untuk satu sub-elemen (matriks G3). */
+    index("checklist_entries_semester_node_idx").on(t.semesterId, t.nodeId),
+    index("checklist_entries_lembaga_idx").on(t.institutionId),
   ],
 );
 

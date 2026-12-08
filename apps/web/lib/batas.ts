@@ -100,6 +100,12 @@ export const BATAS = {
    * ---------------------------------------------------------------- */
   /** PRD layar A4: "Satu baris satu anak, sampai 200 baris" */
   barisImpor: 200,
+  /**
+   * Ceklis TP (Rancangan L05-1, layar G3): jumlah sel satu kiriman. Antrean tanpa sinyal
+   * mengirim perubahan yang menumpuk, jadi batas ini menjaga satu permintaan tetap ringan;
+   * lebih dari ini ditolak VALIDATION dan sisa sel dikirim pada kiriman berikutnya.
+   */
+  selCeklisPerKirim: 200,
 } as const;
 
 export type NamaBatas = keyof typeof BATAS;

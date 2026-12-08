@@ -2,12 +2,12 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-08, oleh: agent (laporan 028)
+Diperbarui: 2026-12-08, oleh: backend-rapor (laporan 029)
 
 ## Sekarang
 
-- Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
-- Sedang dikerjakan: RLS sebelum langkah 5 SELESAI — L04-1 ([025]) dan L04-2 A+B+C ([026]-[028]; T-039..T-042 ditutup, web memakai erapor_app). Berikutnya: langkah 5, ceklis kelas di HP dan laptop. Sisa langkah 4: A8 (DITUNDA), pasfoto/NIK (menunggu rancangan enkripsi). Terbuka lain: T-005 (langkah 12).
+- Langkah aktif: 5. Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal (langkah 4 diterima kecuali A8 ditunda dan pasfoto/NIK menunggu enkripsi; RLS selesai)
+- Sedang dikerjakan: L05-1 server ceklis SELESAI (laporan 029, menunggu tinjauan): tabel checklist_entries + RLS, simpanSelCeklis, bacaMatriksCeklis, bacaCeklisAnak, penjaga koneksi. Rencana sisa langkah 5 (rancangan menyusul satu per satu): L05-2 layar G3 ceklis per TP (laptop tabel + papan ketik, HP satu TP per layar); L05-3 antrean tanpa sinyal (Dexie, kirim 600 ms, StatusSimpan, e2e luring); L05-4 G2 ceklis per anak (F06, persen per elemen); L05-5 G1 Kelas saya + "Isi kosong dengan SM" (konfirmasi + audit checklist.bulk_fill). Terbuka: T-005 (langkah 12).
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -17,7 +17,7 @@ Diperbarui: 2026-12-08, oleh: agent (laporan 028)
 | 2 | Masuk, aktivasi token dan isian awal PAUD (M0, M6), peran, undangan guru, `authorize`, buat token minimal | F01, F17 | Tes matriks hak akses lulus; token sekali pakai | diterima (002-006, 008). M3 dan M5 baru tampil, menunggu SMTP dan two-factor (langkah 12) |
 | 3 | Template kurikulum: skema JSON, validator, impor, halaman pengelola | F04 | Contoh Data template terimpor dan pohonnya tampil | diterima (007, 009, 010). SARAN P3 (T-012..T-014) ditutup di 011, T-015 di 012; menunggu tinjauan |
 | 4 | Tahun ajaran, semester, kelas, guru, anak, identitas, impor Excel, batas kuota | F02, F03, F17 | Impor 30 anak < 1 menit, baris salah ditandai, kuota tidak terlampaui | dikerjakan (014-016 server, 30 anak 0,11 dtk; 018 layar A1, A2, A5, A6; 019-021 diterima; 022 A4 + T-033, T-034; 023 A7 + T-035 diterima; 024 T-037, T-038). Sisa: A8 (ditunda), pasfoto |
-| 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | belum |
+| 5 | Ceklis kelas di HP dan laptop, simpan otomatis, antrean tanpa sinyal | F05, F06 | Tes ujung ke ujung tanpa sinyal lalu tersinkron lulus | dikerjakan (029 server ceklis: tabel, simpan, baca matriks dan per anak; layar dan antrean menyusul) |
 | 6 | Data semester, kokurikuler, tumbuh kembang | F07, F08 | Isian tersimpan, peringatan rentang tampil | belum |
 | 7 | Bank narasi, penyusunan narasi, ganti dan edit kalimat | F09, F10, F12 | Semua tes unit algoritma lulus | belum |
 | 8 | Anti-kembar, pengajuan, persetujuan, status, log audit | F11, F13, F19 | Paragraf kembar menahan pengajuan (tes e2e) | belum |
@@ -55,6 +55,8 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-08 A7 dan T-035 (laporan 023): layar /pengaturan memakai layanan `bacaPengaturanLembaga`/`ubahPengaturanLembaga` (hak `lembaga.kelola`); ubah = satu transaksi + audit `institution.update` berisi NAMA kolom, bukan nilai. Alamat mengikuti struktur M6 (jalan, kelurahan, kecamatan; kota/provinsi dibaca saja). NPSN tepat 8 angka lewat `POLA_NPSN` di A7 DAN M6. Komponen kit baru `PilihSegmen`. Impor hanya menawarkan kelas di tahun ajaran yang belum berakhir (layar + server).
 - 2026-12-08 T-037 dan T-038 (laporan 024): "hari ini" SELALU tanggal WIB lewat `apps/web/lib/tanggal.ts` (`hariIni()`, `tanggalWib()`, Intl en-CA Asia/Jakarta), bukan `toISOString()`. Langkah 5 ke atas (simpan ceklis, batas refleksi, tanggal cetak) wajib memakainya; hitungan kolom date murni (lib/impor/anak.ts:411/433, server/validasi.ts:17, akademik.ts:98) tetap UTC. Foto layar: `pnpm siapkan-foto` (+ `--bersihkan`) lalu `pnpm foto /rute [--penuh] [--sesi <berkas>]`; layar baru TIDAK menambah skrip foto sendiri.
 - 2026-12-08 L04-2 A+B (laporan 026, 027): `db.ts` menambah `dbApp` (erapor_app, tunduk RLS) dan `dbPlatform` (BYPASSRLS); `db` (pemilik) tinggal untuk migrasi, tes, skrip. Layanan berlembaga memakai `dbApp` dan tiap kueri dibungkus `denganLembaga` (termasuk `scoped.ts`), jadi kueri yang lupa konteks GAGAL TERTUTUP, bukan bocor (diuji rls.test.ts). `dbPlatform` HANYA di `token.ts`, `kurikulum.ts`, dan `db.ts` (T-040): keanggotaan sesi, pilih-peran (`bacaKeanggotaan` di lembaga.ts), akademik, dan seluruh `undangan.ts` memakai koneksi aplikasi; undangan berjalan di `denganLembaga` dengan lembaga dari `invitation.organization_id` (T-041). Bagian C (laporan 028): `db` di server/db.ts MENJADI pool erapor_app (`dbApp` alias objek yang SAMA), koneksi pemilik tinggal di `db/uji.ts` (`dbPemilik`) dan di skrip, dan `koneksi-peran.test.ts` menjaga peran tiap pool. Langkah 5+: kueri berlembaga WAJIB di `denganLembaga`.
+- 2026-12-08 Pemilik produk, ceklis: (1) anak berstatus keluar/lulus tidak muncul di ceklis kelas dan selnya tidak bisa diubah; isian lamanya tetap terbaca di halaman anak. (2) Semester PAUD tidak punya tanggal pasti, jadi ceklis TIDAK dikunci menurut tanggal; kedua semester tahun ajaran kelas boleh diisi, penguncian hanya lewat status rapor (langkah 8). Semester bawaan yang dibuka layar ditanyakan saat rancangan L05-2.
+- 2026-12-08 RLS (L04-1, L04-2): web = erapor_app, setiap kueri berlembaga di denganLembaga, dbPlatform hanya token.ts + kurikulum.ts (dijaga penjaga-koneksi.test.ts mulai L05-1), tabel baru wajib RLS (rls.test.ts katalog).
 ## Butuh keputusan pemilik produk: (kosong)
 ## Data yang belum siap
 - (Sudah siap) Teks seluruh TP ada di packages/curriculum/buku-lacp-paud-2025.json: 266 TP, 45 sub-elemen (baca README-nya). Bank narasi baru draf; isi final disusun bersama praktisi PAUD sebelum langkah 7 dianggap selesai.

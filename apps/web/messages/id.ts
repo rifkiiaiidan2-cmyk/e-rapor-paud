@@ -85,6 +85,17 @@ export const TEKS = {
         : `Sisa kuota ${sisa} anak, sedangkan ${diminta} anak ingin ditambahkan. Kurangi jumlahnya, atau hubungi penjual map untuk menambah kuota.`,
     kuotaBelumAktif: "Lembaga ini belum punya token aktif, jadi belum bisa menambah anak. Aktifkan token lebih dulu.",
     anakTidakDiKelas: "Anak ini tidak terdaftar di kelas itu pada tahun ajaran ini.",
+    /* Ceklis TP (langkah 5, layar G1 sampai G3; Rancangan L05-1) */
+    selCeklisKosong: "Belum ada sel ceklis yang dikirim. Pilih nilai KM, SM, atau K dulu.",
+    selCeklisTerlaluBanyak: (batas: number) =>
+      `Satu kiriman paling banyak ${batas} sel ceklis. Kirim ulang sisanya setelah ini.`,
+    semesterBukanTahunAjaranKelas:
+      "Semester itu bukan semester tahun ajaran kelas ini. Muat ulang layar lalu pilih semester yang benar.",
+    semesterCeklisTidakAda: "Semester itu tidak ada di lembaga Anda. Muat ulang layar lalu coba lagi.",
+    subelemenCeklisTidakAda:
+      "Sub-elemen itu tidak ada di kurikulum tahun ajaran kelas ini. Muat ulang layar lalu coba lagi.",
+    levelCeklisTidakSah: "Nilai ceklis hanya KM, SM, atau K.",
+    waktuCeklisTidakSah: "Waktu simpan ceklis belum benar. Muat ulang layar lalu coba lagi.",
   },
   token: {
     berhasilDibuat: "Token dibuat. Berikan kode ini kepada PAUD bersama map rapor.",
