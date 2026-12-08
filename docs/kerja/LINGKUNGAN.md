@@ -32,6 +32,8 @@ Rahasia hanya di `.env` (diabaikan git). `.env.example` berisi nama variabel den
 
 ```
 DATABASE_URL=postgres://erapor:erapor@localhost:5432/erapor
+DATABASE_URL_APP=postgres://erapor_app:erapor_app@localhost:5432/erapor
+DATABASE_URL_PLATFORM=postgres://erapor_platform:erapor_platform@localhost:5432/erapor
 BETTER_AUTH_SECRET=ganti-dengan-acak-32-karakter
 BETTER_AUTH_URL=http://localhost:3000
 S3_ENDPOINT=http://localhost:9000
@@ -42,6 +44,23 @@ SUPER_ADMIN_EMAILS=rifkiiaiidan2@example.invalid
 ```
 
 `SUPER_ADMIN_EMAILS` diisi pemilik produk sendiri di `.env`; contoh di atas sengaja tidak valid.
+
+Tiga URL basis data sejak Rancangan L04-1 (migrasi 0006):
+
+| Variabel | Peran | Dipakai untuk |
+|---|---|---|
+| `DATABASE_URL` | `erapor` (pemilik/superuser) | migrasi, skrip (`db:migrate`, `buat-pengelola`, `siapkan-foto`), fixture tes. Melewati RLS |
+| `DATABASE_URL_APP` | `erapor_app` | proses web untuk lembaga. Tunduk RLS: tanpa konteks lembaga, tidak melihat baris apa pun |
+| `DATABASE_URL_PLATFORM` | `erapor_platform` | pengelola platform dan aktivasi token. BYPASSRLS, bukan superuser |
+
+Peran dan kebijakannya dibuat migrasi; **kata sandinya tidak ada di migrasi**. Kata sandi dipasang
+ulang dari kedua URL itu setiap kali `pnpm db:migrate` (atau `siapkanDb` di tes) dijalankan, jadi
+**setelah menarik commit L04-1 jalankan `pnpm db:migrate` sekali**. Mengganti kata sandi = ubah
+URL di `.env` lalu jalankan `pnpm db:migrate` lagi.
+
+Catatan produksi: migrasi dijalankan peran superuser (dibutuhkan untuk membuat peran BYPASSRLS),
+sedangkan proses web hanya menerima `DATABASE_URL_APP` dan `DATABASE_URL_PLATFORM` — `DATABASE_URL`
+tidak diberikan ke proses web.
 
 Satu `.env` saja, di AKAR repo. Berkas itu dimuat `next.config.mjs` (lewat `loadEnvConfig`) dan `apps/web/scripts/muat-env.mjs` untuk skrip Node; jangan membuat `apps/web/.env` atau `.env.local` — salinan kedua mudah tertinggal dan membuat nilai di server berbeda dari nilai di skrip. Di CI berkas ini tidak ada; nilainya datang dari env job (`.github/workflows/ci.yml`).
 

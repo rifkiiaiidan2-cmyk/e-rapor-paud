@@ -14,7 +14,8 @@ import {
   semesters,
   user,
 } from "@/db/schema";
-import { db, URL_DATABASE } from "@/server/db";
+import { aturSandiPeran } from "@/scripts/peran-db";
+import { db, URL_DATABASE, URL_DATABASE_APP, URL_DATABASE_PLATFORM } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
 import type { PeranLembaga } from "@/server/peran";
 
@@ -42,9 +43,20 @@ export async function cekDb(): Promise<boolean> {
 
 export const dbSiap = await cekDb();
 
-/** Menerapkan migrasi yang belum jalan (idempoten). */
+/**
+ * Menerapkan migrasi yang belum jalan (idempoten), lalu memasang kata sandi peran erapor_app dan
+ * erapor_platform (Rancangan L04-1). Kata sandi tidak ada di migrasi, jadi langkah kedua ini yang
+ * membuat peran aplikasi bisa dipakai tes.
+ */
 export async function siapkanDb(): Promise<void> {
   await migrate(db, { migrationsFolder: BERKAS_MIGRASI });
+  const klien = new Client({ connectionString: URL_DATABASE });
+  await klien.connect();
+  try {
+    await aturSandiPeran(klien, URL_DATABASE_APP, URL_DATABASE_PLATFORM);
+  } finally {
+    await klien.end();
+  }
 }
 
 /**

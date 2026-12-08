@@ -10,6 +10,19 @@ import * as schema from "@/db/schema";
  */
 export const URL_DATABASE = process.env.DATABASE_URL ?? "postgres://erapor:erapor@localhost:5432/erapor";
 
+/**
+ * Dua peran basis data aplikasi (Rancangan L04-1, migrasi 0006). Keduanya belum dipakai proses web
+ * di sini: pool dan `db` di bawah masih koneksi pemilik (DATABASE_URL), dan pemakaian peran baru
+ * dipasang di L04-2. Nilai bawaannya sama dengan scripts/konstanta.ts.
+ *   erapor_app       tunduk RLS: tanpa konteks lembaga, tidak melihat baris apa pun.
+ *   erapor_platform  BYPASSRLS: pengelola platform dan aktivasi token.
+ */
+export const URL_DATABASE_APP =
+  process.env.DATABASE_URL_APP ?? "postgres://erapor_app:erapor_app@localhost:5432/erapor";
+
+export const URL_DATABASE_PLATFORM =
+  process.env.DATABASE_URL_PLATFORM ?? "postgres://erapor_platform:erapor_platform@localhost:5432/erapor";
+
 const simpananGlobal = globalThis as unknown as { __eraporPool?: Pool };
 
 export const pool: Pool = simpananGlobal.__eraporPool ?? new Pool({ connectionString: URL_DATABASE, max: 10 });

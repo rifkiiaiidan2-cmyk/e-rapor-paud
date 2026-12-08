@@ -23,6 +23,10 @@ jobs:
     env:
       # Tes integrasi di CI memakai layanan postgres di bawah (wajib jalan, tidak dilewati).
       DATABASE_URL: postgres://erapor:erapor@localhost:5432/erapor
+      # Dua peran aplikasi (Rancangan L04-1). Perannya dibuat migrasi 0006, kata sandinya dipasang
+      # siapkanDb/db:migrate dari URL ini, jadi layanan postgres tidak perlu diubah.
+      DATABASE_URL_APP: postgres://erapor_app:erapor_app@localhost:5432/erapor
+      DATABASE_URL_PLATFORM: postgres://erapor_platform:erapor_platform@localhost:5432/erapor
       # Rahasia contoh, hanya untuk CI. Produksi memakai nilai sungguhan di server.
       BETTER_AUTH_SECRET: rahasia-ci-erapor-paud-jangan-dipakai-di-produksi
       BETTER_AUTH_URL: http://localhost:3000
