@@ -47,9 +47,10 @@ Satu sesi untuk satu tugas. Instruksi lengkap tiap peran ada di dua tempat yang 
 
 Pekerjaan ini ditinjau oleh model lain yang hanya membaca ringkasan, bukan seluruh kode. Karena itu:
 1. Awal tugas: baca `docs/kerja/STATUS.md` dan bagian Terbuka di `docs/kerja/TINJAUAN.md`.
-2. Akhir tugas: `pnpm periksa` lolos, tulis `docs/kerja/laporan/NNN-judul.md` (bentuk dari `000-contoh.md`, maksimal 40 baris), perbarui STATUS.md, lalu SATU commit `[NNN] judul`.
+2. Akhir tugas: `pnpm periksa` lolos, tulis `docs/kerja/laporan/NNN-judul.md` (bentuk dari `000-contoh.md`, maksimal 40 baris), perbarui STATUS.md, jalankan `pnpm periksa --cepat` sekali lagi (langkah "laporan" menolak laporan lebih dari 40 baris), lalu SATU commit `[NNN] judul`.
 3. Semua yang menyimpang, belum selesai, atau berisiko ditulis di laporan. Yang tidak ditulis dianggap tidak ada, dan bila ditemukan peninjau, laporan dianggap tidak jujur.
 4. `docs/kerja/TINJAUAN.md` hanya ditulis peninjau. Agent tidak mengubahnya.
+5. Rancangan tugas (mulai langkah 5): peninjau menulis `docs/kerja/tugas/LNN-n-judul.md` sebelum tugas dikerjakan. Rancangan itu kontrak: keputusan desain, skema, kasus tepi, dan tes penerimaannya diikuti apa adanya. Tes di folder `tes/` rancangan disalin tanpa mengubah `expect`. Kalau rancangan bertentangan dengan kode, PRD, atau DESIGN.md, berhenti di bagian itu, tulis di laporan "Butuh keputusan", dan kerjakan bagian lain. Agent tidak mengubah berkas rancangan.
 
 ## Perintah
 

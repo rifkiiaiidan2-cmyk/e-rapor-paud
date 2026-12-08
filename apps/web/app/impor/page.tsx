@@ -24,9 +24,11 @@ import { FormImpor, type KelasTujuan } from "./impor";
  * kuota. Pembacaan berkas dan penyimpanan dikerjakan server action di server/actions/impor.ts
  * (pratinjauImporAnakAction, simpanImporAnakAction) yang memeriksa hak akses sendiri.
  *
- * Kelas tujuan dikumpulkan dari SELURUH tahun ajaran lembaga, bukan hanya tahun yang sedang
- * berjalan: impor sering dipakai untuk menyusulkan data tahun lalu. Bila hanya ada satu tahun
- * ajaran, namanya tidak diulang di setiap pilihan.
+ * Kelas tujuan dikumpulkan dari SEMUA tahun ajaran lembaga yang BELUM BERAKHIR (butir tinjauan
+ * T-035a). Sebelumnya tahun ajaran yang sudah lewat ikut ditawarkan, sehingga admin bisa tidak
+ * sengaja mengimpor anak ke kelas tahun lalu; anaknya lalu tidak muncul di A1 tahun berjalan.
+ * Aturan yang sama diperiksa ulang di server (pratinjauImporAnak/simpanImporAnak), karena layar
+ * bisa dilewati. Nama tahun ajaran tidak diulang di setiap pilihan bila hanya ada satu.
  */
 export default async function HalamanImpor() {
   const ctx = await konteksSesi();
@@ -43,9 +45,15 @@ export default async function HalamanImpor() {
   if (!tahun.ok) redirect("/");
 
   const { nama: namaLembaga, kuota } = ringkas.data;
-  const kelas = await kumpulkanKelas(ctx, tahun.data);
+  const { kelas, adaYangBerakhir } = await kumpulkanKelas(ctx, tahun.data);
 
-  const menu = menuPeran(ctx.peran, "/impor");
+  /*
+   * Butir tinjauan T-035b: menu samping menandai halaman ini aktif. Menu kepala satuan tidak
+   * memuat Impor (DESIGN.md bagian 6), jadi akun yang memakai menu itu menandai Kelas dan anak —
+   * layar asal tautan impor. Tanpa ini tidak ada satu pun item menu yang menyala di /impor.
+   */
+  const aktif = menuPeran(ctx.peran, "/impor").laptop.some((m) => m.href === "/impor") ? "/impor" : "/kelas-anak";
+  const menu = menuPeran(ctx.peran, aktif);
   const jabatan = ctx.peran.includes("kepala_satuan") ? NAMA_PERAN.kepala_satuan : NAMA_PERAN.admin;
   /* Kaki menu samping menyebut semester berjalan dari tahun ajaran terbaru, sama seperti A1. */
   const terbaru = tahun.data.at(-1);
@@ -63,8 +71,8 @@ export default async function HalamanImpor() {
       {kelas.length === 0 ? (
         <div className="px-4 pb-8 pt-4 lg:px-7 lg:pt-6">
           <Kosong
-            judul={TEKS.imporAnak.tanpaKelas}
-            keterangan={TEKS.imporAnak.tanpaKelasKet}
+            judul={adaYangBerakhir ? TEKS.imporAnak.tanpaKelasBerakhir : TEKS.imporAnak.tanpaKelas}
+            keterangan={adaYangBerakhir ? TEKS.imporAnak.tanpaKelasBerakhirKet : TEKS.imporAnak.tanpaKelasKet}
             aksi={
               <TautanTombol href="/kelas-anak" ragam="utama">
                 {TEKS.imporAnak.keKelasAnak}
@@ -80,12 +88,18 @@ export default async function HalamanImpor() {
 }
 
 /**
- * Kelas tujuan impor: seluruh kelas lembaga, urut tahun ajaran lalu nama kelas.
- * Nama tahun ajaran ikut di pilihan hanya bila lembaganya punya lebih dari satu tahun ajaran.
+ * Kelas tujuan impor: kelas lembaga di tahun ajaran yang BELUM BERAKHIR, urut tahun ajaran lalu
+ * nama kelas (butir tinjauan T-035a). Tahun ajaran yang tanggal selesainya sudah lewat dilewati,
+ * dan jumlah yang dilewati dikembalikan supaya keadaan kosong bisa menjelaskan sebabnya.
  */
-async function kumpulkanKelas(ctx: Konteks, tahun: TahunAjaranTampil[]): Promise<KelasTujuan[]> {
+async function kumpulkanKelas(
+  ctx: Konteks,
+  tahun: TahunAjaranTampil[],
+): Promise<{ kelas: KelasTujuan[]; adaYangBerakhir: boolean }> {
+  const hariIni = new Date().toISOString().slice(0, 10);
+  const belumBerakhir = tahun.filter((t) => t.selesai >= hariIni);
   const perTahun = await Promise.all(
-    tahun.map(async (t) => {
+    belumBerakhir.map(async (t) => {
       const hasil = await daftarKelas(ctx, { academicYearId: t.id });
       if (!hasil.ok) return [];
       return hasil.data.map((k) => ({
@@ -96,5 +110,6 @@ async function kumpulkanKelas(ctx: Konteks, tahun: TahunAjaranTampil[]): Promise
       }));
     }),
   );
-  return perTahun.flat();
+  const kelas = perTahun.flat();
+  return { kelas, adaYangBerakhir: kelas.length === 0 && tahun.length > belumBerakhir.length };
 }

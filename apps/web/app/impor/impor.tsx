@@ -149,11 +149,20 @@ export function FormImpor({ kelas, kuota }: { kelas: KelasTujuan[]; kuota: Kuota
 
       <div className="hidden lg:block">
         <div className="border-b border-garis bg-kertas px-7 py-3.5">
+          {/*
+            Butir tinjauan T-035b: remah mulai dari "Kelas dan anak", karena /impor dibuka dari
+            sana (kepala A2) dan menu kepala satuan tidak memuat Impor. Sebelumnya remah dimulai
+            dari "Impor", sehingga tidak ada jalan kembali yang terlihat.
+          */}
           <Remah
             item={
               langkah === "unggah"
-                ? [{ label: TEKS.menu.impor }]
-                : [{ href: "/impor", label: TEKS.menu.impor }, { label: TEKS.imporAnak.remahPeriksa }]
+                ? [{ href: "/kelas-anak", label: TEKS.menu.kelasDanAnak }, { label: TEKS.menu.impor }]
+                : [
+                    { href: "/kelas-anak", label: TEKS.menu.kelasDanAnak },
+                    { href: "/impor", label: TEKS.menu.impor },
+                    { label: TEKS.imporAnak.remahPeriksa },
+                  ]
             }
           />
         </div>

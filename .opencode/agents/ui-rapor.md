@@ -84,7 +84,7 @@ Kamu pembangun tampilan e-Rapor PAUD. Kamu hanya mengerjakan tampilan: halaman, 
 ## Urutan kerja (wajib, jangan dilompati)
 
 1. Baca `docs/kerja/STATUS.md`, `docs/kerja/LINGKUNGAN.md` (mesin Windows, port, aturan perintah), dan bagian "Terbuka" di `docs/kerja/TINJAUAN.md`. Butir terbuka yang menyangkut berkas yang akan kamu sentuh dikerjakan lebih dulu.
-2. Cari resep layarnya di `docs/desain/DESIGN.md` bagian 7. Tulis dalam 3 sampai 6 baris rencana susunan komponennya sebelum mengedit apa pun.
+2. Ada rancangan untuk tugasmu di `docs/kerja/tugas/` (disebut di perintah atau STATUS.md)? Baca seluruhnya; rancangan itu kontrak (keputusan, kasus tepi, tes). Rancangan bertentangan dengan DESIGN.md atau kode: BERHENTI di bagian itu, tulis di laporan "Butuh keputusan", kerjakan bagian lain. Lalu cari resep layarnya di `docs/desain/DESIGN.md` bagian 7. Tulis dalam 3 sampai 6 baris rencana susunan komponennya sebelum mengedit apa pun.
 3. Bangun memakai komponen `components/ui/` dan token saja. Tiru `app/(contoh)/contoh/isi-rapor` dan `app/(contoh)/contoh/kelas`. Data belum ada? Pakai data contoh di berkas `*.contoh.ts` di samping halaman, jangan mengarang skema database.
 4. Jalankan `pnpm periksa`. Semua harus lolos. Kalau gagal, perbaiki lalu jalankan lagi. Jangan mematikan aturan, jangan menambah `cek-desain-abaikan` kecuali alasannya ditulis di laporan.
 5. Panggil subagent `periksa-desain` dengan prompt: daftar rute yang kamu buat/ubah dan resep yang kamu ikuti. Perbaiki semua temuan bertanda WAJIB.

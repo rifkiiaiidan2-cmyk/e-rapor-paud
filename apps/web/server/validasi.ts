@@ -5,6 +5,7 @@
  * objek Date: tanggal lahir dan tanggal tahun ajaran tidak boleh bergeser karena zona waktu.
  */
 import { z } from "zod";
+import { BATAS, POLA_NPSN } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,3 +18,18 @@ export function tanggalSah(nilai: string): boolean {
 }
 
 export const SkemaTanggal = z.string().refine(tanggalSah, TEKS.galat.tanggalTidakSah);
+/**
+ * NPSN: tepat 8 angka, boleh dikosongkan (keputusan pemilik produk 2026-12-08, layar A7).
+ *
+ * Dipakai bersama oleh skema aktivasi M6 (server/layanan/token.ts) dan skema A7
+ * (server/layanan/lembaga.ts). Tempatnya di sini, bukan di salah satu layanan, supaya kedua
+ * layanan tidak saling mengimpor. Aturan bentuknya satu sumber di lib/batas.ts (POLA_NPSN).
+ *
+ * Cabang "kosong" perlu karena NPSN boleh dikosongkan dan layar mengirim teks kosong, bukan
+ * undefined, saat admin menghapus isinya (pola yang sama dengan SkemaNisn di layanan anak).
+ */
+export const SkemaNpsn = z
+  .string()
+  .trim()
+  .max(BATAS.npsn, TEKS.galat.npsnTidakSah)
+  .refine((nilai) => nilai === "" || POLA_NPSN.test(nilai), TEKS.galat.npsnTidakSah);

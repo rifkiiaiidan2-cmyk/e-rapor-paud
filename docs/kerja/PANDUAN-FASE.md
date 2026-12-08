@@ -4,6 +4,7 @@ Berkas ini untuk Anda, bukan untuk agent. Agent bekerja dari `STATUS.md`, PRD di
 
 ## Cara kerja setiap tugas
 
+0. Mulai langkah 5: sebelum tugas baru, buka Claude Code dan ketik **rancang tugas langkah N** (atau `/rancang-tugas`). Claude menulis `docs/kerja/tugas/LNN-n-judul.md` (keputusan, skema, kasus tepi, tes penerimaan) dan memberi perintah siap tempel, termasuk model (flash atau v4-pro) dan effort. Perbaikan dari TINJAUAN tidak butuh rancangan.
 1. Buka DeepSeek Harness di workspace `C:\Users\rifki\e-rapor-paud\app`, buat sesi baru, lalu ketik: **Pakai skill `<agent>`. `<perintah>`**, dengan agent dan perintah dari tabel di bawah. Contoh: "Pakai skill backend-rapor. Kerjakan langkah 1 di STATUS.md". Satu sesi untuk satu tugas. (Di OpenCode: pilih agent dengan Tab, lalu ketik perintahnya.)
 2. Agent bekerja, menjalankan `pnpm periksa`, menulis laporan di `docs/kerja/laporan/`, dan membuat satu commit `[NNN] judul`. Agent tidak melakukan push; unggah ke GitHub dilakukan setelah tinjauan bersih (`git push`, atau minta Claude).
 3. Buka Claude Code di folder yang sama dan ketik **periksa kerja opencode**. Claude menulis temuan ke `docs/kerja/TINJAUAN.md`.

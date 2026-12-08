@@ -10,7 +10,7 @@
  * --cepat  lewati tes (untuk perulangan saat mengerjakan; sebelum commit jalankan tanpa --cepat)
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const cepat = process.argv.includes("--cepat");
 const pkg = existsSync("package.json") ? JSON.parse(readFileSync("package.json", "utf8")) : { scripts: {} };
@@ -75,9 +75,28 @@ function git(args) {
   return r.status === 0 ? r.stdout.trim() : "";
 }
 
+/**
+ * T-036: laporan agent maksimal 40 baris (AGENTS.md, Serah terima no. 2). Laporan 001-022 lahir
+ * sebelum aturan ini diperiksa mesin, jadi hanya nomor 023 ke atas yang dihitung.
+ */
+const BATAS_LAPORAN = 40;
+const LAPORAN_DIPERIKSA_MULAI = 23;
+function periksaLaporan() {
+  const folder = "docs/kerja/laporan";
+  const ekor = [];
+  for (const berkas of existsSync(folder) ? readdirSync(folder) : []) {
+    const nomor = Number(berkas.match(/^(\d{3})-.*\.md$/)?.[1]);
+    if (!(nomor >= LAPORAN_DIPERIKSA_MULAI)) continue;
+    const baris = readFileSync(`${folder}/${berkas}`, "utf8").replace(/\s+$/, "").split(/\r?\n/).length;
+    if (baris > BATAS_LAPORAN) ekor.push(`${folder}/${berkas}: ${baris} baris, maksimal ${BATAS_LAPORAN}. Ringkas: Berkas per folder, Keputusan maksimal 5 butir.`);
+  }
+  return { nama: "laporan", lolos: ekor.length === 0, detik: 0, ekor };
+}
+
 const langkah = [];
 langkah.push(ada("typecheck") ? jalankan("typecheck", `${RUN} typecheck`) : { nama: "typecheck", lolos: false, ekor: ["script typecheck belum ada di package.json"] });
 langkah.push(jalankan("cek:desain", "node scripts/cek-desain.mjs"));
+langkah.push(periksaLaporan());
 if (!cepat && ada("test")) {
   const t = jalankan("test", `${RUN} test`);
   t.jumlah = hitungTes(t.keluaran);

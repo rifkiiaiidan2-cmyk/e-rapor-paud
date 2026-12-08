@@ -11,7 +11,7 @@ import {
   type LembagaAktivasi,
   type ProgramPaud,
 } from "@/lib/aktivasi";
-import { BATAS } from "@/lib/batas";
+import { BATAS, POLA_NPSN } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -27,15 +27,17 @@ export function FormDataPaud({ kode, kuota }: { kode: string; kuota: number }) {
   const [alamat, setAlamat] = useState("");
   const [kepala, setKepala] = useState("");
   const [setuju, setSetuju] = useState(false);
-  const [galat, setGalat] = useState<{ nama?: string; setuju?: string }>({});
+  const [galat, setGalat] = useState<{ nama?: string; npsn?: string; setuju?: string }>({});
 
   function lanjut(peristiwa: FormEvent<HTMLFormElement>) {
     peristiwa.preventDefault();
-    const temuan: { nama?: string; setuju?: string } = {};
+    const temuan: { nama?: string; npsn?: string; setuju?: string } = {};
     if (nama.trim().length < 2) temuan.nama = TEKS.galat.namaBelumBenar;
+    /* NPSN opsional, tetapi bila diisi tepat 8 angka (keputusan A7; server memeriksa hal yang sama). */
+    if (npsn.trim() !== "" && !POLA_NPSN.test(npsn.trim())) temuan.npsn = TEKS.galat.npsnTidakSah;
     if (!setuju) temuan.setuju = TEKS.galat.setujuBelumDicentang;
     setGalat(temuan);
-    if (temuan.nama || temuan.setuju) return;
+    if (temuan.nama || temuan.npsn || temuan.setuju) return;
 
     const lembaga: LembagaAktivasi = {
       nama: nama.trim(),
@@ -76,6 +78,7 @@ export function FormDataPaud({ kode, kuota }: { kode: string; kuota: number }) {
             maxLength={BATAS.npsn}
             value={npsn}
             onChange={(peristiwa) => setNpsn(peristiwa.target.value.replace(/\D/g, ""))}
+            galat={galat.npsn}
           />
           <BidangPilih
             label={TEKS.aktivasi.labelProgram}

@@ -1,13 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { utils, write as tulisXlsx, type WorkBook } from "xlsx";
-import { auditLogs, enrollments, students } from "@/db/schema";
+import { academicYears, auditLogs, enrollments, students } from "@/db/schema";
 import {
   buatKelasUji,
   buatLembagaUji,
   buatPengguna,
   buatTahunAjaranUji,
   buatTokenAktifUji,
+  buatVersiKurikulumUji,
   dbSiap,
   konteksUji,
   kosongkanDb,
@@ -381,5 +383,49 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     if (!simpan.ok) expect(simpan.code).toBe("VALIDATION");
     /* tidak ada satu baris pun yang tersimpan: kuota tetap utuh */
     expect(await hitungKuotaTerpakai(db, lembaga)).toBe(0);
+  });
+
+  /**
+   * Butir tinjauan T-035a: kelas dari tahun ajaran yang SUDAH BERAKHIR tidak boleh dijadikan
+   * tujuan impor. Sebelumnya admin bisa tidak sengaja mengimpor ke tahun lalu, dan anaknya tidak
+   * muncul di A1 tahun berjalan. Diuji di pratinjau DAN di simpan, karena layar bisa dilewati.
+   */
+  it("T-035a: kelas dari tahun ajaran yang sudah berakhir ditolak VALIDATION di pratinjau dan simpan", async () => {
+    const { kelas, admin, lembaga } = await siapkanLembaga(5);
+
+    /* Tahun ajaran yang tanggal selesainya sudah lewat, beserta satu kelasnya. */
+    const versiId = await buatVersiKurikulumUji();
+    const tahunLaluId = randomUUID();
+    await db.insert(academicYears).values({
+      id: tahunLaluId,
+      institutionId: lembaga,
+      name: "2024/2025",
+      startsOn: "2024-07-01",
+      endsOn: "2025-06-30",
+      curriculumVersionId: versiId,
+    });
+    const kelasLalu = await buatKelasUji(lembaga, tahunLaluId, "Kelompok A", "4-5");
+
+    const isi = berkas([JUDUL, barisData(1)]);
+
+    const pratinjau = await pratinjauImporAnak(admin, { classId: kelasLalu }, isi);
+    expect(pratinjau.ok).toBe(false);
+    if (!pratinjau.ok) {
+      expect(pratinjau.code).toBe("VALIDATION");
+      expect(pratinjau.message).toContain("2024/2025");
+      expect(pratinjau.fields?.classId).toBe(pratinjau.message);
+    }
+
+    const simpan = await simpanImporAnak(admin, {
+      classId: kelasLalu,
+      baris: [{ baris: 2, fullName: "Anak Tahun Lalu", nickname: "Lalu", birthDate: "2021-04-12", sex: "P" }],
+    });
+    expect(simpan.ok).toBe(false);
+    if (!simpan.ok) expect(simpan.code).toBe("VALIDATION");
+
+    /* tidak ada anak yang tersimpan, dan kelas tahun berjalan tetap bisa dipakai */
+    expect(await db.select().from(students)).toHaveLength(0);
+    const tahunIni = await pratinjauImporAnak(admin, { classId: kelas }, isi);
+    expect(tahunIni.ok, tahunIni.ok ? "" : tahunIni.message).toBe(true);
   });
 });

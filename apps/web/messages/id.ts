@@ -63,6 +63,8 @@ export const TEKS = {
     nisnPanjang: "NISN paling panjang 10 angka.",
     /* Butir tinjauan T-034b: NISN yang sah selalu 10 angka, tanpa huruf atau tanda hubung. */
     nisnTidakSah: "NISN harus 10 angka. Tulis angkanya saja, tanpa spasi atau tanda hubung.",
+    /* Keputusan pemilik produk 2026-12-08 (A7): NPSN opsional, tetapi bila diisi tepat 8 angka. */
+    npsnTidakSah: "NPSN harus 8 angka. Tulis angkanya saja, tanpa spasi atau tanda hubung.",
     anakKeTidakSah: "Anak ke- harus bilangan bulat 1 sampai 20.",
     teleponTidakSah: "Nomor telepon hanya boleh angka, spasi, tanda hubung, dan tanda tambah.",
     statusAnakTidakSah: "Keadaan anak hanya aktif, keluar, atau lulus.",
@@ -531,6 +533,10 @@ export const TEKS = {
     tanpaKelas: "Belum ada kelas. Buat kelas dulu di menu Kelas dan anak.",
     tanpaKelasKet:
       "Impor selalu menulis ke satu kelas, jadi kelasnya harus ada lebih dulu. Buat tahun ajaran dan kelasnya, lalu kembali ke halaman ini.",
+    /* Butir tinjauan T-035a: kelas dari tahun ajaran yang sudah berakhir tidak ditawarkan. */
+    tanpaKelasBerakhir: "Semua kelas ada di tahun ajaran yang sudah berakhir",
+    tanpaKelasBerakhirKet:
+      "Anak baru hanya bisa diimpor ke kelas di tahun ajaran yang belum berakhir, supaya anaknya langsung muncul di Kelas dan anak tahun berjalan. Buat kelas di tahun ajaran baru lebih dulu.",
     keKelasAnak: "Buka Kelas dan anak",
     tarikBerkas: "Tarik berkas Excel ke sini",
     bantuanBerkas: (batas: number) => `Format .xlsx sesuai templat. Satu baris satu anak, sampai ${batas} baris.`,
@@ -601,11 +607,74 @@ export const TEKS = {
       kolomWajibHilang: (kolom: string[]) =>
         `Kolom wajib belum ada di berkas: ${kolom.join(", ")}. Unduh templat lalu salin judul kolomnya.`,
       kelasTidakDipilih: "Pilih kelas tujuan dulu sebelum memeriksa berkas.",
+      /**
+       * Butir tinjauan T-035a: kelas dari tahun ajaran yang sudah berakhir ditolak di layar DAN
+       * di server (pratinjauImporAnak/simpanImporAnak), supaya anak tidak masuk ke tahun lalu.
+       */
+      tahunAjaranBerakhir: (nama: string) =>
+        `Kelas ini ada di tahun ajaran ${nama} yang sudah berakhir, jadi anak baru tidak bisa diimpor ke sana. Pilih kelas di tahun ajaran yang belum berakhir.`,
       kuotaTidakCukup: (sisa: number, diminta: number) =>
         `Sisa kuota ${sisa} anak, sedangkan ${diminta} anak siap diimpor. Impor sebagian dengan memperbaiki berkas, atau hubungi penjual map untuk menambah kuota.`,
       tidakAdaYangSiap: "Tidak ada baris yang siap diimpor. Perbaiki baris bermasalah di Excel lalu unggah lagi.",
       pratinjauKedaluwarsa:
         "Pratinjau ini sudah tidak berlaku karena data berubah. Unggah berkasnya lagi untuk memeriksa ulang.",
+    },
+  },
+
+  /* Layar A7 Pengaturan lembaga (resep DESIGN.md 7.9 + panel baca-saja) */
+  pengaturan: {
+    judul: "Pengaturan lembaga",
+    sub: "Dipakai di sampul map, kepala rapor, dan hasil cetak",
+    kelompokIdentitas: "Identitas lembaga",
+    labelNama: "Nama lembaga",
+    bantuanNama: "Tercetak di sampul map dan kepala rapor.",
+    labelNpsn: "NPSN",
+    bantuanNpsn: "8 angka. Kosongkan bila belum ada.",
+    labelProgram: "Program",
+    labelKepala: "Kepala satuan",
+    bantuanKepala: "Namanya tercetak di rapor sebagai kepala satuan.",
+    labelAlamatJalan: "Alamat lengkap",
+    bantuanAlamatJalan: "Jalan dan nomor. Kelurahan dan kecamatan diisi di bidang di bawahnya.",
+    labelKelurahan: "Kelurahan",
+    labelKecamatan: "Kecamatan",
+    labelKotaProvinsi: "Kota atau kabupaten dan provinsi",
+    bantuanKotaProvinsi: "Berasal dari data aktivasi, jadi ditampilkan saja di layar ini.",
+    labelTelepon: "Nomor telepon",
+    bantuanTelepon: "Nomor yang bisa dihubungi, misalnya 0812-3456-7890.",
+    kelompokCetak: "Cetak",
+    labelUkuranKertas: "Ukuran kertas",
+    labelCaraCetak: "Cara cetak",
+    caraSatuSisi: "Satu sisi",
+    caraBolakBalik: "Bolak-balik",
+    bantuanCaraCetak: "Bolak-balik menghemat kertas: halaman ganjil dan genap tercetak pada satu lembar.",
+    labelBatasRefleksi: "Batas refleksi orang tua",
+    bantuanBatasRefleksi: "Halaman 7 dicetak setelah batas ini. Isi 1 sampai 30.",
+    satuanBatasRefleksi: "hari setelah terbit",
+    catatanCetak: "Perubahan ukuran kertas dan cara cetak berlaku untuk cetak berikutnya. Rapor yang sudah tercetak tidak berubah.",
+    tokenJudul: "Token dan kuota",
+    /** "Token TMLT… · aktif sejak 15 Juli 2025"; tanggal kosong bila token belum pernah diaktifkan */
+    tokenBaris: (kode: string, aktifSejak: string | null) =>
+      aktifSejak ? `Token ${kode} · aktif sejak ${aktifSejak}` : `Token ${kode}`,
+    tokenBelumAktif: "Lembaga ini belum punya token aktif, jadi kuota anak belum bisa dihitung.",
+    bantuanKuota:
+      "Satu kuota = satu anak (satu map), berlaku sampai anak lulus. Kuota ditambah dengan membeli map ke penjual.",
+    tombolHubungiPenjual: "Hubungi penjual map",
+    /** pesan WhatsApp ke penjual: nama lembaga + kode token TERSAMAR, bukan kode utuh */
+    pesanPenjual: (nama: string, kode: string) =>
+      `Halo, saya admin ${nama}. Kode token kami ${kode}. Kami ingin menambah kuota anak.`,
+    /** lembaga yang belum punya token aktif tidak menyebut kode apa pun */
+    pesanPenjualTanpaKode: (nama: string) =>
+      `Halo, saya admin ${nama}. Lembaga kami belum punya token aktif. Kami ingin membeli map rapor.`,
+    kelompokPerjanjian: "Perjanjian pemrosesan data",
+    disetujuiPada: (tanggal: string) => `Disetujui ${tanggal}`,
+    perjanjianBelum: "Perjanjian pemrosesan data belum disetujui di lembaga ini.",
+    tombolSimpan: "Simpan pengaturan",
+    berhasil: "Pengaturan tersimpan. Cetak berikutnya memakai pengaturan baru.",
+    galat: {
+      namaPendek: "Nama lembaga paling sedikit 2 huruf.",
+      batasRefleksiTidakSah: "Batas refleksi harus bilangan bulat 1 sampai 30 hari.",
+      /** daftar galat di atas formulir; tiap butir menautkan bidangnya (DESIGN.md 7.9) */
+      ringkas: (jumlah: number) => (jumlah === 1 ? "1 isian perlu diperbaiki:" : `${jumlah} isian perlu diperbaiki:`),
     },
   },
 

@@ -51,11 +51,24 @@ export const BATAS = {
   namaTahunAjaran: 20,
 
   /* ---------------------------------------------------------------- *
-   * Lembaga (aktivasi M6, layar M6-3)
+   * Lembaga (aktivasi M6, pengaturan A7)
    * ---------------------------------------------------------------- */
   namaLembaga: 120,
   namaKepala: 120,
-  npsn: 20,
+  /**
+   * NPSN = tepat 8 angka (keputusan pemilik produk 2026-12-08, butir A7). Sama seperti NISN,
+   * batas panjangnya dibuat sama dengan panjang NPSN yang sah supaya layar berhenti menerima
+   * ketikan pada 8 karakter. Sebelumnya 20 karena belum ada aturan bentuknya.
+   */
+  npsn: 8,
+  /** batas refleksi orang tua, dalam hari sesudah rapor terbit (1 sampai 30) */
+  batasRefleksi: 30,
+  /**
+   * Panjang ketikan bidang batas refleksi. Bidangnya memakai type="number", yang di peramban
+   * mengabaikan maxLength, tetapi cek:desain (T-031) menuntut setiap Bidang punya batas panjang:
+   * dua digit cukup untuk 1 sampai 30, jadi angka yang lebih panjang tidak pernah ditampilkan.
+   */
+  batasRefleksiDigit: 2,
 
   /* ---------------------------------------------------------------- *
    * Akun, undangan, dan token
@@ -100,3 +113,13 @@ export type NamaBatas = keyof typeof BATAS;
  * "kosong ATAU cocok pola ini"; pola di sini hanya untuk isian yang terisi.
  */
 export const POLA_NISN = /^\d{10}$/;
+
+/**
+ * Bentuk NPSN yang sah: tepat 8 angka. Sama seperti POLA_NISN: dipakai bersama oleh skema Zod
+ * aktivasi M6 (server/layanan/token.ts), skema A7 (server/layanan/lembaga.ts), dan kedua layarnya,
+ * supaya aturannya tidak bisa berbeda diam-diam.
+ *
+ * NPSN boleh dikosongkan (lembaga baru kadang belum punya), jadi pemanggil memeriksa
+ * "kosong ATAU cocok pola ini"; pola di sini hanya untuk isian yang terisi.
+ */
+export const POLA_NPSN = /^\d{8}$/;

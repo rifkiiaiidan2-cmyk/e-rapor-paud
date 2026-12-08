@@ -19,6 +19,7 @@ import { wajibBoleh } from "@/server/authorize";
 import { db as dbBawaan, type BasisData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
+import { SkemaNpsn } from "@/server/validasi";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -64,7 +65,8 @@ export const SkemaAktifkanToken = z.object({
   lembaga: z.object({
     nama: z.string().trim().min(2).max(BATAS.namaLembaga),
     program: z.enum(["KB", "TK", "TPA", "SPS", "POS PAUD"]),
-    npsn: z.string().trim().max(BATAS.npsn).optional(),
+    /* NPSN: opsional, tetapi bila diisi tepat 8 angka — aturan yang sama dengan layar A7. */
+    npsn: SkemaNpsn.optional(),
     alamatJalan: z.string().trim().max(BATAS.alamatJalan).optional(),
     kelurahan: z.string().trim().max(BATAS.kelurahan).optional(),
     kecamatan: z.string().trim().max(BATAS.kecamatan).optional(),

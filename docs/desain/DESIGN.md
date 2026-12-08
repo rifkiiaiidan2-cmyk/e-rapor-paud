@@ -133,6 +133,7 @@ Di HP, tabel lebar digulir menyamping di dalam kotaknya (`TabelData` sudah begit
 | `BidangPanjang` | Formulir.tsx | Bidang beberapa baris: alamat lembaga (M6-1), catatan kepala sekolah, refleksi orang tua | Menulis `textarea` sendiri tanpa label |
 | `BidangCentang` | Formulir.tsx | Satu kotak centang berlabel: persetujuan pemrosesan data (M6-1), pilihan ganda di dialog | Pilihan KM/SM/K (itu selalu radio) |
 | `BidangSandi` | Sandi.tsx | Bidang kata sandi dengan tombol tampilkan/sembunyikan: M1, M2, M6-2 | Memblokir tempel (paste) |
+| `PilihSegmen` | PilihSegmen.tsx | Pilihan sedikit dan saling meniadakan berbentuk segmen: ukuran kertas A4/F4 dan cara cetak satu sisi/bolak-balik (A7), tumbuh kembang K/C/B, jenis kelamin | Pilihan banyak (itu `BidangCentang`); KM/SM/K di tabel ceklis (itu `BarisCeklis`/`ButirCeklisHP`) |
 | `Panel` | Panel.tsx | Satu panel putih di layar masuk dan aktivasi (M0–M5) | Membungkus layar setelah masuk (itu Kerangka) |
 | `TautanTombol` | Tombol.tsx | Tautan yang tampil sebagai tombol karena berpindah halaman ("Aktifkan PAUD dengan token", "Kembali ke halaman masuk") | Tombol untuk aksi; untuk aksi pakai `Tombol` |
 | `BarisPilihan` | BarisPilihan.tsx | Baris lebar penuh berjudul + keterangan + panah: memilih peran/lembaga (M4) | Daftar anak (itu GrupAnak/BarisAnak) |
@@ -146,7 +147,6 @@ Komponen di bawah ini **belum ada di kit** tetapi sudah digambar di berkas FigCr
 
 | Komponen baru | Berkas | Kapan dipakai | Bentuk (lihat halaman Komponen di FigCraft) |
 |---|---|---|---|
-| `PilihSegmen` | PilihSegmen.tsx | Pilihan bebas berbentuk segmen: tumbuh kembang K/C/B, jenis kelamin, ukuran kertas, peran aktif | Sama dengan segmen `ButirCeklisHP` (tepi 1,5px garis-kontrol, terpilih bg-map teks putih tebal, min-h-sentuh), opsi diberikan lewat props. HP: label di atas. Laptop: label kiri lebar tetap, segmen 64px per opsi. Radio asli; untuk pilihan ganda (K1-D) checkbox asli |
 | `BarisCeklisAnak` | Ceklis.tsx | Ceklis per TP (G3) di laptop: satu baris per anak | `BarisCeklis` dengan nama anak di kolom teks dan kolom No kosong; baris yang sedang difokus papan ketik `bg-pita-muda` |
 | `PilihanKalimat` | PilihanKalimat.tsx | Ganti kalimat (G2-G): varian dari bank narasi + "Tulis sendiri" | Daftar radio asli; tiap opsi kotak `rounded-sedang border-garis-kontrol p-3`, terpilih `border-2 border-map bg-pita-muda`; teks kalimat `font-rapor text-narasi`, keterangan "Dipakai n anak" `text-keterangan text-tinta-redup` |
 | `Dialog` | Dialog.tsx | Konfirmasi, kembalikan dengan catatan, undang guru (A5), ganti kalimat di HP | Radix Dialog. Ragam `tengah` (bawaan), `bawah` (lembar bawah, sudut atas saja), `penuh` (Lihat rapor). Panel `bg-kertas p-5 border-garis`, latar `bg-map/60`, judul `text-judul-kecil font-bold`, tombol tutup 44px, kaki panel rata kanan. `DialogTutup` = tombol Batal |

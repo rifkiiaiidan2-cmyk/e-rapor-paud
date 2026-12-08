@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { BATAS } from "@/lib/batas";
-import { accessTokens, classes, enrollments, quotaChanges, students } from "@/db/schema";
+import { academicYears, accessTokens, classes, enrollments, quotaChanges, students } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
 import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
@@ -154,6 +154,36 @@ function kePratinjau(b: BarisImpor): BarisPratinjau {
   };
 }
 
+/** Tanggal hari ini sebagai 'YYYY-MM-DD', bentuk yang sama dengan kolom date. */
+function hariIni(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Butir tinjauan T-035a: kelas tujuan impor HARUS berada di tahun ajaran yang belum berakhir.
+ *
+ * Sebelumnya kelas dari semua tahun ajaran boleh dipilih, sehingga admin bisa tidak sengaja
+ * mengimpor anak ke kelas tahun ajaran yang sudah lewat. Anak itu tidak muncul di A1 tahun
+ * berjalan (daftar A1 hanya satu tahun ajaran), jadi datanya seperti hilang.
+ *
+ * Aturan ini dipasang di server, bukan hanya di layar, karena layar bisa dilewati (Server Action
+ * dipanggil langsung). Dipanggil SESUDAH wajibKelasTerlihat, jadi kelas lembaga lain sudah
+ * dijawab FORBIDDEN lebih dulu dan tidak ada beda pesan yang membocorkan keberadaan kelas itu.
+ */
+async function wajibTahunAjaranBelumBerakhir(ctx: Konteks, classId: string, db: PangkalanData): Promise<void> {
+  const institutionId = lembagaAktif(ctx);
+  const [baris] = await db
+    .select({ selesai: academicYears.endsOn, nama: academicYears.name })
+    .from(classes)
+    .innerJoin(academicYears, eq(academicYears.id, classes.academicYearId))
+    .where(and(eq(classes.id, classId), milikLembaga(institutionId, classes.institutionId)));
+  if (!baris) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+  if (baris.selesai < hariIni()) {
+    const pesan = TEKS.imporAnak.galat.tahunAjaranBerakhir(baris.nama);
+    lempar(galat("VALIDATION", pesan, { classId: pesan }));
+  }
+}
+
 /** Sisa kuota tanpa mengunci baris token: untuk pratinjau, bukan untuk keputusan akhir. */
 async function sisaKuota(db: PangkalanData, institutionId: string): Promise<KuotaToken | null> {
   const [token] = await db
@@ -187,6 +217,7 @@ export async function pratinjauImporAnak(
     const institutionId = lembagaAktif(ctx);
     const isi = SkemaPratinjauImporAnak.parse(input);
     await wajibKelasTerlihat(ctx, isi.classId, db);
+    await wajibTahunAjaranBelumBerakhir(ctx, isi.classId, db);
 
     let terbaca;
     try {
@@ -273,6 +304,8 @@ export async function simpanImporAnak(
         .from(classes)
         .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
       if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+      /* T-035a: tahun ajaran diperiksa ULANG di dalam transaksi, sesudah kelasnya dipastikan ada. */
+      await wajibTahunAjaranBelumBerakhir(ctx, isi.classId, tx);
 
       /* Kunci token aktif: semua penambahan anak lembaga ini berbaris di sini. */
       const [token] = await tx

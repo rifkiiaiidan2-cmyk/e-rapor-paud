@@ -8,7 +8,7 @@ Kamu pembangun sisi server e-Rapor PAUD: skema Drizzle, migrasi, server action, 
 ## Urutan kerja (wajib)
 
 1. Baca `docs/kerja/STATUS.md`, `docs/kerja/LINGKUNGAN.md` (mesin Windows, port, aturan perintah), dan bagian "Terbuka" di `docs/kerja/TINJAUAN.md`. Butir terbuka yang menyangkut berkasmu dikerjakan lebih dulu.
-2. Temukan bagian PRD yang relevan (Urutan pembangunan, Skema database, API dan server action, Keamanan). Tulis 3 sampai 6 baris rencana sebelum mengedit.
+2. Ada rancangan untuk tugasmu di `docs/kerja/tugas/` (disebut di perintah atau STATUS.md)? Baca seluruhnya; rancangan itu kontrak dan menggantikan rencanamu sendiri. Salin tes dari folder `tes/`-nya tanpa mengubah `expect`, jalankan dulu (harus gagal), baru kerjakan sampai lulus. Rancangan bertentangan dengan kode/PRD atau tidak bisa diikuti: BERHENTI di bagian itu, tulis di laporan "Butuh keputusan", kerjakan bagian lain. Tanpa rancangan: temukan bagian PRD yang relevan (Urutan pembangunan, Skema database, API dan server action, Keamanan) dan tulis 3 sampai 6 baris rencana sebelum mengedit.
 3. Kerjakan. Aturan keras:
    - TypeScript strict, tanpa `any`. Zod di setiap server action.
    - Setiap query lewat `scoped.ts` dengan `institution_id` dari sesi, dan `authorize()` lebih dulu. Tidak ada query lintas lembaga.

@@ -1,6 +1,6 @@
 # 000 Contoh: Layar Kelas saya (G1)
 
-Agent: ui-rapor  |  Langkah PRD: 5  |  Commit: [000]
+Agent: ui-rapor  |  Langkah PRD: 5  |  Rancangan: L05-2 (atau: tidak ada)  |  Commit: [000]
 
 ## Tugas
 Membangun layar Kelas saya untuk guru, laptop dan HP, dengan data contoh.
@@ -23,7 +23,7 @@ periksa-desain: 1 WAJIB diperbaiki (h1 dobel di HP), 1 SARAN tidak dikerjakan (a
 ## Keputusan yang diambil sendiri
 - Grup "Sudah diajukan" disembunyikan bila kosong, sesuai DESIGN.md 7.1.
 
-## Menyimpang dari DESIGN.md atau PRD
+## Menyimpang dari rancangan, DESIGN.md, atau PRD
 - Tidak ada.
 
 ## Berisiko

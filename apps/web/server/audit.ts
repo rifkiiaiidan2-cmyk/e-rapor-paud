@@ -34,7 +34,13 @@ export type AksiAudit =
   | "student.import"
   | "curriculum.import"
   /* T-016: akun guru lahir dari tautan undangan, bukan dari pendaftaran bebas. */
-  | "invitation.accept";
+  | "invitation.accept"
+  /*
+   * Pengaturan lembaga (A7): nama, NPSN, program, alamat, telepon, dan setelan cetak. PRD bagian
+   * "Log audit wajib" tidak menyebutnya, tetapi nama lembaga dan kepala satuan tercetak di rapor,
+   * jadi perubahannya harus bisa ditelusuri seperti perubahan data lain.
+   */
+  | "institution.update";
 
 export interface EntriAudit {
   institutionId?: string | null;
