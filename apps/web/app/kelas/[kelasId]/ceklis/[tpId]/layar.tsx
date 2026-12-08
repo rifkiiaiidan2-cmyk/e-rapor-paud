@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BarisCeklisAnak, ButirCeklisAnakHP, KOLOM_ANAK, NAMA_TINGKAT, TINGKAT, type Tingkat } from "@/components/ui/Ceklis";
 import { BidangPilih, Kosong } from "@/components/ui/Formulir";
 import { KepalaLaptop } from "@/components/ui/Kerangka";
-import { Remah } from "@/components/ui/Navigasi";
+import { KepalaHP, Remah } from "@/components/ui/Navigasi";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan, StatusSimpan } from "@/components/ui/Umpan";
 import { cn } from "@/lib/cn";
@@ -20,9 +20,12 @@ import { usePengirimCeklis } from "../pengirim";
  * Layar ini KLIEN karena nilai sel berubah tanpa memuat ulang halaman. Semua data awal datang
  * dari halaman server (layanan di server/layanan/ceklis.ts); layar tidak membaca basis data.
  *
- * Pilihan TP dan semester mengganti URL (bukan menyimpan state), jadi tautannya bisa dibagikan
- * dan tombol kembali peramban bekerja seperti biasa. Sebelum berpindah, perubahan yang belum
- * terkirim dikirim dulu supaya klik terakhir tidak hilang.
+ * Pindah TP (Rancangan L05-4 keputusan 8): di dalam SATU SUB-ELEMEN pindahnya dilakukan di klien —
+ * state + window.history.pushState, tanpa memuat server — karena halaman sudah membawa seluruh TP
+ * dan nilainya. Dengan begitu guru bisa mengisi walau sinyalnya putus, dan tombol Kembali peramban
+ * tetap bekerja lewat popstate. Pindah ke sub-elemen lain (dan pindah semester) tetap navigasi
+ * biasa: datanya belum ada di layar, jadi butuh sinyal. Tanpa sinyal layar TIDAK berpindah dan
+ * menampilkan Catatan perhatian, supaya guru tidak mengira isiannya hilang.
  */
 
 export interface OpsiPilih {
@@ -30,25 +33,45 @@ export interface OpsiPilih {
   label: string;
 }
 
+/** Tautan ke TP lain. `id` dipakai layar untuk tahu apakah tujuannya masih di sub-elemen ini. */
+export interface TautanTp {
+  id: string;
+  href: string;
+}
+
+/** Satu TP di sub-elemen yang sedang dibuka; seluruhnya sudah ada di layar sejak halaman dimuat. */
+export interface TpSekitar {
+  id: string;
+  judul: string;
+  /** nomor TP di dalam ELEMEN, 1 sampai n (rancangan keputusan 4) */
+  posisi: number;
+  /** jumlah anak yang sudah terisi di TP ini */
+  terisi: number;
+}
+
 export interface PropsLayarCeklis {
   classId: string;
   semesterId: string;
+  /** TP yang dimuat server; menjadi TP aktif sampai guru memilih TP lain di sub-elemen ini */
   tpId: string;
   namaKelas: string;
-  /** teks TP: judul kepala layar di laptop, h2 di HP */
-  judulTp: string;
-  /** sub kepala laptop: elemen · sub-elemen · TP i dari n */
-  sub: string;
-  terisi: number;
-  jumlahAnak: number;
-  anak: { enrollmentId: string; nama: string; panggilan: string }[];
-  /** nilai tersimpan saat halaman dibuka; kunci "enrollmentId|nodeId" */
-  awal: Record<string, Tingkat | null>;
   /** pemilik antrean di perangkat: `${userId}|${institutionId}` dari sesi */
   pemilik: string;
+  /** judul elemen, untuk sub kepala layar */
+  judulElemen: string;
+  /** "A.I Mengenal Ajaran Agama": kode + judul sub-elemen */
+  labelSubelemen: string;
+  /** jumlah TP satu ELEMEN, penyebut "TP i dari n" */
+  totalDalamElemen: number;
+  /** seluruh TP sub-elemen ini, urut kurikulum */
+  tpSekitar: TpSekitar[];
+  jumlahAnak: number;
+  anak: { enrollmentId: string; nama: string; panggilan: string }[];
+  /** nilai tersimpan saat halaman dibuka, SEMUA TP sub-elemen ini; kunci "enrollmentId|nodeId" */
+  awal: Record<string, Tingkat | null>;
   semesterPilihan: OpsiPilih[];
   tpPilihan: OpsiPilih[];
-  tautan: { sebelumnya: string | null; berikutnya: string | null; selesai: string };
+  tautan: { sebelumnya: TautanTp | null; berikutnya: TautanTp | null; selesai: string };
 }
 
 /**
@@ -58,18 +81,25 @@ export interface PropsLayarCeklis {
  */
 const TOMBOL_TINGKAT: Record<string, number> = { "1": 0, "2": 1, "3": 2 };
 
+/** Id TP dari alamat halaman: segmen terakhir "/kelas/<kelasId>/ceklis/<tpId>". */
+function idTpDariPath(pathname: string): string | null {
+  const bagian = pathname.split("/").filter(Boolean);
+  return bagian.length > 0 ? (bagian[bagian.length - 1] ?? null) : null;
+}
+
 export function LayarCeklis({
   classId,
   semesterId,
   tpId,
   namaKelas,
-  judulTp,
-  sub,
-  terisi,
+  pemilik,
+  judulElemen,
+  labelSubelemen,
+  totalDalamElemen,
+  tpSekitar,
   jumlahAnak,
   anak,
   awal,
-  pemilik,
   semesterPilihan,
   tpPilihan,
   tautan,
@@ -91,6 +121,28 @@ export function LayarCeklis({
   useEffect(() => {
     if (penanda.current) penanda.current.dataset.ceklisHidup = "ya";
   }, []);
+
+  /**
+   * TP yang sedang dibuka. `null` berarti "ikut TP dari server".
+   *
+   * Tanpa effect penyelaras: pindah TP dari SERVER (sub-elemen atau semester lain) mengganti `key`
+   * komponen di halaman, jadi state ini ikut lahir ulang dan tidak bisa tertinggal.
+   */
+  const idSekitar = useMemo(() => new Set(tpSekitar.map((tp) => tp.id)), [tpSekitar]);
+  const [tpDipilih, setTpDipilih] = useState<string | null>(null);
+  const tpAktif = tpDipilih !== null && idSekitar.has(tpDipilih) ? tpDipilih : tpId;
+  const aktif = tpSekitar.find((tp) => tp.id === tpAktif);
+
+  const judulTp = aktif?.judul ?? "";
+  const posisi = aktif?.posisi ?? 1;
+  const terisi = aktif?.terisi ?? 0;
+  const sub = TEKS.ceklisPerTp.sub(judulElemen, labelSubelemen, posisi, totalDalamElemen);
+
+  /**
+   * Guru menekan pindah ke halaman yang datanya belum ada di layar (sub-elemen atau semester lain)
+   * tanpa sinyal: layar tetap di tempat dan menjelaskan tujuannya.
+   */
+  const [butuhSinyal, setButuhSinyal] = useState<string | null>(null);
 
   /* Baris anak di tabel laptop, untuk memindahkan fokus papan ketik. */
   const barisRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -138,7 +190,7 @@ export function LayarCeklis({
 
     if (e.key === "0" || e.key === "Backspace") {
       e.preventDefault();
-      ubah(ini.enrollmentId, tpId, null);
+      ubah(ini.enrollmentId, tpAktif, null);
       return;
     }
 
@@ -146,7 +198,7 @@ export function LayarCeklis({
     const tingkat = urutan === undefined ? undefined : TINGKAT[urutan];
     if (tingkat === undefined || urutan === undefined) return;
     e.preventDefault();
-    ubah(ini.enrollmentId, tpId, tingkat);
+    ubah(ini.enrollmentId, tpAktif, tingkat);
     /* Fokus pindah ke anak berikutnya supaya guru bisa mengetik terus seperti mengisi absen. */
     radioBaris(baris + 1, urutan)?.focus();
   };
@@ -157,26 +209,31 @@ export function LayarCeklis({
   };
 
   /**
-   * Kirim dulu yang tertunda, baru berpindah: klik terakhir tidak boleh hilang.
+   * Navigasi yang MEMUAT SERVER: sub-elemen lain, semester lain, atau selesai.
    *
-   * Bila MASIH ada yang tertunda sesudah selesaikan() (jaringan putus atau server menolak),
-   * layar TIDAK berpindah (T-045c): antrean hanya ada di memori, jadi berpindah TP atau semester
-   * membuang isian guru tanpa jejak. Keadaan "gagal" sudah tampil di StatusSimpan, dan pengirim
-   * memasang peringatan sebelum halaman ditutup selama antrean masih berisi.
+   * Tanpa sinyal layar tidak berpindah sama sekali (keputusan 8). Peramban yang luring akan gagal
+   * memuat halaman tujuan dan meninggalkan guru di halaman galat, sedangkan isian yang masih di
+   * antrean perangkat tidak bisa dilihat lagi sampai sinyal kembali.
+   *
+   * Bila masih ada yang tertunda sesudah selesaikan() (antrean memori, server menolak), layar juga
+   * TIDAK berpindah (T-045c): di antrean memori tidak ada isian yang selamat saat halaman ditinggal.
    *
    * Pindah dari PILIHAN (select) memakai router.replace, bukan push: pilihan memang langsung
    * diterapkan, dan pada select di peramban sungguhan perubahan pilihan sesudah navigasi push
    * berjalan bersamaan dengan hidrasi halaman baru bisa memicu galat React
    * "Hydration failed ... tree hydrated but some attributes of the server rendered HTML didn't
-   * match" sehingga halaman tidak ikut berganti. replace juga menjaga riwayat tetap bersih:
-   * menekan kembali sesudah memilih semester tidak membuka pilihan yang barusan ditinggalkan.
+   * match" sehingga halaman tidak ikut berganti. replace juga menjaga riwayat tetap bersih.
    */
-  const pindah = async (href: string, cara: "push" | "replace" = "push") => {
+  const pindahJauh = async (href: string, tujuan: string, cara: "push" | "replace" = "push") => {
+    if (navigator.onLine === false) {
+      setButuhSinyal(tujuan);
+      return;
+    }
+    setButuhSinyal(null);
     /*
      * Penanda "sedang pindah" dicopot dulu. Pengiriman yang tertunda memicu render, dan render
      * ulang memanggil effect penanda di atas lagi; selama penanda masih terpasang, tes ujung ke
      * ujung akan menunggu pindahnya selesai padahal yang sebenarnya tinggal menunggu kiriman.
-     * Dicopot di sini supaya penanda hanya berarti "layar baru sudah hidup".
      */
     if (penanda.current) delete penanda.current.dataset.ceklisHidup;
     const beres = await selesaikan();
@@ -187,6 +244,47 @@ export function LayarCeklis({
     if (cara === "replace") router.replace(href);
     else router.push(href);
   };
+
+  /**
+   * Pindah ke TP lain. Di sub-elemen yang sama cukup di klien (keputusan 8): judul, sub-judul,
+   * "TP i dari n", dan nilainya sudah ada di layar, jadi tidak ada yang perlu dimuat. Isian yang
+   * belum terkirim tetap aman — pengirim tidak ikut dilepas karena komponennya tidak dimuat ulang.
+   */
+  const pindahTp = (tujuan: TautanTp, cara: "push" | "replace" = "push") => {
+    if (idSekitar.has(tujuan.id)) {
+      setButuhSinyal(null);
+      setTpDipilih(tujuan.id);
+      if (cara === "replace") window.history.replaceState(null, "", tujuan.href);
+      else window.history.pushState(null, "", tujuan.href);
+      return;
+    }
+    void pindahJauh(tujuan.href, TEKS.ceklisPerTp.tujuanSubelemen, cara);
+  };
+
+  /** Tombol utama: TP berikutnya di sub-elemen ini, atau menutup pengisian bila TP sudah habis. */
+  const lanjut = () => {
+    if (tautan.berikutnya) {
+      pindahTp(tautan.berikutnya);
+      return;
+    }
+    void pindahJauh(tautan.selesai, TEKS.ceklisPerTp.tujuanPilihanTp);
+  };
+
+  /*
+   * Tombol Kembali/Forward peramban: alamatnya sudah berganti (entri riwayat dari pushState),
+   * tetapi halaman tidak dimuat ulang, jadi TP aktif dibaca ulang dari alamat. Hanya TP di
+   * sub-elemen ini yang bisa dipulihkan di klien; alamat lain ditangani router seperti biasa.
+   */
+  useEffect(() => {
+    const saatPop = () => {
+      const id = idTpDariPath(window.location.pathname);
+      if (id === null || !idSekitar.has(id)) return;
+      setTpDipilih(id);
+      setButuhSinyal(null);
+    };
+    window.addEventListener("popstate", saatPop);
+    return () => window.removeEventListener("popstate", saatPop);
+  }, [idSekitar]);
 
   const namaAnak = (enrollmentId: string) => anak.find((a) => a.enrollmentId === enrollmentId)?.nama ?? "-";
 
@@ -199,12 +297,19 @@ export function LayarCeklis({
       label={TEKS.ceklisPerTp.labelSemester}
       pilihan={semesterPilihan}
       value={semesterId}
-      onChange={(e) => void pindah(`/kelas/${classId}/ceklis/${tpId}?semester=${e.target.value}`, "replace")}
+      onChange={(e) => void pindahJauh(`/kelas/${classId}/ceklis/${tpAktif}?semester=${e.target.value}`, TEKS.ceklisPerTp.tujuanSemester, "replace")}
     />
   );
 
   return (
     <>
+      <KepalaHP
+        judul={TEKS.ceklisPerTp.posisi(posisi, totalDalamElemen)}
+        sub={TEKS.ceklisPerTp.subHp(judulElemen, labelSubelemen)}
+        kembaliKe={`/kelas/${classId}/ceklis`}
+        labelKembali={TEKS.ceklisPerTp.remah}
+      />
+
       {/* Kepala laptop: remah + StatusSimpan sebaris, lalu judul TP dan sub-judulnya. */}
       <div className="hidden lg:block">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-garis bg-kertas px-7 py-3.5">
@@ -232,6 +337,11 @@ export function LayarCeklis({
          */}
         {jenis === "memori" && <Catatan ragam="perhatian">{TEKS.ceklisPerTp.penyimpananMemori}</Catatan>}
 
+        {/* Pindah ke sub-elemen lain butuh sinyal (keputusan 8): layar tetap di tempat. */}
+        {butuhSinyal !== null && (
+          <Catatan ragam="perhatian">{TEKS.ceklisPerTp.butuhSinyal(butuhSinyal, jenis !== "memori")}</Catatan>
+        )}
+
         {/* Sel yang ditolak server: siapa anaknya dan kenapa, bukan hanya warna. */}
         {ditolak.map((d) => (
           <Catatan key={d.enrollmentId} ragam="bahaya">
@@ -244,8 +354,11 @@ export function LayarCeklis({
           <BidangPilih
             label={TEKS.ceklisPerTp.labelTp}
             pilihan={tpPilihan}
-            value={tpId}
-            onChange={(e) => void pindah(`/kelas/${classId}/ceklis/${e.target.value}?semester=${semesterId}`)}
+            value={tpAktif}
+            onChange={(e) => {
+              const tujuan = tpPilihan.find((p) => p.nilai === e.target.value);
+              if (tujuan) pindahTp({ id: tujuan.nilai, href: `/kelas/${classId}/ceklis/${tujuan.nilai}?semester=${semesterId}` });
+            }}
           />
           {pilihanSemester()}
         </div>
@@ -289,9 +402,9 @@ export function LayarCeklis({
                        * punya SATU yang terpilih. Tanpa akhiran, baris HP yang dirender belakangan
                        * mematikan pilihan di baris laptop, sehingga laptop tampak tidak tersimpan.
                        */
-                      name={`${a.enrollmentId}-${tpId}-laptop`}
-                      nilai={nilai(a.enrollmentId, tpId)}
-                      onPilih={(t) => ubah(a.enrollmentId, tpId, t)}
+                      name={`${a.enrollmentId}-${tpAktif}-laptop`}
+                      nilai={nilai(a.enrollmentId, tpAktif)}
+                      onPilih={(t) => ubah(a.enrollmentId, tpAktif, t)}
                       sorot={barisFokus === i}
                     />
                   </div>
@@ -305,9 +418,9 @@ export function LayarCeklis({
                 <ButirCeklisAnakHP
                   key={a.enrollmentId}
                   nama={a.panggilan || a.nama}
-                  name={`${a.enrollmentId}-${tpId}-hp`}
-                  nilai={nilai(a.enrollmentId, tpId)}
-                  onPilih={(t) => ubah(a.enrollmentId, tpId, t)}
+                  name={`${a.enrollmentId}-${tpAktif}-hp`}
+                  nilai={nilai(a.enrollmentId, tpAktif)}
+                  onPilih={(t) => ubah(a.enrollmentId, tpAktif, t)}
                 />
               ))}
             </div>
@@ -321,7 +434,7 @@ export function LayarCeklis({
             ukuran="hp"
             className="flex-1 lg:flex-none"
             disabled={!tautan.sebelumnya}
-            onClick={() => tautan.sebelumnya && void pindah(tautan.sebelumnya)}
+            onClick={() => tautan.sebelumnya && pindahTp(tautan.sebelumnya)}
           >
             {TEKS.ceklisPerTp.tombolSebelumnya}
           </Tombol>
@@ -329,7 +442,7 @@ export function LayarCeklis({
             ragam="utama"
             ukuran="hp"
             className="flex-1 lg:flex-none"
-            onClick={() => void pindah(tautan.berikutnya ?? tautan.selesai)}
+            onClick={lanjut}
             data-ke-tp={tautan.berikutnya ? "berikutnya" : "selesai"}
           >
             {tautan.berikutnya ? TEKS.ceklisPerTp.tombolBerikutnya : TEKS.ceklisPerTp.tombolSelesai}

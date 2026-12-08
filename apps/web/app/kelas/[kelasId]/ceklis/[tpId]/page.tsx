@@ -22,6 +22,10 @@ import { LayarCeklis } from "./layar";
  * Nomor "TP i dari n" dihitung DI DALAM ELEMEN (rancangan keputusan 4): n = jumlah TP elemen itu,
  * bukan jumlah TP seluruh kurikulum. Tombol sebelumnya/berikutnya tetap melintasi sub-elemen dan
  * elemen menurut urutan peta.
+ *
+ * Seluruh TP satu SUB-ELEMEN dikirim sekaligus (Rancangan L05-4 keputusan 8): pindah TP di dalam
+ * sub-elemen itu dilakukan di klien, tanpa memuat server, supaya guru bisa mengisi walau sinyalnya
+ * sedang putus. Pindah ke sub-elemen lain tetap navigasi biasa.
  */
 export default async function HalamanCeklisTp({
   params,
@@ -81,7 +85,6 @@ export default async function HalamanCeklisTp({
   if (!ini) notFound();
 
   const dalamElemen = datar.filter((tp) => tp.elemen.id === ini.elemen.id);
-  const posisi = dalamElemen.findIndex((tp) => tp.id === ini.id) + 1;
 
   /* Matriks sub-elemen ini memuat anak aktif beserta nilai yang sudah tersimpan. */
   const matriks = await bacaMatriksCeklis(ctx, {
@@ -91,14 +94,31 @@ export default async function HalamanCeklisTp({
   });
   if (!matriks.ok) return bingkai(<Catatan ragam="bahaya">{matriks.message}</Catatan>);
 
-  /* Layar hanya memakai kolom TP ini; sel TP lain di sub-elemen yang sama tidak dikirim. */
+  /*
+   * Nilai tersimpan untuk SEMUA TP di sub-elemen ini, bukan hanya TP yang dibuka: pindah TP di
+   * dalam sub-elemen dilakukan di klien tanpa memuat server (Rancangan L05-4 keputusan 8), jadi
+   * nilainya harus sudah ada di layar. Kuncinya "enrollmentId|nodeId", sama seperti pengirim.
+   */
   const awal: Record<string, Tingkat | null> = {};
-  for (const sel of matriks.data.sel) {
-    if (sel.nodeId === ini.id) awal[`${sel.enrollmentId}|${ini.id}`] = sel.level;
-  }
+  for (const sel of matriks.data.sel) awal[`${sel.enrollmentId}|${sel.nodeId}`] = sel.level;
 
+  const kosongPerTp = new Map(datar.map((tp) => [tp.id, tp.kosong]));
+  const posisiDiElemen = (id: string) => dalamElemen.findIndex((tp) => tp.id === id) + 1;
+
+  /**
+   * TP satu sub-elemen yang bisa dibuka TANPA memuat server: judul, nomor di dalam elemen, dan
+   * hitungan "n dari m anak terisi". Urutannya mengikuti urutan TP di kurikulum.
+   */
+  const tpSekitar = matriks.data.tp.map((tp) => ({
+    id: tp.id,
+    judul: tp.judul,
+    posisi: posisiDiElemen(tp.id),
+    terisi: Math.max(0, peta.data.jumlahAnak - (kosongPerTp.get(tp.id) ?? 0)),
+  }));
+
+  /** Tautan ke TP tetangga; layar yang memutuskan bisa dibuka di klien atau harus memuat server. */
   const tautan = (tp: { id: string } | undefined) =>
-    tp ? `/kelas/${kelasId}/ceklis/${tp.id}?semester=${semester.id}` : null;
+    tp ? { id: tp.id, href: `/kelas/${kelasId}/ceklis/${tp.id}?semester=${semester.id}` } : null;
 
   return (
     <Kerangka
@@ -109,16 +129,11 @@ export default async function HalamanCeklisTp({
       pengguna={pengguna.nama}
       jabatan={NAMA_PERAN.guru}
     >
-      <KepalaHP
-        judul={TEKS.ceklisPerTp.posisi(posisi, dalamElemen.length)}
-        sub={TEKS.ceklisPerTp.subHp(ini.elemen.judul, `${ini.subelemen.kode} ${ini.subelemen.judul}`)}
-        kembaliKe={`/kelas/${kelasId}/ceklis`}
-        labelKembali={TEKS.ceklisPerTp.remah}
-      />
       {/*
-       * key mengganti identitas komponen setiap kali TP atau semester berganti. Tanpa itu React
-       * MEMAKAI ULANG komponen yang sama saat pindah TP atau semester (posisinya di pohon tidak
-       * berubah), sehingga nilai optimis dari TP/semester sebelumnya ikut terbawa ke layar baru.
+       * key mengganti identitas komponen setiap kali TP atau semester berganti dari SERVER (pindah
+       * sub-elemen atau semester). Tanpa itu React MEMAKAI ULANG komponen yang sama, sehingga nilai
+       * optimis dari TP/semester sebelumnya ikut terbawa. Pindah TP di dalam sub-elemen tidak
+       * mengganti key: justru state-nya yang dipakai untuk berganti TP tanpa memuat server.
        */}
       <LayarCeklis
         key={`${semester.id}-${ini.id}`}
@@ -126,18 +141,14 @@ export default async function HalamanCeklisTp({
         semesterId={semester.id}
         tpId={ini.id}
         namaKelas={kelas.data.nama}
-        judulTp={ini.judul}
-        sub={TEKS.ceklisPerTp.sub(
-          ini.elemen.judul,
-          `${ini.subelemen.kode} ${ini.subelemen.judul}`,
-          posisi,
-          dalamElemen.length,
-        )}
-        terisi={Math.max(0, peta.data.jumlahAnak - ini.kosong)}
+        pemilik={pemilik}
+        judulElemen={ini.elemen.judul}
+        labelSubelemen={`${ini.subelemen.kode} ${ini.subelemen.judul}`}
+        totalDalamElemen={dalamElemen.length}
+        tpSekitar={tpSekitar}
         jumlahAnak={peta.data.jumlahAnak}
         anak={matriks.data.anak}
         awal={awal}
-        pemilik={pemilik}
         semesterPilihan={semester.tahun.semester.map((s) => ({ nilai: s.id, label: namaSemester(s.number) }))}
         tpPilihan={datar.map((tp) => ({
           nilai: tp.id,

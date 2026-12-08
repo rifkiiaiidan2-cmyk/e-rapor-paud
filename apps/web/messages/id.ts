@@ -352,6 +352,18 @@ export const TEKS = {
      * penyimpanan diblokir). Isian tetap bisa diisi, tetapi hilang bila halaman ditutup.
      */
     penyimpananMemori: "Penyimpanan di HP tidak tersedia. Jangan tutup halaman saat sinyal putus.",
+    /**
+     * Catatan perhatian saat guru pindah ke halaman yang datanya belum ada di layar tanpa sinyal
+     * (Rancangan L05-4 keputusan 8). Pindah TP di DALAM sub-elemen tidak perlu sinyal, jadi tidak
+     * pernah memakainya. Kalimat "Isian sudah tersimpan di HP" hanya dipakai bila antreannya memang
+     * di perangkat; pada antrean memori isiannya belum tentu selamat.
+     */
+    butuhSinyal: (tujuan: string, tersimpanDiHp: boolean) =>
+      `Butuh sinyal untuk pindah ke ${tujuan}.${tersimpanDiHp ? " Isian sudah tersimpan di HP." : ""}`,
+    /** tujuan `butuhSinyal` untuk tiap jenis perpindahan yang memuat server */
+    tujuanSubelemen: "sub-elemen berikutnya",
+    tujuanSemester: "semester lain",
+    tujuanPilihanTp: "pilihan TP",
     /** teks bantuan papan ketik di bawah tabel laptop (Rancangan L05-3 keputusan 7) */
     bantuanPapanKetik:
       "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah anak, Backspace menghapus.",
