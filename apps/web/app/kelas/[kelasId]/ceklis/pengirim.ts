@@ -5,15 +5,8 @@ import { BATAS } from "@/lib/batas";
 import type { KeadaanSimpan } from "@/components/ui/Umpan";
 import type { Tingkat } from "@/components/ui/Ceklis";
 import { bukaAntrean, type AntreanPerangkat, type PerubahanPerangkat } from "@/lib/ceklis/antrean-perangkat";
-import { simpanSelCeklisAction } from "@/server/actions/ceklis";
-import {
-  kelompokkanKiriman,
-  kunciSel,
-  nilaiLayarDariHasil,
-  timpaDenganAntrean,
-  type Perubahan,
-  type SelDitolak,
-} from "./antrean";
+import { denganKunciKirim, kirimSemuaTertunda } from "@/lib/ceklis/kirim-antrean";
+import { kunciSel, nilaiLayarDariHasil, timpaDenganAntrean, type Perubahan, type SelDitolak } from "./antrean";
 
 /**
  * Pengirim simpanan ceklis per TP (Rancangan L05-3 layar G3, diganti antrean perangkat oleh
@@ -29,6 +22,9 @@ import {
  *
  * Aturan antrean ("usang", "ditolak", siapa menang) tetap di antrean.ts sebagai fungsi murni
  * dengan tesnya sendiri; berkas ini hanya menyambungkannya ke React dan ke antrean perangkat.
+ * Sejak Rancangan L05-4 misi 4 bagian yang menghubungi server dipindah ke
+ * lib/ceklis/kirim-antrean.ts, supaya SinkronCeklis di tata letak /kelas mengirim dengan fungsi
+ * yang sama (termasuk kuncinya: satu kiriman serentak per tab).
  * Satu aturan yang dijaga: PERUBAHAN YANG LEBIH BARU SELALU MENANG (T-045, T-046).
  *
  * Keadaan simpan (Rancangan L05-4 keputusan 6):
@@ -167,69 +163,52 @@ export function usePengirimCeklis({
     const antrean = await buka();
     if (!hidup.current) return 0;
 
-    const isi = await antrean.ambil({ classId, semesterId }, BATAS.selCeklisPerKirim);
-    if (isi.length === 0) {
-      setTertunda(false);
-      return 0;
-    }
-
-    let gagal: "luring" | "gagal" | null = null;
-    for (const kelompok of kelompokkanKiriman(isi, BATAS.selCeklisPerKirim)) {
-      let hasil;
-      try {
-        hasil = await simpanSelCeklisAction({
-          classId: kelompok.classId,
-          semesterId: kelompok.semesterId,
-          sel: kelompok.sel.map((p) => ({
-            enrollmentId: p.enrollmentId,
-            nodeId: p.nodeId,
-            level: p.level,
-            clientUpdatedAt: p.clientUpdatedAt,
-          })),
-        });
-      } catch {
-        /* Jaringan putus: isian tetap di antrean perangkat dan dikirim saat sinyal kembali. */
-        gagal ??= "luring";
-        continue;
-      }
-
-      if (!hasil.ok) {
-        /* Ditolak seluruhnya (mis. FORBIDDEN): jangan dihapus, coba lagi nanti. */
-        gagal ??= "gagal";
-        continue;
-      }
-
-      /* Dihapus hanya bila nilainya belum berubah lagi selama kiriman berjalan (T-046). */
-      await antrean.hapusTerkirim(kelompok.sel);
-      if (!hidup.current) return 0;
-
-      const sisa = await antrean.ambil({ classId: kelompok.classId, semesterId: kelompok.semesterId });
-      const masihTertunda = new Map<string, Perubahan>(
-        sisa.map((p) => [
-          kunciSel(p.enrollmentId, p.nodeId),
-          { enrollmentId: p.enrollmentId, nodeId: p.nodeId, level: p.level, clientUpdatedAt: p.clientUpdatedAt },
-        ]),
-      );
-      const { layar, tersimpan: baru, ditolak: tolak } = nilaiLayarDariHasil(hasil.data.sel, masihTertunda, tersimpan.current);
-      tersimpan.current = baru;
-      if (Object.keys(layar).length > 0) setNilai((lama) => ({ ...lama, ...layar }));
-      if (tolak.length > 0) setDitolak(tolak);
-    }
+    /*
+     * Kirimannya sendiri ada di lib/ceklis/kirim-antrean.ts, dipakai bersama SinkronCeklis di tata
+     * letak /kelas. Yang khas layar ini hanya dua: berhenti bila layarnya sudah ditutup, dan
+     * memperbarui nilai layar sesudah tiap kelompok dijawab server.
+     */
+    const hasil = await kirimSemuaTertunda(
+      antrean,
+      { classId, semesterId },
+      {
+        batas: BATAS.selCeklisPerKirim,
+        bolehLanjut: () => hidup.current,
+        sesudahKelompok: async ({ kelompok, jawaban }) => {
+          if (!hidup.current) return;
+          const sisa = await antrean.ambil({ classId: kelompok.classId, semesterId: kelompok.semesterId });
+          const masihTertunda = new Map<string, Perubahan>(
+            sisa.map((p) => [
+              kunciSel(p.enrollmentId, p.nodeId),
+              { enrollmentId: p.enrollmentId, nodeId: p.nodeId, level: p.level, clientUpdatedAt: p.clientUpdatedAt },
+            ]),
+          );
+          const { layar, tersimpan: baru, ditolak: tolak } = nilaiLayarDariHasil(jawaban, masihTertunda, tersimpan.current);
+          tersimpan.current = baru;
+          if (Object.keys(layar).length > 0) setNilai((lama) => ({ ...lama, ...layar }));
+          if (tolak.length > 0) setDitolak(tolak);
+        },
+      },
+    );
 
     if (!hidup.current) return 0;
 
-    const sisaAkhir = await hitungSisa();
-    setTertunda(sisaAkhir > 0);
-    if (sisaAkhir === 0) {
+    setTertunda(hasil.sisa > 0);
+    if (hasil.sisa === 0) {
+      /*
+       * Antrean bersih = semua sudah di server. Keadaan "tersimpan" juga dipasang di sini, bukan
+       * hanya sesudah kiriman berhasil, karena antrean bisa KOSONG karena dikirim SinkronCeklis
+       * (halaman lain) atau kiriman sebelumnya; tanpa ini StatusSimpan tertinggal di "menyimpan".
+       */
       setKeadaan("tersimpan");
       return 0;
     }
 
     /* Masih ada sisa: percobaan ulang menurut sebabnya, dan sisa yang lebih dari batas segera dikirim. */
-    setKeadaan(gagal === null ? "menyimpan" : keadaanSaatGagal(antrean.jenis, gagal));
-    jadwalkan(gagal === null ? JEDA_KIRIM_MS : JEDA_ULANG_MS);
-    return sisaAkhir;
-  }, [buka, classId, semesterId, hitungSisa, jadwalkan]);
+    setKeadaan(hasil.gagal === null ? "menyimpan" : keadaanSaatGagal(antrean.jenis, hasil.gagal));
+    jadwalkan(hasil.gagal === null ? JEDA_KIRIM_MS : JEDA_ULANG_MS);
+    return hasil.sisa;
+  }, [buka, classId, semesterId, jadwalkan]);
 
   /*
    * Kiriman berikutnya selalu memakai versi kirim yang TERBARU, lewat effect. Ditulis di effect
@@ -248,22 +227,34 @@ export function usePengirimCeklis({
    * sebelum kliknya mendarat tidak boleh mengembalikan nilai yang barusan dipilih guru.
    */
   const muat = useCallback(async () => {
-    const antrean = await buka();
-    if (!hidup.current) return;
-    jenisRef.current = antrean.jenis;
-    setJenis(antrean.jenis);
+    let adaIsi = false;
+    /*
+     * Pembacaan antrean ikut memegang kunci kiriman (lib/ceklis/kirim-antrean.ts). Sejak
+     * SinkronCeklis dipasang di tata letak /kelas, halaman ini bisa dibuka bersamaan dengan kiriman
+     * dari halaman lain; bila kiriman itu mendahului, antrean sudah kosong saat layar membacanya dan
+     * isian yang tersimpan di HP tidak tampil. Kuncinya berurutan, dan layar memasang kuncinya lebih
+     * dulu (tata letak memasang SinkronCeklis SESUDAH halaman), jadi pembacaan ini didahulukan.
+     */
+    await denganKunciKirim(async () => {
+      const antrean = await buka();
+      if (!hidup.current) return;
+      jenisRef.current = antrean.jenis;
+      setJenis(antrean.jenis);
 
-    const isi = await antrean.ambil({ classId, semesterId });
-    if (!hidup.current || isi.length === 0) return;
+      const isi = await antrean.ambil({ classId, semesterId });
+      if (!hidup.current || isi.length === 0) return;
 
-    setNilai((lama) => {
-      const baru = timpaDenganAntrean(lama, isi, { classId, semesterId });
-      for (const kunci of sudahDiklik.current) baru[kunci] = lama[kunci] ?? null;
-      return baru;
+      setNilai((lama) => {
+        const baru = timpaDenganAntrean(lama, isi, { classId, semesterId });
+        for (const kunci of sudahDiklik.current) baru[kunci] = lama[kunci] ?? null;
+        return baru;
+      });
+      setTertunda(true);
+      setKeadaan(navigator.onLine === false && antrean.jenis === "perangkat" ? "luring" : "menyimpan");
+      adaIsi = true;
     });
-    setTertunda(true);
-    setKeadaan(navigator.onLine === false && antrean.jenis === "perangkat" ? "luring" : "menyimpan");
-    jadwalkan(0);
+
+    if (adaIsi && hidup.current) jadwalkan(0);
   }, [buka, classId, semesterId, jadwalkan]);
 
   useEffect(() => {
