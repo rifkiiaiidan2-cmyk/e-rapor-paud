@@ -6,9 +6,10 @@ import { hariIni } from "@/lib/tanggal";
 import { academicYears, accessTokens, classes, enrollments, quotaChanges, students } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
-import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
+import { dbApp as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
+import { denganLembaga } from "@/server/rls";
 import { lembagaAktif, milikLembaga, wajibKelasTerlihat } from "@/server/scoped";
 import { SkemaTanggal } from "@/server/validasi";
 import { SkemaNisn } from "./anak";
@@ -166,16 +167,27 @@ function kePratinjau(b: BarisImpor): BarisPratinjau {
  * dipanggil langsung). Dipanggil SESUDAH wajibKelasTerlihat, jadi kelas lembaga lain sudah
  * dijawab FORBIDDEN lebih dulu dan tidak ada beda pesan yang membocorkan keberadaan kelas itu.
  */
-async function wajibTahunAjaranBelumBerakhir(ctx: Konteks, classId: string, db: PangkalanData): Promise<void> {
+async function wajibTahunAjaranBelumBerakhir(ctx: Konteks, classId: string): Promise<void> {
   const institutionId = lembagaAktif(ctx);
-  const [baris] = await db
-    .select({ selesai: academicYears.endsOn, nama: academicYears.name })
-    .from(classes)
-    .innerJoin(academicYears, eq(academicYears.id, classes.academicYearId))
-    .where(and(eq(classes.id, classId), milikLembaga(institutionId, classes.institutionId)));
-  if (!baris) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
-  if (baris.selesai < hariIni()) {
-    const pesan = TEKS.imporAnak.galat.tahunAjaranBerakhir(baris.nama);
+  type BarisTahun = { selesai: string; nama: string };
+  const [satu] = await denganLembaga<BarisTahun[]>(
+    institutionId,
+    (tx) =>
+      tx
+        .select({ selesai: academicYears.endsOn, nama: academicYears.name })
+        .from(classes)
+        .innerJoin(academicYears, eq(academicYears.id, classes.academicYearId))
+        .where(and(eq(classes.id, classId), milikLembaga(institutionId, classes.institutionId))),
+    /*
+     * Koneksi yang dipakai di sini SELALU menunjuk dbApp: denganLembaga hanya menerima koneksi
+     * dasar, bukan transaksi. Pemanggil yang sudah di dalam transaksi tetap mendapat SAVEPOINT
+     * di transaksi yang sama, jadi konteks lembaganya tidak hilang.
+     */
+    dbBawaan,
+  );
+  if (!satu) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+  if (satu.selesai < hariIni()) {
+    const pesan = TEKS.imporAnak.galat.tahunAjaranBerakhir(satu.nama);
     lempar(galat("VALIDATION", pesan, { classId: pesan }));
   }
 }
@@ -213,7 +225,7 @@ export async function pratinjauImporAnak(
     const institutionId = lembagaAktif(ctx);
     const isi = SkemaPratinjauImporAnak.parse(input);
     await wajibKelasTerlihat(ctx, isi.classId, db);
-    await wajibTahunAjaranBelumBerakhir(ctx, isi.classId, db);
+    await wajibTahunAjaranBelumBerakhir(ctx, isi.classId);
 
     let terbaca;
     try {
@@ -230,7 +242,7 @@ export async function pratinjauImporAnak(
 
     const siap = barisSiap(terbaca.baris);
     const bermasalah = barisBermasalah(terbaca.baris);
-    const kuota = await sisaKuota(db, institutionId);
+    const kuota = await denganLembaga(institutionId, (tx) => sisaKuota(tx, institutionId), db);
     const sisa = kuota?.sisa ?? 0;
     const bisaDisimpan = Math.min(siap.length, Math.max(0, sisa));
 
@@ -294,94 +306,98 @@ export async function simpanImporAnak(
     }
     await wajibKelasTerlihat(ctx, isi.classId, db);
 
-    await db.transaction(async (tx) => {
-      const [kelas] = await tx
-        .select({ id: classes.id, academicYearId: classes.academicYearId })
-        .from(classes)
-        .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
-      if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
-      /* T-035a: tahun ajaran diperiksa ULANG di dalam transaksi, sesudah kelasnya dipastikan ada. */
-      await wajibTahunAjaranBelumBerakhir(ctx, isi.classId, tx);
+    await denganLembaga(
+      institutionId,
+      async (tx) => {
+        const [kelas] = await tx
+          .select({ id: classes.id, academicYearId: classes.academicYearId })
+          .from(classes)
+          .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
+        if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+        /* T-035a: tahun ajaran diperiksa ULANG di dalam transaksi, sesudah kelasnya dipastikan ada. */
+        await wajibTahunAjaranBelumBerakhir(ctx, isi.classId);
 
-      /* Kunci token aktif: semua penambahan anak lembaga ini berbaris di sini. */
-      const [token] = await tx
-        .select({ id: accessTokens.id, quota: accessTokens.quota })
-        .from(accessTokens)
-        .where(and(eq(accessTokens.institutionId, institutionId), eq(accessTokens.status, "aktif")))
-        .for("update");
-      if (!token) lempar(galat("LOCKED", TEKS.galat.kuotaBelumAktif));
+        /* Kunci token aktif: semua penambahan anak lembaga ini berbaris di sini. */
+        const [token] = await tx
+          .select({ id: accessTokens.id, quota: accessTokens.quota })
+          .from(accessTokens)
+          .where(and(eq(accessTokens.institutionId, institutionId), eq(accessTokens.status, "aktif")))
+          .for("update");
+        if (!token) lempar(galat("LOCKED", TEKS.galat.kuotaBelumAktif));
 
-      const [tambahan] = await tx
-        .select({ jumlah: sql<number>`coalesce(sum(${quotaChanges.delta}), 0)::int` })
-        .from(quotaChanges)
-        .where(eq(quotaChanges.tokenId, token.id));
-      const total = token.quota + (tambahan?.jumlah ?? 0);
-      const terpakai = await hitungKuotaTerpakai(tx, institutionId);
-      const sisa = total - terpakai;
-      if (sisa < isi.baris.length) {
-        const pesan =
-          sisa <= 0
-            ? TEKS.galat.kuotaPenuh(sisa, isi.baris.length)
-            : TEKS.imporAnak.galat.kuotaTidakCukup(sisa, isi.baris.length);
-        lempar(galat("QUOTA_EXCEEDED", pesan, { kuota: pesan }));
-      }
+        const [tambahan] = await tx
+          .select({ jumlah: sql<number>`coalesce(sum(${quotaChanges.delta}), 0)::int` })
+          .from(quotaChanges)
+          .where(eq(quotaChanges.tokenId, token.id));
+        const total = token.quota + (tambahan?.jumlah ?? 0);
+        const terpakai = await hitungKuotaTerpakai(tx, institutionId);
+        const sisa = total - terpakai;
+        if (sisa < isi.baris.length) {
+          const pesan =
+            sisa <= 0
+              ? TEKS.galat.kuotaPenuh(sisa, isi.baris.length)
+              : TEKS.imporAnak.galat.kuotaTidakCukup(sisa, isi.baris.length);
+          lempar(galat("QUOTA_EXCEEDED", pesan, { kuota: pesan }));
+        }
 
-      /*
-       * Data anak di-insert sekaligus (satu perintah) supaya 200 baris tidak menjadi 200
-       * perjalanan bolak-balik ke basis data; keanggotaan kelas menyusul dengan cara yang sama.
-       */
-      const barisAnak = isi.baris.map((b) => ({
-        id: randomUUID(),
-        institutionId,
-        fullName: b.fullName,
-        nickname: b.nickname,
-        birthDate: b.birthDate,
-        sex: b.sex,
-        nisn: b.nisn ?? null,
-        nis: b.nis ?? null,
-        birthPlace: b.birthPlace ?? null,
-        religion: b.religion ?? null,
-        childOrder: b.childOrder ?? null,
-        admittedAgeGroup: b.admittedAgeGroup ?? null,
-        admittedOn: b.admittedOn ?? null,
-        fatherName: b.fatherName ?? null,
-        fatherJob: b.fatherJob ?? null,
-        motherName: b.motherName ?? null,
-        motherJob: b.motherJob ?? null,
-        guardianName: b.guardianName ?? null,
-        guardianJob: b.guardianJob ?? null,
-        phone: b.phone ?? null,
-        addressStreet: b.addressStreet ?? null,
-        addressVillage: b.addressVillage ?? null,
-        addressDistrict: b.addressDistrict ?? null,
-        addressCity: b.addressCity ?? null,
-        addressProvince: b.addressProvince ?? null,
-      }));
-
-      await tx.insert(students).values(barisAnak);
-      await tx.insert(enrollments).values(
-        barisAnak.map((a) => ({
+        /*
+         * Data anak di-insert sekaligus (satu perintah) supaya 200 baris tidak menjadi 200
+         * perjalanan bolak-balik ke basis data; keanggotaan kelas menyusul dengan cara yang sama.
+         */
+        const barisAnak = isi.baris.map((b) => ({
           id: randomUUID(),
           institutionId,
-          studentId: a.id,
-          classId: isi.classId,
-          academicYearId: kelas.academicYearId,
-          status: "aktif" as const,
-        })),
-      );
+          fullName: b.fullName,
+          nickname: b.nickname,
+          birthDate: b.birthDate,
+          sex: b.sex,
+          nisn: b.nisn ?? null,
+          nis: b.nis ?? null,
+          birthPlace: b.birthPlace ?? null,
+          religion: b.religion ?? null,
+          childOrder: b.childOrder ?? null,
+          admittedAgeGroup: b.admittedAgeGroup ?? null,
+          admittedOn: b.admittedOn ?? null,
+          fatherName: b.fatherName ?? null,
+          fatherJob: b.fatherJob ?? null,
+          motherName: b.motherName ?? null,
+          motherJob: b.motherJob ?? null,
+          guardianName: b.guardianName ?? null,
+          guardianJob: b.guardianJob ?? null,
+          phone: b.phone ?? null,
+          addressStreet: b.addressStreet ?? null,
+          addressVillage: b.addressVillage ?? null,
+          addressDistrict: b.addressDistrict ?? null,
+          addressCity: b.addressCity ?? null,
+          addressProvince: b.addressProvince ?? null,
+        }));
 
-      await catatAudit(tx, {
-        institutionId,
-        actorUserId: penggunaId,
-        actorKind: "pengguna",
-        action: "student.import",
-        entity: "class",
-        entityId: isi.classId,
-        data: { berkas: isi.namaBerkas ?? null, jumlah: barisAnak.length },
-      });
-    });
+        await tx.insert(students).values(barisAnak);
+        await tx.insert(enrollments).values(
+          barisAnak.map((a) => ({
+            id: randomUUID(),
+            institutionId,
+            studentId: a.id,
+            classId: isi.classId,
+            academicYearId: kelas.academicYearId,
+            status: "aktif" as const,
+          })),
+        );
 
-    const sesudah = await sisaKuota(db, institutionId);
+        await catatAudit(tx, {
+          institutionId,
+          actorUserId: penggunaId,
+          actorKind: "pengguna",
+          action: "student.import",
+          entity: "class",
+          entityId: isi.classId,
+          data: { berkas: isi.namaBerkas ?? null, jumlah: barisAnak.length },
+        });
+      },
+      db,
+    );
+
+    const sesudah = await denganLembaga(institutionId, (tx) => sisaKuota(tx, institutionId), db);
     if (!sesudah) lempar(galat("LOCKED", TEKS.galat.kuotaBelumAktif));
     return { jumlahDiimpor: isi.baris.length, namaBerkas: isi.namaBerkas ?? null, kuota: sesudah };
   });

@@ -6,10 +6,11 @@ import { BATAS } from "@/lib/batas";
 import { account, classTeachers, classes, invitation, invitationClasses, member, organization, user } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
-import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
+import { dbPlatform as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
 import { bacaPeran, tulisPeran } from "@/server/peran";
+import { denganLembaga } from "@/server/rls";
 import { lembagaAktif, milikLembaga, wajibKelasTerlihat } from "@/server/scoped";
 import { TEKS } from "@/messages/id";
 
@@ -19,6 +20,10 @@ import { TEKS } from "@/messages/id";
  * Belum ada SMTP, jadi layanan ini mengembalikan tautan untuk dibagikan admin/guru sendiri;
  * pengiriman email menyusul di langkah 12. Tautan memakai id undangan dari tabel invitation
  * milik Better Auth, sehingga endpoint acceptInvitation Better Auth tetap bisa dipakai.
+ *
+ * Koneksi: seluruh modul ini berjalan lewat erapor_platform (dbPlatform). Alasannya, penerimaan
+ * undangan terjadi SEBELUM pengguna punya lembaga aktif, jadi belum ada konteks lembaga untuk RLS;
+ * yang menjaga adalah aksi authorize "undangan.buat" dan pemeriksaan kepemilikan kelas.
  */
 
 export const MASA_BERLAKU_UNDANGAN_HARI = 7;
@@ -117,21 +122,25 @@ export async function undangGuru(
     const id = randomUUID();
     const kedaluwarsa = new Date(Date.now() + MASA_BERLAKU_UNDANGAN_HARI * 24 * 60 * 60 * 1000);
 
-    await db.transaction(async (tx) => {
-      await tx.insert(invitation).values({
-        id,
-        organizationId: institutionId,
-        email: isi.email,
-        role: "guru",
-        status: "pending",
-        expiresAt: kedaluwarsa,
-        inviterId: penggunaId,
-      });
-      /* Penunjukan kelas disimpan terpisah dari tabel Better Auth (lihat invitation_classes). */
-      if (isi.classId) {
-        await tx.insert(invitationClasses).values({ invitationId: id, classId: isi.classId, role: peranKelas });
-      }
-    });
+    await denganLembaga(
+      institutionId,
+      async (tx) => {
+        await tx.insert(invitation).values({
+          id,
+          organizationId: institutionId,
+          email: isi.email,
+          role: "guru",
+          status: "pending",
+          expiresAt: kedaluwarsa,
+          inviterId: penggunaId,
+        });
+        /* Penunjukan kelas disimpan terpisah dari tabel Better Auth (lihat invitation_classes). */
+        if (isi.classId) {
+          await tx.insert(invitationClasses).values({ invitationId: id, classId: isi.classId, role: peranKelas });
+        }
+      },
+      db,
+    );
 
     return {
       id,

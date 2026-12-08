@@ -9,9 +9,10 @@ import { samarkanKode } from "@/lib/tokens/kode";
 import { accessTokens, institutionProfiles, organization } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
-import { db as dbBawaan, type BasisData } from "@/server/db";
+import { dbApp as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
+import { denganLembaga } from "@/server/rls";
 import { lembagaAktif, milikLembaga } from "@/server/scoped";
 import { SkemaNpsn } from "@/server/validasi";
 import { TEKS } from "@/messages/id";
@@ -39,7 +40,7 @@ export interface RingkasLembaga extends NamaLembaga {
 }
 
 /** Nama lembaga milik sesi. institution_id SELALU dari Konteks, bukan dari pemanggil. */
-async function namaLembaga(db: BasisData, institutionId: string): Promise<string> {
+async function namaLembaga(db: PangkalanData, institutionId: string): Promise<string> {
   const [baris] = await db
     .select({ nama: organization.name })
     .from(organization)
@@ -54,7 +55,7 @@ async function namaLembaga(db: BasisData, institutionId: string): Promise<string
 export async function bacaNamaLembaga(ctx: Konteks, db: BasisData = dbBawaan): Promise<Hasil<NamaLembaga>> {
   return bungkus(async () => {
     const institutionId = lembagaAktif(ctx);
-    return { institutionId, nama: await namaLembaga(db, institutionId) };
+    return denganLembaga(institutionId, async (tx) => ({ institutionId, nama: await namaLembaga(tx, institutionId) }), db);
   });
 }
 
@@ -69,16 +70,22 @@ export async function bacaRingkasLembaga(ctx: Konteks, db: BasisData = dbBawaan)
     wajibBoleh(ctx, "token.lihat");
     const institutionId = lembagaAktif(ctx);
 
-    const [token] = await db
-      .select({ id: accessTokens.id })
-      .from(accessTokens)
-      .where(and(milikLembaga(institutionId, accessTokens.institutionId), eq(accessTokens.status, "aktif")));
-
-    return {
+    return denganLembaga(
       institutionId,
-      nama: await namaLembaga(db, institutionId),
-      kuota: token ? await bacaKuota(db, token.id) : null,
-    };
+      async (tx) => {
+        const [token] = await tx
+          .select({ id: accessTokens.id })
+          .from(accessTokens)
+          .where(and(milikLembaga(institutionId, accessTokens.institutionId), eq(accessTokens.status, "aktif")));
+
+        return {
+          institutionId,
+          nama: await namaLembaga(tx, institutionId),
+          kuota: token ? await bacaKuota(tx, token.id) : null,
+        };
+      },
+      db,
+    );
   });
 }
 /* ------------------------------------------------------------------ *
@@ -202,62 +209,66 @@ export async function bacaPengaturanLembaga(
   return bungkus(async () => {
     wajibBoleh(ctx, "lembaga.kelola");
     const institutionId = lembagaAktif(ctx);
-
-    const nama = await namaLembaga(db, institutionId);
-
-    const [profil] = await db
-      .select({
-        npsn: institutionProfiles.npsn,
-        program: institutionProfiles.program,
-        alamatJalan: institutionProfiles.addressStreet,
-        kelurahan: institutionProfiles.addressVillage,
-        kecamatan: institutionProfiles.addressDistrict,
-        kota: institutionProfiles.addressCity,
-        provinsi: institutionProfiles.addressProvince,
-        telepon: institutionProfiles.phone,
-        kepala: institutionProfiles.headName,
-        ukuranKertas: institutionProfiles.paperSize,
-        bolakBalik: institutionProfiles.duplex,
-        batasRefleksi: institutionProfiles.reflectionDeadlineDays,
-        perjanjian: institutionProfiles.dataAgreementAt,
-      })
-      .from(institutionProfiles)
-      .where(milikLembaga(institutionId, institutionProfiles.institutionId));
-
-    const isi = profil
-      ? {
-          npsn: profil.npsn,
-          program: (PROGRAM_PAUD.find((p) => p === profil.program) ?? "KB") as ProgramPaud,
-          alamatJalan: profil.alamatJalan,
-          kelurahan: profil.kelurahan,
-          kecamatan: profil.kecamatan,
-          kota: profil.kota,
-          provinsi: profil.provinsi,
-          telepon: profil.telepon,
-          kepala: profil.kepala,
-          ukuranKertas: (UKURAN_KERTAS.find((u) => u === profil.ukuranKertas) ?? "A4") as UkuranKertas,
-          bolakBalik: profil.bolakBalik,
-          batasRefleksi: profil.batasRefleksi,
-          perjanjianDisetujuiPada: keTanggalIso(profil.perjanjian),
-        }
-      : PROFIL_BAWAAN;
-
-    const [token] = await db
-      .select({ id: accessTokens.id, kode: accessTokens.code, aktif: accessTokens.activatedAt })
-      .from(accessTokens)
-      .where(and(milikLembaga(institutionId, accessTokens.institutionId), eq(accessTokens.status, "aktif")));
-
-    const kodeSamar = token ? samarkanKode(token.kode) : null;
-
-    return {
-      institutionId,
-      nama,
-      ...isi,
-      token: token ? { kodeSamar: kodeSamar ?? "", aktifSejak: keTanggalIso(token.aktif) } : null,
-      kuota: token ? await bacaKuota(db, token.id) : null,
-      waPenjual: waPenjual(nama, kodeSamar),
-    };
+    return denganLembaga(institutionId, (tx) => bacaPengaturan(tx, institutionId), db);
   });
+}
+
+/** Isi bacaPengaturanLembaga di dalam transaksi berkonteks lembaga. */
+async function bacaPengaturan(db: PangkalanData, institutionId: string): Promise<PengaturanLembaga> {
+  const nama = await namaLembaga(db, institutionId);
+
+  const [profil] = await db
+    .select({
+      npsn: institutionProfiles.npsn,
+      program: institutionProfiles.program,
+      alamatJalan: institutionProfiles.addressStreet,
+      kelurahan: institutionProfiles.addressVillage,
+      kecamatan: institutionProfiles.addressDistrict,
+      kota: institutionProfiles.addressCity,
+      provinsi: institutionProfiles.addressProvince,
+      telepon: institutionProfiles.phone,
+      kepala: institutionProfiles.headName,
+      ukuranKertas: institutionProfiles.paperSize,
+      bolakBalik: institutionProfiles.duplex,
+      batasRefleksi: institutionProfiles.reflectionDeadlineDays,
+      perjanjian: institutionProfiles.dataAgreementAt,
+    })
+    .from(institutionProfiles)
+    .where(milikLembaga(institutionId, institutionProfiles.institutionId));
+
+  const isi = profil
+    ? {
+        npsn: profil.npsn,
+        program: (PROGRAM_PAUD.find((p) => p === profil.program) ?? "KB") as ProgramPaud,
+        alamatJalan: profil.alamatJalan,
+        kelurahan: profil.kelurahan,
+        kecamatan: profil.kecamatan,
+        kota: profil.kota,
+        provinsi: profil.provinsi,
+        telepon: profil.telepon,
+        kepala: profil.kepala,
+        ukuranKertas: (UKURAN_KERTAS.find((u) => u === profil.ukuranKertas) ?? "A4") as UkuranKertas,
+        bolakBalik: profil.bolakBalik,
+        batasRefleksi: profil.batasRefleksi,
+        perjanjianDisetujuiPada: keTanggalIso(profil.perjanjian),
+      }
+    : PROFIL_BAWAAN;
+
+  const [token] = await db
+    .select({ id: accessTokens.id, kode: accessTokens.code, aktif: accessTokens.activatedAt })
+    .from(accessTokens)
+    .where(and(milikLembaga(institutionId, accessTokens.institutionId), eq(accessTokens.status, "aktif")));
+
+  const kodeSamar = token ? samarkanKode(token.kode) : null;
+
+  return {
+    institutionId,
+    nama,
+    ...isi,
+    token: token ? { kodeSamar: kodeSamar ?? "", aktifSejak: keTanggalIso(token.aktif) } : null,
+    kuota: token ? await bacaKuota(db, token.id) : null,
+    waPenjual: waPenjual(nama, kodeSamar),
+  };
 }
 
 /** Membandingkan nilai baru dengan lama; null dan teks kosong dianggap sama. */
@@ -320,34 +331,38 @@ export async function ubahPengaturanLembaga(
 
     if (kolom.length === 0) return lama;
 
-    await db.transaction(async (tx) => {
-      if (beda(isi.nama, lama.nama)) {
+    await denganLembaga(
+      institutionId,
+      async (tx) => {
+        if (beda(isi.nama, lama.nama)) {
+          await tx
+            .update(organization)
+            .set({ name: isi.nama })
+            .where(milikLembaga(institutionId, organization.id));
+        }
+
+        /*
+         * onConflictDoUpdate, bukan update biasa: baris profil selalu lahir saat aktivasi token,
+         * tetapi lembaga yang dibuat lewat jalur lain (skrip, data uji) bisa belum punya barisnya.
+         * Dengan begitu menyimpan pengaturan tidak pernah gagal hanya karena baris itu tidak ada.
+         */
         await tx
-          .update(organization)
-          .set({ name: isi.nama })
-          .where(milikLembaga(institutionId, organization.id));
-      }
+          .insert(institutionProfiles)
+          .values({ institutionId, ...nilai })
+          .onConflictDoUpdate({ target: institutionProfiles.institutionId, set: nilai });
 
-      /*
-       * onConflictDoUpdate, bukan update biasa: baris profil selalu lahir saat aktivasi token,
-       * tetapi lembaga yang dibuat lewat jalur lain (skrip, data uji) bisa belum punya barisnya.
-       * Dengan begitu menyimpan pengaturan tidak pernah gagal hanya karena baris itu tidak ada.
-       */
-      await tx
-        .insert(institutionProfiles)
-        .values({ institutionId, ...nilai })
-        .onConflictDoUpdate({ target: institutionProfiles.institutionId, set: nilai });
-
-      await catatAudit(tx, {
-        institutionId,
-        actorUserId: penggunaId,
-        actorKind: "pengguna",
-        action: "institution.update",
-        entity: "institution",
-        entityId: institutionId,
-        data: { kolom },
-      });
-    });
+        await catatAudit(tx, {
+          institutionId,
+          actorUserId: penggunaId,
+          actorKind: "pengguna",
+          action: "institution.update",
+          entity: "institution",
+          entityId: institutionId,
+          data: { kolom },
+        });
+      },
+      db,
+    );
 
     const sesudah = await bacaPengaturanLembaga(ctx, db);
     if (!sesudah.ok) lempar(sesudah);

@@ -4,9 +4,10 @@ import { z } from "zod";
 import { academicYears, accessTokens, classes, enrollments, quotaChanges, students } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
-import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
+import { dbApp as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
+import { denganLembaga } from "@/server/rls";
 import { lembagaAktif, milikLembaga, wajibAnakTerlihat, wajibKelasTerlihat } from "@/server/scoped";
 import { BATAS } from "@/lib/batas";
 import { SkemaTanggal } from "@/server/validasi";
@@ -269,7 +270,9 @@ export async function tambahAnak(
 
     const studentId = randomUUID();
 
-    await db.transaction(async (tx) => {
+    await denganLembaga(
+      institutionId,
+      async (tx) => {
       const kelas = await tahunAjaranKelas(tx, institutionId, isi.classId);
 
       /* Kunci token aktif lembaga: semua penambahan anak lembaga ini berbaris di sini. */
@@ -318,9 +321,11 @@ export async function tambahAnak(
         academicYearId: kelas.academicYearId,
         status: "aktif",
       });
-    });
+      },
+      db,
+    );
 
-    return bacaSatuAnak(db, institutionId, studentId);
+    return denganLembaga(institutionId, (tx) => bacaSatuAnak(tx, institutionId, studentId), db);
   });
 }
 
@@ -358,27 +363,33 @@ export async function ubahAnak(
     /* Penjaga yang sama dengan bacaAnak (T-019): hak baca berlaku juga untuk hak ubah. */
     await wajibAnakTerlihat(ctx, studentId, db);
 
-    const [ada] = await db
-      .select({ id: students.id })
-      .from(students)
-      .where(
-        and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId), isNull(students.deletedAt)),
-      );
-    if (!ada) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakAda));
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const [ada] = await tx
+          .select({ id: students.id })
+          .from(students)
+          .where(
+            and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId), isNull(students.deletedAt)),
+          );
+        if (!ada) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakAda));
 
-    const nilai: Record<string, string | number | null> = {};
-    for (const [kunci, nilaiBaru] of Object.entries(bidang)) {
-      if (nilaiBaru === undefined) continue;
-      nilai[kunci] = nilaiBaru === "" ? null : nilaiBaru;
-    }
-    if (Object.keys(nilai).length > 0) {
-      await db
-        .update(students)
-        .set(nilai)
-        .where(and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId)));
-    }
+        const nilai: Record<string, string | number | null> = {};
+        for (const [kunci, nilaiBaru] of Object.entries(bidang)) {
+          if (nilaiBaru === undefined) continue;
+          nilai[kunci] = nilaiBaru === "" ? null : nilaiBaru;
+        }
+        if (Object.keys(nilai).length > 0) {
+          await tx
+            .update(students)
+            .set(nilai)
+            .where(and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId)));
+        }
 
-    return bacaSatuAnak(db, institutionId, studentId);
+        return bacaSatuAnak(tx, institutionId, studentId);
+      },
+      db,
+    );
   });
 }
 
@@ -405,15 +416,20 @@ export async function hapusAnak(
     const isi = SkemaHapusAnak.parse(input);
     await wajibAnakTerlihat(ctx, isi.studentId, db);
 
-    const [anak] = await db
-      .select({ id: students.id, printedAt: students.printedAt, deletedAt: students.deletedAt })
-      .from(students)
-      .where(and(eq(students.id, isi.studentId), milikLembaga(institutionId, students.institutionId)));
+    const [anak] = await denganLembaga(
+      institutionId,
+      (tx) =>
+        tx
+          .select({ id: students.id, printedAt: students.printedAt, deletedAt: students.deletedAt })
+          .from(students)
+          .where(and(eq(students.id, isi.studentId), milikLembaga(institutionId, students.institutionId))),
+      db,
+    );
     if (!anak) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakAda));
     if (anak.deletedAt) lempar(galat("CONFLICT", TEKS.galat.anakSudahDihapus));
     if (anak.printedAt) lempar(galat("LOCKED", TEKS.galat.raporSudahDicetak));
 
-    await db.transaction(async (tx) => {
+    await denganLembaga(institutionId, async (tx) => {
       /*
        * Update bersyarat: bila cetak berjalan bersamaan dan printed_at terisi lebih dulu, update
        * ini tidak mengenai apa pun, sehingga kuota tidak kembali untuk anak yang rapornya sudah
@@ -446,9 +462,9 @@ export async function hapusAnak(
         entityId: isi.studentId,
         data: { alasan: "salah input", kuotaKembali: true },
       });
-    });
+    }, db);
 
-    return { studentId: isi.studentId, kuota: await bacaKuotaLembaga(db, institutionId) };
+    return { studentId: isi.studentId, kuota: await denganLembaga(institutionId, (tx) => bacaKuotaLembaga(tx, institutionId), db) };
   });
 }
 
@@ -467,20 +483,26 @@ export async function ubahKeadaanAnak(
     const isi = SkemaUbahKeadaanAnak.parse(input);
     await wajibAnakTerlihat(ctx, isi.studentId, db);
 
-    const [anak] = await db
-      .select({ id: students.id })
-      .from(students)
-      .where(
-        and(eq(students.id, isi.studentId), milikLembaga(institutionId, students.institutionId), isNull(students.deletedAt)),
-      );
-    if (!anak) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakAda));
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const [anak] = await tx
+          .select({ id: students.id })
+          .from(students)
+          .where(
+            and(eq(students.id, isi.studentId), milikLembaga(institutionId, students.institutionId), isNull(students.deletedAt)),
+          );
+        if (!anak) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakAda));
 
-    await db
-      .update(enrollments)
-      .set({ status: isi.status })
-      .where(and(eq(enrollments.studentId, isi.studentId), milikLembaga(institutionId, enrollments.institutionId)));
+        await tx
+          .update(enrollments)
+          .set({ status: isi.status })
+          .where(and(eq(enrollments.studentId, isi.studentId), milikLembaga(institutionId, enrollments.institutionId)));
 
-    return bacaSatuAnak(db, institutionId, isi.studentId);
+        return bacaSatuAnak(tx, institutionId, isi.studentId);
+      },
+      db,
+    );
   });
 }
 
@@ -498,18 +520,23 @@ export async function daftarAnakKelas(
     const institutionId = lembagaAktif(ctx);
     await wajibKelasTerlihat(ctx, input.classId, db);
 
-    const baris = await db
-      .select(KOLOM_ANAK)
-      .from(enrollments)
-      .innerJoin(students, eq(students.id, enrollments.studentId))
-      .where(
-        and(
-          eq(enrollments.classId, input.classId),
-          milikLembaga(institutionId, enrollments.institutionId),
-          isNull(students.deletedAt),
-        ),
-      )
-      .orderBy(asc(students.fullName));
+    const baris = await denganLembaga(
+      institutionId,
+      (tx) =>
+        tx
+          .select(KOLOM_ANAK)
+          .from(enrollments)
+          .innerJoin(students, eq(students.id, enrollments.studentId))
+          .where(
+            and(
+              eq(enrollments.classId, input.classId),
+              milikLembaga(institutionId, enrollments.institutionId),
+              isNull(students.deletedAt),
+            ),
+          )
+          .orderBy(asc(students.fullName)),
+      db,
+    );
 
     return baris.map(keTampil);
   });
@@ -527,7 +554,7 @@ export async function bacaAnak(
     const studentId = z.string().uuid(TEKS.galat.anakTidakAda).parse(input.studentId);
     /* Butir tinjauan T-019: guru hanya boleh membuka anak di kelas yang ditugaskan kepadanya. */
     await wajibAnakTerlihat(ctx, studentId, db);
-    return bacaSatuAnak(db, institutionId, studentId);
+    return denganLembaga(institutionId, (tx) => bacaSatuAnak(tx, institutionId, studentId), db);
   });
 }
 
@@ -568,30 +595,36 @@ export async function bacaAnakUntukLayar(
     await wajibKelasTerlihat(ctx, input.classId, db);
     await wajibAnakTerlihat(ctx, studentId, db);
 
-    const [kelas] = await db
-      .select({ id: classes.id, nama: classes.name, ageGroup: classes.ageGroup, tahunAjaran: academicYears.name })
-      .from(classes)
-      .innerJoin(academicYears, eq(academicYears.id, classes.academicYearId))
-      .where(and(eq(classes.id, input.classId), milikLembaga(institutionId, classes.institutionId)));
-    if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const [kelas] = await tx
+          .select({ id: classes.id, nama: classes.name, ageGroup: classes.ageGroup, tahunAjaran: academicYears.name })
+          .from(classes)
+          .innerJoin(academicYears, eq(academicYears.id, classes.academicYearId))
+          .where(and(eq(classes.id, input.classId), milikLembaga(institutionId, classes.institutionId)));
+        if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
 
-    const [keanggotaan] = await db
-      .select({ id: enrollments.id })
-      .from(enrollments)
-      .where(
-        and(
-          eq(enrollments.studentId, studentId),
-          eq(enrollments.classId, input.classId),
-          milikLembaga(institutionId, enrollments.institutionId),
-        ),
-      )
-      .limit(1);
-    if (!keanggotaan) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakDiKelas));
+        const [keanggotaan] = await tx
+          .select({ id: enrollments.id })
+          .from(enrollments)
+          .where(
+            and(
+              eq(enrollments.studentId, studentId),
+              eq(enrollments.classId, input.classId),
+              milikLembaga(institutionId, enrollments.institutionId),
+            ),
+          )
+          .limit(1);
+        if (!keanggotaan) lempar(galat("NOT_FOUND", TEKS.galat.anakTidakDiKelas));
 
-    return {
-      anak: await bacaSatuAnak(db, institutionId, studentId),
-      kelas: { id: kelas.id, nama: kelas.nama, tahunAjaran: kelas.tahunAjaran, ageGroup: kelas.ageGroup },
-    };
+        return {
+          anak: await bacaSatuAnak(tx, institutionId, studentId),
+          kelas: { id: kelas.id, nama: kelas.nama, tahunAjaran: kelas.tahunAjaran, ageGroup: kelas.ageGroup },
+        };
+      },
+      db,
+    );
   });
 }
 
@@ -599,6 +632,7 @@ export async function bacaAnakUntukLayar(
 export async function kuotaLembaga(ctx: Konteks, db: BasisData = dbBawaan): Promise<Hasil<KuotaToken | null>> {
   return bungkus(async () => {
     wajibBoleh(ctx, "token.lihat");
-    return bacaKuotaLembaga(db, lembagaAktif(ctx));
+    const institutionId = lembagaAktif(ctx);
+    return denganLembaga(institutionId, (tx) => bacaKuotaLembaga(tx, institutionId), db);
   });
 }

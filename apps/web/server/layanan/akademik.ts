@@ -14,9 +14,10 @@ import {
   user,
 } from "@/db/schema";
 import { wajibBoleh } from "@/server/authorize";
-import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
+import { dbApp as dbBawaan, dbPlatform, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
+import { denganLembaga } from "@/server/rls";
 import { lembagaAktif, milikLembaga, wajibKelasTerlihat } from "@/server/scoped";
 import { SkemaTanggal } from "@/server/validasi";
 import { TEKS } from "@/messages/id";
@@ -179,7 +180,8 @@ export async function buatTahunAjaran(
     const institutionId = lembagaAktif(ctx);
     const isi = SkemaBuatTahunAjaran.parse(input);
 
-    const [versi] = await db
+    /* Kurikulum global: tabel tanpa RLS, dibaca lewat dbPlatform (lihat daftarKurikulumUntukLembaga). */
+    const [versi] = await dbPlatform
       .select({ id: curriculumVersions.id })
       .from(curriculumVersions)
       .where(eq(curriculumVersions.id, isi.curriculumVersionId));
@@ -187,11 +189,18 @@ export async function buatTahunAjaran(
       lempar(galat("VALIDATION", TEKS.galat.versiKurikulumTidakAda, { curriculumVersionId: TEKS.galat.versiKurikulumTidakAda }));
     }
 
-    const [sudahAda] = await db
-      .select({ id: academicYears.id })
-      .from(academicYears)
-      .where(and(milikLembaga(institutionId, academicYears.institutionId), eq(academicYears.name, isi.nama)));
-    if (sudahAda) lempar(galat("CONFLICT", TEKS.galat.tahunAjaranGanda(isi.nama), { nama: TEKS.galat.tahunAjaranGanda(isi.nama) }));
+    const sudahAda = await denganLembaga(
+      institutionId,
+      (tx) =>
+        tx
+          .select({ id: academicYears.id })
+          .from(academicYears)
+          .where(and(milikLembaga(institutionId, academicYears.institutionId), eq(academicYears.name, isi.nama))),
+      db,
+    );
+    if (sudahAda.length > 0) {
+      lempar(galat("CONFLICT", TEKS.galat.tahunAjaranGanda(isi.nama), { nama: TEKS.galat.tahunAjaranGanda(isi.nama) }));
+    }
 
     const rentang = isi.semester
       ? isi.semester.map((s) => ({ mulai: s.mulai, selesai: s.selesai }))
@@ -206,22 +215,26 @@ export async function buatTahunAjaran(
     }
 
     const id = randomUUID();
-    await db.transaction(async (tx) => {
-      await tx.insert(academicYears).values({
-        id,
-        institutionId,
-        name: isi.nama,
-        startsOn: isi.mulai,
-        endsOn: isi.selesai,
-        curriculumVersionId: isi.curriculumVersionId,
-      });
-      await tx.insert(semesters).values([
-        { id: randomUUID(), institutionId, academicYearId: id, number: 1, startsOn: semester1.mulai, endsOn: semester1.selesai },
-        { id: randomUUID(), institutionId, academicYearId: id, number: 2, startsOn: semester2.mulai, endsOn: semester2.selesai },
-      ]);
-    });
+    await denganLembaga(
+      institutionId,
+      async (tx) => {
+        await tx.insert(academicYears).values({
+          id,
+          institutionId,
+          name: isi.nama,
+          startsOn: isi.mulai,
+          endsOn: isi.selesai,
+          curriculumVersionId: isi.curriculumVersionId,
+        });
+        await tx.insert(semesters).values([
+          { id: randomUUID(), institutionId, academicYearId: id, number: 1, startsOn: semester1.mulai, endsOn: semester1.selesai },
+          { id: randomUUID(), institutionId, academicYearId: id, number: 2, startsOn: semester2.mulai, endsOn: semester2.selesai },
+        ]);
+      },
+      db,
+    );
 
-    return bacaTahunAjaran(db, institutionId, id);
+    return denganLembaga(institutionId, (tx) => bacaTahunAjaran(tx, institutionId, id), db);
   });
 }
 
@@ -231,13 +244,19 @@ export async function daftarTahunAjaran(ctx: Konteks, db: BasisData = dbBawaan):
     wajibBoleh(ctx, "tahunAjaran.baca");
     const institutionId = lembagaAktif(ctx);
 
-    const baris = await db
-      .select({ id: academicYears.id })
-      .from(academicYears)
-      .where(milikLembaga(institutionId, academicYears.institutionId))
-      .orderBy(asc(academicYears.startsOn));
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const baris = await tx
+          .select({ id: academicYears.id })
+          .from(academicYears)
+          .where(milikLembaga(institutionId, academicYears.institutionId))
+          .orderBy(asc(academicYears.startsOn));
 
-    return Promise.all(baris.map((b) => bacaTahunAjaran(db, institutionId, b.id)));
+        return Promise.all(baris.map((b) => bacaTahunAjaran(tx, institutionId, b.id)));
+      },
+      db,
+    );
   });
 }
 
@@ -263,24 +282,30 @@ export async function hapusTahunAjaran(
     const institutionId = lembagaAktif(ctx);
     const academicYearId = z.string().uuid(TEKS.galat.tahunAjaranTidakAda).parse(input.academicYearId);
 
-    const [tahun] = await db
-      .select({ id: academicYears.id, nama: academicYears.name })
-      .from(academicYears)
-      .where(and(eq(academicYears.id, academicYearId), milikLembaga(institutionId, academicYears.institutionId)));
-    if (!tahun) lempar(galat("NOT_FOUND", TEKS.galat.tahunAjaranTidakAda, { academicYearId: TEKS.galat.tahunAjaranTidakAda }));
+    await denganLembaga(
+      institutionId,
+      async (tx) => {
+        const [tahun] = await tx
+          .select({ id: academicYears.id, nama: academicYears.name })
+          .from(academicYears)
+          .where(and(eq(academicYears.id, academicYearId), milikLembaga(institutionId, academicYears.institutionId)));
+        if (!tahun) {
+          lempar(galat("NOT_FOUND", TEKS.galat.tahunAjaranTidakAda, { academicYearId: TEKS.galat.tahunAjaranTidakAda }));
+        }
 
-    const [kelas] = await db
-      .select({ id: classes.id })
-      .from(classes)
-      .where(and(eq(classes.academicYearId, academicYearId), milikLembaga(institutionId, classes.institutionId)))
-      .limit(1);
-    if (kelas) lempar(galat("CONFLICT", TEKS.galat.tahunAjaranPunyaKelas(tahun.nama)));
+        const [kelas] = await tx
+          .select({ id: classes.id })
+          .from(classes)
+          .where(and(eq(classes.academicYearId, academicYearId), milikLembaga(institutionId, classes.institutionId)))
+          .limit(1);
+        if (kelas) lempar(galat("CONFLICT", TEKS.galat.tahunAjaranPunyaKelas(tahun.nama)));
 
-    /* Semester ikut terhapus hanya setelah terbukti tidak ada kelas (T-021). */
-    await db.transaction(async (tx) => {
-      await tx.delete(semesters).where(eq(semesters.academicYearId, academicYearId));
-      await tx.delete(academicYears).where(eq(academicYears.id, academicYearId));
-    });
+        /* Semester ikut terhapus hanya setelah terbukti tidak ada kelas (T-021). */
+        await tx.delete(semesters).where(eq(semesters.academicYearId, academicYearId));
+        await tx.delete(academicYears).where(eq(academicYears.id, academicYearId));
+      },
+      db,
+    );
 
     return { academicYearId };
   });
@@ -381,29 +406,39 @@ export async function buatKelas(
     const institutionId = lembagaAktif(ctx);
     const isi = SkemaBuatKelas.parse(input);
 
-    /* Tahun ajaran harus milik lembaga di sesi, bukan lembaga lain. */
-    const [tahun] = await db
-      .select({ id: academicYears.id })
-      .from(academicYears)
-      .where(and(eq(academicYears.id, isi.academicYearId), milikLembaga(institutionId, academicYears.institutionId)));
-    if (!tahun) lempar(galat("NOT_FOUND", TEKS.galat.tahunAjaranTidakAda, { academicYearId: TEKS.galat.tahunAjaranTidakAda }));
-
-    const [sudahAda] = await db
-      .select({ id: classes.id })
-      .from(classes)
-      .where(and(eq(classes.academicYearId, isi.academicYearId), eq(classes.name, isi.nama)));
-    if (sudahAda) lempar(galat("CONFLICT", TEKS.galat.kelasGanda(isi.nama), { nama: TEKS.galat.kelasGanda(isi.nama) }));
-
     const id = randomUUID();
-    await db.insert(classes).values({
-      id,
+    return denganLembaga(
       institutionId,
-      academicYearId: isi.academicYearId,
-      name: isi.nama,
-      ageGroup: isi.ageGroup,
-    });
+      async (tx) => {
+        /* Tahun ajaran harus milik lembaga di sesi, bukan lembaga lain. */
+        const [tahun] = await tx
+          .select({ id: academicYears.id })
+          .from(academicYears)
+          .where(and(eq(academicYears.id, isi.academicYearId), milikLembaga(institutionId, academicYears.institutionId)));
+        if (!tahun) {
+          lempar(galat("NOT_FOUND", TEKS.galat.tahunAjaranTidakAda, { academicYearId: TEKS.galat.tahunAjaranTidakAda }));
+        }
 
-    return bacaKelas(db, institutionId, id);
+        const [sudahAda] = await tx
+          .select({ id: classes.id })
+          .from(classes)
+          .where(and(eq(classes.academicYearId, isi.academicYearId), eq(classes.name, isi.nama)));
+        if (sudahAda) {
+          lempar(galat("CONFLICT", TEKS.galat.kelasGanda(isi.nama), { nama: TEKS.galat.kelasGanda(isi.nama) }));
+        }
+
+        await tx.insert(classes).values({
+          id,
+          institutionId,
+          academicYearId: isi.academicYearId,
+          name: isi.nama,
+          ageGroup: isi.ageGroup,
+        });
+
+        return bacaKelas(tx, institutionId, id);
+      },
+      db,
+    );
   });
 }
 
@@ -419,27 +454,33 @@ export async function ubahKelas(
     const isi = SkemaUbahKelas.parse(input);
     await wajibKelasTerlihat(ctx, isi.classId, db);
 
-    if (isi.nama) {
-      const [kelas] = await db
-        .select({ academicYearId: classes.academicYearId })
-        .from(classes)
-        .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
-      if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
-      const [namaDipakai] = await db
-        .select({ id: classes.id })
-        .from(classes)
-        .where(and(eq(classes.academicYearId, kelas.academicYearId), eq(classes.name, isi.nama)));
-      if (namaDipakai && namaDipakai.id !== isi.classId) {
-        lempar(galat("CONFLICT", TEKS.galat.kelasGanda(isi.nama), { nama: TEKS.galat.kelasGanda(isi.nama) }));
-      }
-    }
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        if (isi.nama) {
+          const [kelas] = await tx
+            .select({ academicYearId: classes.academicYearId })
+            .from(classes)
+            .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
+          if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+          const [namaDipakai] = await tx
+            .select({ id: classes.id })
+            .from(classes)
+            .where(and(eq(classes.academicYearId, kelas.academicYearId), eq(classes.name, isi.nama)));
+          if (namaDipakai && namaDipakai.id !== isi.classId) {
+            lempar(galat("CONFLICT", TEKS.galat.kelasGanda(isi.nama), { nama: TEKS.galat.kelasGanda(isi.nama) }));
+          }
+        }
 
-    await db
-      .update(classes)
-      .set({ ...(isi.nama ? { name: isi.nama } : {}), ...(isi.ageGroup ? { ageGroup: isi.ageGroup } : {}) })
-      .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
+        await tx
+          .update(classes)
+          .set({ ...(isi.nama ? { name: isi.nama } : {}), ...(isi.ageGroup ? { ageGroup: isi.ageGroup } : {}) })
+          .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
 
-    return bacaKelas(db, institutionId, isi.classId);
+        return bacaKelas(tx, institutionId, isi.classId);
+      },
+      db,
+    );
   });
 }
 
@@ -468,29 +509,37 @@ export async function aturWaliKelas(
     const pendamping = [...new Set(isi.pendampingUserIds)].filter((id) => id !== isi.waliUserId);
     const semua = isi.waliUserId ? [isi.waliUserId, ...pendamping] : pendamping;
 
-    /* Kelas kosong tanpa wali dan tanpa pendamping tetap boleh: seluruh penugasan dicabut. */
-    if (semua.length > 0) {
-      const anggota = await db
-        .select({ userId: member.userId })
-        .from(member)
-        .where(and(milikLembaga(institutionId, member.organizationId), inArray(member.userId, semua)));
-      if (anggota.length !== semua.length) {
-        lempar(galat("VALIDATION", TEKS.galat.waliKelasBukanAnggota, { waliKelas: TEKS.galat.waliKelasBukanAnggota }));
-      }
-    }
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        /*
+         * Kelas kosong tanpa wali dan tanpa pendamping tetap boleh: seluruh penugasan dicabut.
+         * Tabel member tidak ber-RLS (milik Better Auth), jadi keanggotaan dibaca lewat dbPlatform;
+         * yang dijaga di sini adalah organizationId-nya = lembaga di sesi.
+         */
+        if (semua.length > 0) {
+          const anggota = await dbPlatform
+            .select({ userId: member.userId })
+            .from(member)
+            .where(and(milikLembaga(institutionId, member.organizationId), inArray(member.userId, semua)));
+          if (anggota.length !== semua.length) {
+            lempar(galat("VALIDATION", TEKS.galat.waliKelasBukanAnggota, { waliKelas: TEKS.galat.waliKelasBukanAnggota }));
+          }
+        }
 
-    await db.transaction(async (tx) => {
-      await tx.delete(classTeachers).where(eq(classTeachers.classId, isi.classId));
-      const baris = semua.map((userId) => ({
-        classId: isi.classId,
-        userId,
-        role: userId === isi.waliUserId ? ("wali" as const) : ("pendamping" as const),
-      }));
-      if (baris.length > 0) await tx.insert(classTeachers).values(baris);
-      /* Seluruh penugasan dicabut bila keduanya kosong; kelas tanpa wali tetap sah (wali null). */
-    });
+        await tx.delete(classTeachers).where(eq(classTeachers.classId, isi.classId));
+        const baris = semua.map((userId) => ({
+          classId: isi.classId,
+          userId,
+          role: userId === isi.waliUserId ? ("wali" as const) : ("pendamping" as const),
+        }));
+        if (baris.length > 0) await tx.insert(classTeachers).values(baris);
+        /* Seluruh penugasan dicabut bila keduanya kosong; kelas tanpa wali tetap sah (wali null). */
 
-    return bacaKelas(db, institutionId, isi.classId);
+        return bacaKelas(tx, institutionId, isi.classId);
+      },
+      db,
+    );
   });
 }
 
@@ -508,21 +557,27 @@ export async function daftarKelas(
     const institutionId = lembagaAktif(ctx);
     const academicYearId = z.string().uuid(TEKS.galat.tahunAjaranTidakAda).parse(input.academicYearId);
 
-    const baris = await db
-      .select({ id: classes.id })
-      .from(classes)
-      .where(and(eq(classes.academicYearId, academicYearId), milikLembaga(institutionId, classes.institutionId)))
-      /*
-       * Urut kelompok usia lalu nama (butir tinjauan T-027): TPA (2-3) lebih dulu, lalu 3-4, 4-5,
-       * dan 5-6, masing-masing urut nama. Kolom age_group bertipe teks dan nilainya hanya empat
-       * di atas, jadi urutan abjadnya sama dengan urutan usianya.
-       */
-      .orderBy(asc(classes.ageGroup), asc(classes.name));
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const baris = await tx
+          .select({ id: classes.id })
+          .from(classes)
+          .where(and(eq(classes.academicYearId, academicYearId), milikLembaga(institutionId, classes.institutionId)))
+          /*
+           * Urut kelompok usia lalu nama (butir tinjauan T-027): TPA (2-3) lebih dulu, lalu 3-4, 4-5,
+           * dan 5-6, masing-masing urut nama. Kolom age_group bertipe teks dan nilainya hanya empat
+           * di atas, jadi urutan abjadnya sama dengan urutan usianya.
+           */
+          .orderBy(asc(classes.ageGroup), asc(classes.name));
 
-    const menjangkauSemua = ctx.peran.some((p) => p === "kepala_satuan" || p === "admin");
-    const bolehDibuka = menjangkauSemua ? baris : baris.filter((b) => ctx.kelasGuru.includes(b.id));
+        const menjangkauSemua = ctx.peran.some((p) => p === "kepala_satuan" || p === "admin");
+        const bolehDibuka = menjangkauSemua ? baris : baris.filter((b) => ctx.kelasGuru.includes(b.id));
 
-    return Promise.all(bolehDibuka.map((b) => bacaKelas(db, institutionId, b.id)));
+        return Promise.all(bolehDibuka.map((b) => bacaKelas(tx, institutionId, b.id)));
+      },
+      db,
+    );
   });
 }
 
@@ -536,7 +591,7 @@ export async function bacaKelasUntukLayar(
     wajibBoleh(ctx, "kelas.baca", { classId: input.classId });
     const institutionId = lembagaAktif(ctx);
     await wajibKelasTerlihat(ctx, input.classId, db);
-    return bacaKelas(db, institutionId, input.classId);
+    return denganLembaga(institutionId, (tx) => bacaKelas(tx, institutionId, input.classId), db);
   });
 }
 
@@ -548,12 +603,13 @@ export interface AnggotaLembaga {
   peran: string;
 }
 
-export async function daftarAnggotaLembaga(ctx: Konteks, db: BasisData = dbBawaan): Promise<Hasil<AnggotaLembaga[]>> {
+export async function daftarAnggotaLembaga(ctx: Konteks): Promise<Hasil<AnggotaLembaga[]>> {
   return bungkus(async () => {
     wajibBoleh(ctx, "kelas.kelola");
     const institutionId = lembagaAktif(ctx);
 
-    const baris = await db
+    /* Tabel member dan user milik Better Auth tidak ber-RLS; penyaringnya organizationId di sini. */
+    const baris = await dbPlatform
       .select({ userId: member.userId, nama: user.name, email: user.email, peran: member.role })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
@@ -586,11 +642,15 @@ export interface VersiUntukLembaga {
  * Versi aktif didahulukan karena itulah yang dipilih untuk tahun ajaran baru; versi arsip tetap
  * ditampilkan supaya tahun ajaran lama bisa dibuat ulang dengan versi yang sama.
  */
-export async function daftarKurikulumUntukLembaga(ctx: Konteks, db: BasisData = dbBawaan): Promise<Hasil<VersiUntukLembaga[]>> {
+export async function daftarKurikulumUntukLembaga(ctx: Konteks): Promise<Hasil<VersiUntukLembaga[]>> {
   return bungkus(async () => {
     wajibBoleh(ctx, "tahunAjaran.kelola");
 
-    const baris = await db
+    /*
+     * Kurikulum adalah data GLOBAL tanpa institution_id, dan erapor_app hanya boleh membacanya
+     * (migrasi 0006). Dibaca lewat dbPlatform supaya pemilih template di layar A6 tidak kosong.
+     */
+    const baris = await dbPlatform
       .select({
         id: curriculumVersions.id,
         nama: curriculumVersions.name,

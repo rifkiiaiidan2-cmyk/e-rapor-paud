@@ -2,12 +2,12 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-08, oleh: backend-rapor (laporan [025], menunggu tinjauan)
+Diperbarui: 2026-12-08, oleh: backend-rapor (laporan [026])
 
 ## Sekarang
 
 - Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
-- Sedang dikerjakan: RLS sebelum langkah 5. L04-1 SELESAI (laporan 025, menunggu tinjauan): peran erapor_app/erapor_platform, migrasi 0006, denganLembaga, tes 12 lulus; app BELUM pindah. Berikutnya L04-2 (rancangan menyusul) = server/db.ts memakai DATABASE_URL_APP, semua layanan berlembaga lewat denganLembaga, sesi.ts dan undangan memasang konteks, aktivasi token + pengelola + impor kurikulum lewat dbPlatform, fixture tes lewat koneksi pemilik. [024] dan [025] menunggu tinjauan gabungan. Sisa langkah 4: A8 (DITUNDA), pasfoto/NIK (menunggu rancangan enkripsi). Terbuka: T-005 (langkah 12).
+- Sedang dikerjakan: RLS sebelum langkah 5. L04-1 DITERIMA ([025]). L04-2 bagian A SELESAI ([026], menunggu tinjauan): web tidak lagi memakai koneksi pemilik; layanan memakai `dbApp` (erapor_app) di dalam `denganLembaga`, dan `dbPlatform` (erapor_platform) hanya untuk keanggotaan sesi, pilih-peran, token/kuota, undangan, dan kurikulum. Sisa langkah 4: A8 (DITUNDA), pasfoto/NIK (menunggu rancangan enkripsi). Terbuka: T-005 (langkah 12).
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -25,7 +25,6 @@ Diperbarui: 2026-12-08, oleh: backend-rapor (laporan [025], menunggu tinjauan)
 | 10 | Tautan orang tua, PIN, refleksi | F15, F16 | Kunci setelah 5 PIN salah, refleksi tercetak di hal. 7 | belum |
 | 11 | Dasbor super admin: daftar token, tambah kuota, pantau lembaga (P1, P2) | F17, F18 | Token, batas kuota, dan tambah kuota lulus tes | belum |
 | 12 | Pengerasan keamanan, uji beban, staging pilot | | k6 lulus, staging berisi data palsu siap demo | belum |
-
 Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinjau).
 ## Keputusan yang sudah diambil
 
@@ -55,6 +54,7 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-08 Pemilik produk: RLS PostgreSQL dipasang SEBELUM langkah 5 (peran DB non-superuser + kebijakan per institution_id), lewat rancangan peninjau. Tabel baru di langkah 5 ke atas langsung lahir dengan RLS. Dikerjakan di laporan 025: migrasi 0006 membuat erapor_app (RLS) dan erapor_platform (BYPASSRLS, bukan superuser), kebijakan lembaga_sendiri di 11 tabel berlembaga (tabel turunan lewat EXISTS ke induknya), audit hanya SELECT+INSERT, kurikulum hanya SELECT untuk erapor_app; konteks lembaga = set_config('app.lembaga', id, true) LOKAL TRANSAKSI lewat denganLembaga; kata sandi peran tidak ada di migrasi, dipasang dari DATABASE_URL_APP/DATABASE_URL_PLATFORM setiap db:migrate dan siapkanDb. Web masih koneksi pemilik sampai L04-2, jadi perilaku aplikasi belum berubah.
 - 2026-12-08 A7 dan T-035 (laporan 023): layar /pengaturan memakai layanan `bacaPengaturanLembaga`/`ubahPengaturanLembaga` (hak `lembaga.kelola`); ubah = satu transaksi + audit `institution.update` berisi NAMA kolom, bukan nilai. Alamat mengikuti struktur M6 (jalan, kelurahan, kecamatan; kota/provinsi dibaca saja). NPSN tepat 8 angka lewat `POLA_NPSN` di A7 DAN M6. Komponen kit baru `PilihSegmen`. Impor hanya menawarkan kelas di tahun ajaran yang belum berakhir (layar + server).
 - 2026-12-08 T-037 dan T-038 (laporan 024): "hari ini" SELALU tanggal WIB lewat `apps/web/lib/tanggal.ts` (`hariIni()`, `tanggalWib()`, Intl en-CA Asia/Jakarta), bukan `toISOString()`. Langkah 5 ke atas (simpan ceklis, batas refleksi, tanggal cetak) wajib memakainya; hitungan kolom date murni (lib/impor/anak.ts:411/433, server/validasi.ts:17, akademik.ts:98) tetap UTC. Foto layar: `pnpm siapkan-foto` (+ `--bersihkan`) lalu `pnpm foto /rute [--penuh] [--sesi <berkas>]`; layar baru TIDAK menambah skrip foto sendiri.
+- 2026-12-08 L04-2 A (laporan 026): `db.ts` menambah `dbApp` (erapor_app, tunduk RLS) dan `dbPlatform` (BYPASSRLS); `db` (pemilik) tinggal untuk migrasi, tes, skrip. Layanan berlembaga memakai `dbApp` dan tiap kueri dibungkus `denganLembaga` (termasuk `scoped.ts`), jadi kueri yang lupa konteks GAGAL TERTUTUP, bukan bocor (diuji rls.test.ts). `token.ts`, `undangan.ts`, `kurikulum.ts`, /pilih-peran memakai `dbPlatform`. Langkah 5+: kueri berlembaga WAJIB di `denganLembaga`.
 ## Butuh keputusan pemilik produk: (kosong)
 ## Data yang belum siap
 - (Sudah siap) Teks seluruh TP ada di packages/curriculum/buku-lacp-paud-2025.json: 266 TP, 45 sub-elemen (baca README-nya). Bank narasi baru draf; isi final disusun bersama praktisi PAUD sebelum langkah 7 dianggap selesai.

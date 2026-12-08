@@ -1,9 +1,10 @@
 import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { classes, enrollments, students } from "@/db/schema";
-import { db as dbBawaan, type BasisData } from "./db";
+import { dbApp as dbBawaan, type BasisData } from "./db";
 import { galat, lempar } from "./galat";
 import type { Konteks } from "./konteks";
+import { denganLembaga } from "./rls";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -14,6 +15,11 @@ import { TEKS } from "@/messages/id";
  * Pemakaian:
  *   const lembaga = lembagaAktif(ctx);
  *   db.select().from(accessTokens).where(milikLembaga(lembaga, accessTokens.institutionId));
+ *
+ * Sejak L04-2 ada DUA lapis, dan keduanya wajib. scoped.ts menyaring di kode; RLS di basis data
+ * hanya melihat konteks app.lembaga yang dipasang denganLembaga(). Kueri berlembaga di layanan
+ * karenanya berjalan di dalam denganLembaga(institutionId, (tx) => ...), sedangkan penjaga di
+ * bawah ini menyaring tx yang sama.
  */
 
 /** institution_id dari sesi; melempar FORBIDDEN bila sesi belum terhubung ke lembaga. */
@@ -60,10 +66,15 @@ export async function wajibKelasTerlihat(ctx: Konteks, classId: string, db: Basi
   const institutionId = lembagaAktif(ctx);
   if (!POLA_UUID.test(classId)) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
 
-  const [kelas] = await db
-    .select({ id: classes.id })
-    .from(classes)
-    .where(and(eq(classes.id, classId), milikLembaga(institutionId, classes.institutionId)));
+  const [kelas] = await denganLembaga(
+    institutionId,
+    (tx) =>
+      tx
+        .select({ id: classes.id })
+        .from(classes)
+        .where(and(eq(classes.id, classId), milikLembaga(institutionId, classes.institutionId))),
+    db,
+  );
   if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
 
   const menjangkauSemuaKelas = ctx.peran.some((p) => p === "kepala_satuan" || p === "admin");
@@ -97,10 +108,15 @@ export async function wajibAnakTerlihat(ctx: Konteks, studentId: string, db: Bas
   const institutionId = lembagaAktif(ctx);
   if (!POLA_UUID.test(studentId)) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
 
-  const [anak] = await db
-    .select({ id: students.id })
-    .from(students)
-    .where(and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId)));
+  const [anak] = await denganLembaga(
+    institutionId,
+    (tx) =>
+      tx
+        .select({ id: students.id })
+        .from(students)
+        .where(and(eq(students.id, studentId), milikLembaga(institutionId, students.institutionId))),
+    db,
+  );
   if (!anak) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
 
   const menjangkauSemuaKelas = ctx.peran.some((p) => p === "kepala_satuan" || p === "admin");
@@ -109,17 +125,22 @@ export async function wajibAnakTerlihat(ctx: Konteks, studentId: string, db: Bas
   const kelasGuru = ctx.kelasGuru;
   if (kelasGuru.length === 0) lempar(galat("FORBIDDEN", TEKS.galat.bukanAnakKelasAnda));
 
-  const [milikKelas] = await db
-    .select({ id: enrollments.id })
-    .from(enrollments)
-    .where(
-      and(
-        eq(enrollments.studentId, studentId),
-        milikLembaga(institutionId, enrollments.institutionId),
-        inArray(enrollments.classId, kelasGuru),
-      ),
-    )
-    .limit(1);
+  const [milikKelas] = await denganLembaga(
+    institutionId,
+    (tx) =>
+      tx
+        .select({ id: enrollments.id })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.studentId, studentId),
+            milikLembaga(institutionId, enrollments.institutionId),
+            inArray(enrollments.classId, kelasGuru),
+          ),
+        )
+        .limit(1),
+    db,
+  );
   if (!milikKelas) lempar(galat("FORBIDDEN", TEKS.galat.bukanAnakKelasAnda));
 }
 
@@ -136,10 +157,15 @@ export async function wajibEnrollmentTerlihat(
   const institutionId = lembagaAktif(ctx);
   if (!POLA_UUID.test(enrollmentId)) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
 
-  const [baris] = await db
-    .select({ studentId: enrollments.studentId, classId: enrollments.classId })
-    .from(enrollments)
-    .where(and(eq(enrollments.id, enrollmentId), milikLembaga(institutionId, enrollments.institutionId)));
+  const [baris] = await denganLembaga(
+    institutionId,
+    (tx) =>
+      tx
+        .select({ studentId: enrollments.studentId, classId: enrollments.classId })
+        .from(enrollments)
+        .where(and(eq(enrollments.id, enrollmentId), milikLembaga(institutionId, enrollments.institutionId))),
+    db,
+  );
   if (!baris) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
 
   await wajibAnakTerlihat(ctx, baris.studentId, db);

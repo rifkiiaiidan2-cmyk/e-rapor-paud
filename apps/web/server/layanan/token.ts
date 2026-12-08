@@ -16,7 +16,7 @@ import {
 import { buatKodeToken, kodeSah, normalisasiKode, samarkanKode } from "@/lib/tokens/kode";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
-import { db as dbBawaan, type BasisData } from "@/server/db";
+import { dbPlatform as dbBawaan, type BasisData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
 import { SkemaNpsn } from "@/server/validasi";
@@ -29,6 +29,10 @@ import { TEKS } from "@/messages/id";
  *
  * Semua fungsi mengembalikan Hasil ({ ok: true, data } atau galat berformat standar) dan
  * tidak melempar galat yang dikenal, sehingga pemanggil (server action) tidak perlu try/catch.
+ *
+ * Koneksi: seluruh modul ini berjalan lewat erapor_platform (dbPlatform), sebab token memang
+ * lintas lembaga — aktivasi belum tahu lembaga mana, dan pengelola platform melihat semua token.
+ * Hak aksesnya dijaga authorize(), bukan RLS.
  *
  * Rujukan: PRD bagian "Model bisnis" dan F17, Spesifikasi teknis bagian "Skema database".
  */

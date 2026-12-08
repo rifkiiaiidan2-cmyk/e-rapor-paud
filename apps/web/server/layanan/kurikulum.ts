@@ -6,7 +6,7 @@ import type { Kurikulum } from "@/lib/kurikulum/skema";
 import { bacaBerkasKurikulum, type RingkasKurikulum } from "@/lib/kurikulum/validasi";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
-import { db as dbBawaan, type BasisData } from "@/server/db";
+import { dbPlatform as dbBawaan, type BasisData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
 import { TEKS } from "@/messages/id";
@@ -18,6 +18,9 @@ import { TEKS } from "@/messages/id";
  * lembaga di sini. Penjaganya adalah authorize("kurikulum.kelola") yang hanya lolos untuk
  * pengelola platform. Versi baru tidak mengubah rapor yang sudah terbit: tahun ajaran
  * menyimpan curriculum_version_id-nya sendiri (langkah 4).
+ *
+ * Koneksi: modul ini berjalan lewat erapor_platform (dbPlatform). Impor kurikulum menulis tabel
+ * global yang justru dicabut dari erapor_app oleh migrasi 0006 (REVOKE INSERT/UPDATE/DELETE).
  *
  * Rujukan: PRD F04, Spesifikasi teknis bagian "Data template kurikulum".
  */

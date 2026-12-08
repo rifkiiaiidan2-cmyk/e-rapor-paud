@@ -5,12 +5,14 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@/db/schema";
 import {
+  academicYears,
   accessTokens,
   auditLogs,
   classTeachers,
   classes,
   curriculumVersions,
   institutionProfiles,
+  member,
   organization,
   quotaChanges,
   students,
@@ -22,10 +24,13 @@ import {
   buatTahunAjaranUji,
   buatTokenAktifUji,
   dbSiap,
+  jadikanAnggotaUji,
+  konteksUji,
   kosongkanDb,
   siapkanDb,
 } from "@/db/uji";
-import { db as dbPemilik, URL_DATABASE_APP, URL_DATABASE_PLATFORM } from "@/server/db";
+import { daftarAnakKelas } from "@/server/layanan/anak";
+import { db as dbPemilik, dbApp as dbAppPeran, URL_DATABASE_APP, URL_DATABASE_PLATFORM } from "@/server/db";
 import { denganLembaga } from "@/server/rls";
 
 /**
@@ -94,6 +99,73 @@ async function isiLembaga(nama: string): Promise<IsiLembaga> {
   await dbPemilik.insert(auditLogs).values({ institutionId: id, actorKind: "sistem", action: "uji.rls", entity: "uji" });
   return { id, kelas, token, anak: anak.id };
 }
+
+describe.skipIf(!dbSiap)("L04-2 bagian A: layanan memakai peran erapor_app", () => {
+  beforeAll(async () => {
+    await siapkanDb();
+  });
+
+  beforeEach(async () => {
+    await kosongkanDb();
+  });
+
+  async function siapkanDuaLembaga() {
+    const a = await buatLembagaUji("KB Tunas Melati");
+    const tahunA = await buatTahunAjaranUji(a);
+    const kelasA = await buatKelasUji(a, tahunA.id, "Kelompok A", "4-5");
+    await buatTokenAktifUji(a, 5);
+    const b = await buatLembagaUji("TK Bunga Bangsa");
+    const tahunB = await buatTahunAjaranUji(b, "2026/2027");
+    const kelasB = await buatKelasUji(b, tahunB.id, "Kelompok B", "5-6");
+    await buatTokenAktifUji(b, 5);
+    return { a, kelasA, b, kelasB };
+  }
+
+  it("dbApp tidak melihat satu pun baris berlembaga tanpa konteks lembaga (gagal tertutup)", async () => {
+    const { a } = await siapkanDuaLembaga();
+    expect(await dbAppPeran.select({ id: students.id }).from(students)).toEqual([]);
+    expect(await dbAppPeran.select({ id: classes.id }).from(classes)).toEqual([]);
+    expect(await dbAppPeran.select({ id: academicYears.id }).from(academicYears)).toEqual([]);
+    expect(await dbAppPeran.select({ id: accessTokens.id }).from(accessTokens)).toEqual([]);
+
+    /* Dengan konteks, barisnya muncul lagi: yang menahan barusan memang konteksnya, bukan izin. */
+    const dariA = await denganLembaga(a, (tx) => tx.select({ id: classes.id }).from(classes), dbAppPeran);
+    expect(dariA).toHaveLength(1);
+  });
+
+  it("layanan anak menolak kelas lembaga lain walau id-nya benar", async () => {
+    const { a, kelasA, kelasB } = await siapkanDuaLembaga();
+    const admin = konteksUji({ peran: ["admin"], institutionId: a });
+
+    const sendiri = await daftarAnakKelas(admin, { classId: kelasA });
+    expect(sendiri.ok).toBe(true);
+
+    const asing = await daftarAnakKelas(admin, { classId: kelasB });
+    expect(asing.ok).toBe(false);
+    if (!asing.ok) expect(asing.code).toBe("FORBIDDEN");
+  });
+
+  it("keanggotaan Better Auth terbaca lewat dbPlatform walau lembaganya belum dipilih", async () => {
+    const { a } = await siapkanDuaLembaga();
+    const pengguna = await buatPengguna();
+    await jadikanAnggotaUji(a, pengguna, "admin");
+
+    /* Jalur konteksSesi: tabel Better Auth tidak ber-RLS, jadi keanggotaan terbaca tanpa konteks. */
+    const lewatPlatform = await dbPlatform
+      .select({ organizationId: member.organizationId })
+      .from(member)
+      .where(eq(member.userId, pengguna));
+    expect(lewatPlatform.map((k) => k.organizationId)).toEqual([a]);
+
+    /*
+     * Dan lembaga itu benar-benar ada sebagai lembaga aktif: organization juga tidak ber-RLS,
+     * sedangkan baris berlembaga (kelas) hanya terbaca sesudah konteksnya dipasang.
+     */
+    const [lembaga] = await dbAppPeran.select({ id: organization.id }).from(organization).where(eq(organization.id, a));
+    expect(lembaga?.id).toBe(a);
+    expect(await dbAppPeran.select({ id: classes.id }).from(classes)).toEqual([]);
+  });
+});
 
 describe.skipIf(!dbSiap)("RLS: peran basis data dan kebijakan per lembaga", () => {
   let a: IsiLembaga;
@@ -250,3 +322,10 @@ describe.skipIf(!dbSiap)("RLS: peran basis data dan kebijakan per lembaga", () =
     await expect(denganLembaga("", (tx) => tx.select({ id: students.id }).from(students), dbApp)).rejects.toThrow();
   });
 });
+/**
+ * Rancangan L04-2 bagian A: proses web memakai peran erapor_app dan erapor_platform, bukan lagi
+ * koneksi pemilik. Yang diuji di sini akibat paling berbahaya bila pemasangannya salah: kueri
+ * berlembaga yang lupa dipasangi konteks harus GAGAL TERTUTUP (nol baris), bukan membocorkan baris
+ * lembaga lain; dan sesi harus tetap terbangun karena keanggotaan Better Auth dibaca lewat
+ * erapor_platform.
+ */
