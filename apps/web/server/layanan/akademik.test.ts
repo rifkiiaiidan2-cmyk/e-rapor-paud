@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { academicYears, classTeachers, classes, enrollments, semesters, students } from "@/db/schema";
+import { academicYears, classTeachers, classes, curriculumVersions, enrollments, semesters, students } from "@/db/schema";
 import {
   buatKelasUji,
   buatLembagaUji,
@@ -19,6 +19,7 @@ import {
   buatKelas,
   buatTahunAjaran,
   daftarKelas,
+  daftarKurikulumUntukLembaga,
   daftarTahunAjaran,
   hapusTahunAjaran,
   ubahKelas,
@@ -391,5 +392,52 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
       expect(hasil.data.jumlahAnak).toBe(1);
     }
     expect((await db.select().from(classes).where(eq(classes.id, kelas)))[0]?.name).toBe("Kelompok B1");
+  });
+  /**
+   * T-028: `daftarKurikulumUntukLembaga` mengisi pemilih "Template kurikulum" di layar A6.
+   * Hak aksesnya tahunAjaran.kelola (bukan kurikulum.kelola, yang milik pengelola platform):
+   * admin dan kepala satuan boleh, guru tidak. Versi aktif didahulukan karena itulah yang
+   * dipilih untuk tahun ajaran baru; versi arsip tetap tampil supaya tahun ajaran lama bisa
+   * dibuat ulang dengan versi yang sama.
+   */
+  it("T-028: daftarKurikulumUntukLembaga memberi admin dan kepala daftar versi, aktif lebih dulu", async () => {
+    const lembaga = await buatLembagaUji("KB Tunas Melati");
+    const aktif = await buatVersiKurikulumUji();
+    const arsip = await buatVersiKurikulumUji();
+    /* nomor versi arsip dinaikkan supaya urutan "aktif dulu" tidak lolos hanya karena nomornya
+       kebetulan lebih kecil */
+    await db.update(curriculumVersions).set({ status: "arsip" }).where(eq(curriculumVersions.id, arsip));
+    const versiArsip = await db
+      .select({ nomor: curriculumVersions.versionNumber })
+      .from(curriculumVersions)
+      .where(eq(curriculumVersions.id, arsip));
+    await db
+      .update(curriculumVersions)
+      .set({ versionNumber: (versiArsip[0]?.nomor ?? 0) + 1_000_000 })
+      .where(eq(curriculumVersions.id, arsip));
+
+    for (const peran of ["admin", "kepala_satuan"] as const) {
+      const hasil = await daftarKurikulumUntukLembaga(konteksUji({ peran: [peran], institutionId: lembaga }));
+      expect(hasil.ok).toBe(true);
+      if (!hasil.ok) continue;
+
+      const id = hasil.data.map((v) => v.id);
+      expect(id).toContain(aktif);
+      expect(id).toContain(arsip);
+      /* versi aktif berada di depan versi arsip, walaupun nomor versi arsip lebih besar */
+      expect(id.indexOf(aktif)).toBeLessThan(id.indexOf(arsip));
+      expect(hasil.data.find((v) => v.id === aktif)?.status).toBe("aktif");
+      expect(hasil.data.find((v) => v.id === arsip)?.status).toBe("arsip");
+    }
+  });
+
+  it("T-028: guru tidak boleh melihat daftar versi kurikulum (FORBIDDEN)", async () => {
+    const lembaga = await buatLembagaUji("KB Tunas Melati");
+    await buatVersiKurikulumUji();
+    const guru = konteksUji({ peran: ["guru"], institutionId: lembaga });
+
+    const hasil = await daftarKurikulumUntukLembaga(guru);
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
   });
 });

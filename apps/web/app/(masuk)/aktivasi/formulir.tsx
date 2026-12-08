@@ -10,6 +10,7 @@ import { Catatan } from "@/components/ui/Umpan";
 import { simpanKodeAktivasi } from "@/lib/aktivasi";
 import { cekTokenAction } from "@/server/actions/token";
 import type { HasilCekToken } from "@/server/layanan/token";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 /** Alasan token ditolak menjadi kalimat yang menyebut cara memperbaikinya (DESIGN.md 9). */
@@ -89,7 +90,7 @@ export function FormAktivasi() {
           onBlur={() => {
             if (kode.trim() && !hasil) void periksa();
           }}
-          maxLength={14}
+          maxLength={BATAS.kodeToken}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}

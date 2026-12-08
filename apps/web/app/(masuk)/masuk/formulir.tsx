@@ -9,6 +9,7 @@ import { Panel } from "@/components/ui/Panel";
 import { TautanTombol, Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
 import { authClient } from "@/lib/auth-client";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -50,6 +51,7 @@ export function FormMasuk() {
             type="email"
             inputMode="email"
             autoComplete="email"
+            maxLength={BATAS.email}
             value={email}
             onChange={(peristiwa) => setEmail(peristiwa.target.value)}
             required
@@ -57,6 +59,7 @@ export function FormMasuk() {
           <BidangSandi
             label={TEKS.masuk.labelSandi}
             autoComplete="current-password"
+            maxLength={BATAS.sandi}
             value={sandi}
             onChange={(peristiwa) => setSandi(peristiwa.target.value)}
             required

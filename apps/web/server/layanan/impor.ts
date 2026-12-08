@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { BATAS } from "@/lib/batas";
 import { accessTokens, classes, enrollments, quotaChanges, students } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
@@ -44,12 +45,12 @@ import { TEKS } from "@/messages/id";
 export const SkemaPratinjauImporAnak = z.object({
   classId: z.string().uuid(TEKS.galat.kelasTidakAda),
   /** nama berkas asal, hanya untuk ditampilkan; tidak menentukan apa pun */
-  namaBerkas: z.string().trim().max(255).optional(),
+  namaBerkas: z.string().trim().max(BATAS.namaBerkas).optional(),
 });
 
 export const SkemaSimpanImporAnak = z.object({
   classId: z.string().uuid(TEKS.galat.kelasTidakAda),
-  namaBerkas: z.string().trim().max(255).optional(),
+  namaBerkas: z.string().trim().max(BATAS.namaBerkas).optional(),
   /**
    * Baris yang benar-benar disimpan. Klien mengirim hasil pratinjau, tetapi server TIDAK
    * mempercayainya: bentuknya divalidasi ulang di sini lewat skema baris di bawah.
@@ -57,33 +58,38 @@ export const SkemaSimpanImporAnak = z.object({
   baris: z.array(
     z.object({
       baris: z.number().int().min(1),
-      fullName: z.string().trim().min(2).max(120),
-      nickname: z.string().trim().min(1).max(40),
+      fullName: z.string().trim().min(2).max(BATAS.namaAnak),
+      nickname: z.string().trim().min(1).max(BATAS.panggilanAnak),
       /* SkemaTanggal, bukan pola tanggal saja: 2021-13-45 harus ditolak sebagai VALIDATION,
          bukan lolos ke PostgreSQL dan berakhir sebagai galat 500. */
       birthDate: SkemaTanggal,
       sex: z.enum(["L", "P"]),
-      nisn: z.string().max(20).nullable().optional(),
-      nis: z.string().max(30).nullable().optional(),
-      birthPlace: z.string().max(80).nullable().optional(),
-      religion: z.string().max(40).nullable().optional(),
+      nisn: z.string().max(BATAS.nisn).nullable().optional(),
+      nis: z.string().max(BATAS.nis).nullable().optional(),
+      birthPlace: z.string().max(BATAS.tempatLahir).nullable().optional(),
+      religion: z.string().max(BATAS.agama).nullable().optional(),
       childOrder: z.number().int().min(1).max(20).nullable().optional(),
       admittedAgeGroup: z.enum(["2-3", "3-4", "4-5", "5-6"]).nullable().optional(),
       admittedOn: SkemaTanggal.nullable().optional(),
-      fatherName: z.string().max(120).nullable().optional(),
-      fatherJob: z.string().max(80).nullable().optional(),
-      motherName: z.string().max(120).nullable().optional(),
-      motherJob: z.string().max(80).nullable().optional(),
-      guardianName: z.string().max(120).nullable().optional(),
-      guardianJob: z.string().max(80).nullable().optional(),
-      phone: z.string().max(30).nullable().optional(),
-      addressStreet: z.string().max(200).nullable().optional(),
-      addressVillage: z.string().max(120).nullable().optional(),
-      addressDistrict: z.string().max(120).nullable().optional(),
-      addressCity: z.string().max(120).nullable().optional(),
-      addressProvince: z.string().max(120).nullable().optional(),
+      fatherName: z.string().max(BATAS.namaOrangTua).nullable().optional(),
+      fatherJob: z.string().max(BATAS.pekerjaanOrangTua).nullable().optional(),
+      motherName: z.string().max(BATAS.namaOrangTua).nullable().optional(),
+      motherJob: z.string().max(BATAS.pekerjaanOrangTua).nullable().optional(),
+      guardianName: z.string().max(BATAS.namaOrangTua).nullable().optional(),
+      guardianJob: z.string().max(BATAS.pekerjaanOrangTua).nullable().optional(),
+      phone: z.string().max(BATAS.telepon).nullable().optional(),
+      addressStreet: z.string().max(BATAS.alamatJalan).nullable().optional(),
+      addressVillage: z.string().max(BATAS.kelurahan).nullable().optional(),
+      addressDistrict: z.string().max(BATAS.kecamatan).nullable().optional(),
+      addressCity: z.string().max(BATAS.kota).nullable().optional(),
+      addressProvince: z.string().max(BATAS.provinsi).nullable().optional(),
     }),
-  ),
+  )
+  /**
+   * Tanpa batas ini klien bisa mengirim baris sebanyak apa pun; PRD layar A4 membatasi 200 baris
+   * per berkas, jadi permintaan simpan pun dibatasi angka yang sama.
+   */
+  .max(BATAS.barisImpor, TEKS.imporAnak.galat.barisKelebihan(BATAS.barisImpor, BATAS.barisImpor + 1)),
 });
 
 export type InputPratinjauImporAnak = z.infer<typeof SkemaPratinjauImporAnak>;

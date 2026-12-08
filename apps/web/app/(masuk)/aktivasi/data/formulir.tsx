@@ -11,6 +11,7 @@ import {
   type LembagaAktivasi,
   type ProgramPaud,
 } from "@/lib/aktivasi";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -62,6 +63,7 @@ export function FormDataPaud({ kode, kuota }: { kode: string; kuota: number }) {
           <Bidang
             label={TEKS.aktivasi.labelNamaLembaga}
             required
+            maxLength={BATAS.namaLembaga}
             value={nama}
             onChange={(peristiwa) => setNama(peristiwa.target.value)}
             galat={galat.nama}
@@ -71,7 +73,7 @@ export function FormDataPaud({ kode, kuota }: { kode: string; kuota: number }) {
             label={TEKS.aktivasi.labelNpsn}
             bantuan={TEKS.aktivasi.bantuanNpsn}
             inputMode="numeric"
-            maxLength={8}
+            maxLength={BATAS.npsn}
             value={npsn}
             onChange={(peristiwa) => setNpsn(peristiwa.target.value.replace(/\D/g, ""))}
           />
@@ -94,6 +96,7 @@ export function FormDataPaud({ kode, kuota }: { kode: string; kuota: number }) {
               label={TEKS.aktivasi.labelAlamat}
               bantuan={TEKS.aktivasi.bantuanAlamat}
               rows={3}
+              maxLength={BATAS.alamatJalan}
               value={alamat}
               onChange={(peristiwa) => setAlamat(peristiwa.target.value)}
               autoComplete="street-address"
@@ -101,6 +104,7 @@ export function FormDataPaud({ kode, kuota }: { kode: string; kuota: number }) {
           </div>
           <Bidang
             label={TEKS.aktivasi.labelKepala}
+            maxLength={BATAS.namaKepala}
             value={kepala}
             onChange={(peristiwa) => setKepala(peristiwa.target.value)}
             autoComplete="name"

@@ -14,6 +14,7 @@ import {
   siapkanDb,
 } from "@/db/uji";
 import { db } from "@/server/db";
+import { BATAS } from "@/lib/batas";
 import { hitungKuotaTerpakai } from "@/server/layanan/token";
 import { pratinjauImporAnak, simpanImporAnak, unduhTemplatImporAnak } from "@/server/layanan/impor";
 import { KOLOM_IMPOR, type KunciKolomImpor } from "@/lib/impor/anak";
@@ -358,5 +359,27 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
       .where(and(eq(students.institutionId, lembaga), isNull(students.deletedAt)));
     expect(tersimpan).toHaveLength(30);
     expect(await db.select().from(enrollments).where(eq(enrollments.classId, kelas))).toHaveLength(30);
+  });
+  /**
+   * T-031: klien bisa mengirim baris sebanyak apa pun lewat simpanImporAnak; array `baris` kini
+   * dibatasi 200 (PRD layar A4: "Satu baris satu anak, sampai 200 baris").
+   */
+  it("T-031: kiriman simpan lebih dari 200 baris ditolak sebagai VALIDATION", async () => {
+    const { kelas, admin, lembaga } = await siapkanLembaga(300);
+
+    const baris = Array.from({ length: BATAS.barisImpor + 1 }, (_, i) => ({
+      baris: i + 2,
+      fullName: `Anak ${i + 1}`,
+      nickname: `A${i + 1}`,
+      birthDate: "2021-04-12",
+      sex: "P" as const,
+    }));
+    expect(baris).toHaveLength(201);
+
+    const simpan = await simpanImporAnak(admin, { classId: kelas, baris });
+    expect(simpan.ok).toBe(false);
+    if (!simpan.ok) expect(simpan.code).toBe("VALIDATION");
+    /* tidak ada satu baris pun yang tersimpan: kuota tetap utuh */
+    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(0);
   });
 });

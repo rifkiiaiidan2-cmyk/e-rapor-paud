@@ -7,6 +7,7 @@ import { Dialog, DialogTutup } from "@/components/ui/Dialog";
 import { Bidang } from "@/components/ui/Formulir";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 import type { HasilUndangan } from "@/server/layanan/undangan";
 import { undangGuruAction } from "@/server/actions/undangan";
@@ -150,6 +151,7 @@ export function DialogUndangGuru({
             required
             type="email"
             bantuan={TEKS.undangGuru.bantuanEmail}
+            maxLength={BATAS.email}
             value={email}
             onChange={(p) => setEmail(p.target.value)}
             galat={galat.email}
@@ -158,6 +160,7 @@ export function DialogUndangGuru({
           <Bidang
             label={TEKS.undangGuru.labelNama}
             bantuan={TEKS.undangGuru.bantuanNama}
+            maxLength={BATAS.namaOrangTua}
             value={nama}
             onChange={(p) => setNama(p.target.value)}
             autoComplete="name"

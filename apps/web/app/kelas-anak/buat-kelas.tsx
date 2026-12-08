@@ -7,6 +7,7 @@ import { Dialog, DialogTutup } from "@/components/ui/Dialog";
 import { Bidang, BidangCentang } from "@/components/ui/Formulir";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 import { buatKelasAction } from "@/server/actions/akademik";
 
@@ -94,6 +95,7 @@ export function DialogBuatKelas({
           label={TEKS.buatKelas.labelNama}
           required
           bantuan={TEKS.buatKelas.bantuanNama}
+          maxLength={BATAS.namaKelas}
           value={nama}
           onChange={(p) => setNama(p.target.value)}
           galat={galat.nama}

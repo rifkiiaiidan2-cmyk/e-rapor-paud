@@ -8,6 +8,7 @@ import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db"
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
 import { lembagaAktif, milikLembaga, wajibAnakTerlihat, wajibKelasTerlihat } from "@/server/scoped";
+import { BATAS } from "@/lib/batas";
 import { SkemaTanggal } from "@/server/validasi";
 import { bacaKuotaLembaga, hitungKuotaTerpakai, type KuotaToken } from "./token";
 import { TEKS } from "@/messages/id";
@@ -33,35 +34,35 @@ export const SkemaTambahAnak = z.object({
   /** kelas tempat anak masuk; tahun ajarannya diambil dari kelas, bukan dari klien */
   classId: z.string().uuid(TEKS.galat.kelasTidakAda),
   /* Wajib menurut F03: nama lengkap, panggilan, tanggal lahir, jenis kelamin, kelas. */
-  fullName: z.string().trim().min(2).max(120),
-  nickname: z.string().trim().min(1).max(40),
+  fullName: z.string().trim().min(2).max(BATAS.namaAnak),
+  nickname: z.string().trim().min(1).max(BATAS.panggilanAnak),
   birthDate: SkemaTanggal,
   sex: z.enum(["L", "P"]),
   /* Butir identitas halaman 3 buku; semuanya boleh kosong. */
-  nisn: z.string().trim().max(20, TEKS.galat.nisnPanjang).optional(),
-  nis: z.string().trim().max(30).optional(),
-  birthPlace: z.string().trim().max(80).optional(),
-  religion: z.string().trim().max(40).optional(),
+  nisn: z.string().trim().max(BATAS.nisn, TEKS.galat.nisnPanjang).optional(),
+  nis: z.string().trim().max(BATAS.nis).optional(),
+  birthPlace: z.string().trim().max(BATAS.tempatLahir).optional(),
+  religion: z.string().trim().max(BATAS.agama).optional(),
   childOrder: z.number().int().min(1).max(20, TEKS.galat.anakKeTidakSah).optional(),
   admittedAgeGroup: z.enum(["2-3", "3-4", "4-5", "5-6"]).optional(),
   admittedOn: SkemaTanggal.optional(),
-  fatherName: z.string().trim().max(120).optional(),
-  fatherJob: z.string().trim().max(80).optional(),
-  motherName: z.string().trim().max(120).optional(),
-  motherJob: z.string().trim().max(80).optional(),
-  guardianName: z.string().trim().max(120).optional(),
-  guardianJob: z.string().trim().max(80).optional(),
+  fatherName: z.string().trim().max(BATAS.namaOrangTua).optional(),
+  fatherJob: z.string().trim().max(BATAS.pekerjaanOrangTua).optional(),
+  motherName: z.string().trim().max(BATAS.namaOrangTua).optional(),
+  motherJob: z.string().trim().max(BATAS.pekerjaanOrangTua).optional(),
+  guardianName: z.string().trim().max(BATAS.namaOrangTua).optional(),
+  guardianJob: z.string().trim().max(BATAS.pekerjaanOrangTua).optional(),
   phone: z
     .string()
     .trim()
-    .max(30)
+    .max(BATAS.telepon)
     .regex(/^[0-9 +()-]*$/, TEKS.galat.teleponTidakSah)
     .optional(),
-  addressStreet: z.string().trim().max(200).optional(),
-  addressVillage: z.string().trim().max(120).optional(),
-  addressDistrict: z.string().trim().max(120).optional(),
-  addressCity: z.string().trim().max(120).optional(),
-  addressProvince: z.string().trim().max(120).optional(),
+  addressStreet: z.string().trim().max(BATAS.alamatJalan).optional(),
+  addressVillage: z.string().trim().max(BATAS.kelurahan).optional(),
+  addressDistrict: z.string().trim().max(BATAS.kecamatan).optional(),
+  addressCity: z.string().trim().max(BATAS.kota).optional(),
+  addressProvince: z.string().trim().max(BATAS.provinsi).optional(),
 });
 
 export const SkemaUbahAnak = SkemaTambahAnak.partial().extend({

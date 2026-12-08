@@ -7,6 +7,14 @@
  * tombol menyebut hasilnya. Huruf kapital hanya di awal kalimat.
  */
 export const TEKS = {
+  /**
+   * Teks bersama seluruh layar (bukan milik satu halaman). Penghitung sisa karakter dipakai
+   * setiap bidang ber-batas panjang lewat components/ui/Formulir.tsx (T-031).
+   */
+  umum: {
+    sisaKarakter: (sisa: number) => `Sisa ${sisa} karakter.`,
+    batasKarakterHabis: "Batas panjang kolom ini sudah tercapai. Hapus beberapa karakter untuk menulis lagi.",
+  },
   galat: {
     belumMasuk: "Anda belum masuk. Masuk dulu untuk melanjutkan.",
     tanpaLembaga: "Sesi ini belum terhubung ke lembaga mana pun. Pilih lembaga lalu coba lagi.",

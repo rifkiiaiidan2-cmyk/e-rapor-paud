@@ -28,6 +28,71 @@ const ATURAN = [
   { pola: /\p{Extended_Pictographic}/gu, pesan: "emoji. Pakai ikon lucide-react." },
 ];
 
+/**
+ * Aturan maxLength (butir tinjauan T-031, permintaan pemilik produk 8 Des 2026).
+ *
+ * Setiap kolom isian harus punya batas panjang, dan pengguna harus tertahan saat mengetik, bukan
+ * baru ditolak setelah menekan simpan. Karena itu Bidang, BidangSandi, BidangPanjang, textarea,
+ * dan input bertipe teks WAJIB membawa maxLength.
+ *
+ * Diperiksa per TAG, bukan per baris: penulisan <Bidang ... /> di aplikasi ini selalu satu atribut
+ * per baris, jadi atribut maxLength ada di baris lain dari nama tagnya. Yang dikecualikan adalah
+ * tipe input yang memang tidak punya isi teks bebas:
+ *   - date/time/number (nilainya tanggal/angka, bukan teks),
+ *   - hidden, radio, checkbox, file (bukan isian ketik).
+ * BidangPilih (select) tidak diperiksa: pilihannya tetap, bukan teks yang diketik.
+ */
+const TAG_BERBATAS = /<(Bidang|BidangSandi|BidangPanjang|textarea|input)\b/g;
+const TIPE_TANPA_BATAS = new Set(["date", "time", "datetime-local", "month", "week", "number", "hidden", "radio", "checkbox", "file", "range", "color"]);
+
+/**
+ * Mengambil isi atribut sebuah tag JSX mulai dari indeks '<', berhenti di '>' penutup.
+ *
+ * Harus paham tiga hal, kalau tidak ia berhenti terlalu cepat:
+ *   - tanda kutip ("...", '...', `...`) di dalam nilai atribut,
+ *   - kurung kurawal { ... } ekspresi JSX, yang isinya boleh memuat '>' (mis. perbandingan
+ *     atau panah fungsi), dan boleh bersarang,
+ *   - kurung biasa ( ) di dalam ekspresi, supaya '>' pada panah '=>' tidak dihitung penutup.
+ */
+function isiTag(teks, mulai) {
+  let i = mulai;
+  let tandaKutip = null;
+  let kurawal = 0;
+  while (i < teks.length) {
+    const c = teks[i];
+    if (tandaKutip) {
+      if (c === "\\") i++; // lewati karakter yang di-escape
+      else if (c === tandaKutip) tandaKutip = null;
+    } else if (c === '"' || c === "'" || c === "`") {
+      tandaKutip = c;
+    } else if (c === "{") {
+      kurawal++;
+    } else if (c === "}") {
+      kurawal = Math.max(0, kurawal - 1);
+    } else if (c === ">" && kurawal === 0) {
+      return teks.slice(mulai, i + 1);
+    }
+    i++;
+  }
+  return teks.slice(mulai);
+}
+
+/**
+ * Mengembalikan null bila tag ini sudah benar atau memang dikecualikan, atau alasan pelanggaran.
+ * Bidang dan BidangSandi mewarisi maxLength ke <input> di dalamnya, jadi cukup dicek di tagnya.
+ */
+function periksaMaxLength(tag, isi) {
+  if (/maxLength\s*=/.test(isi)) return null;
+  const nama = tag.slice(1);
+  if (nama === "Bidang" || nama === "BidangSandi" || nama === "BidangPanjang") {
+    return `<${nama}> tanpa maxLength. Tambahkan maxLength={BATAS.<kunci>} dari apps/web/lib/batas.ts, sama dengan batas di skema Zod.`;
+  }
+  const tipe = /type\s*=\s*["']([a-z-]+)["']/.exec(isi);
+  if (tipe && TIPE_TANPA_BATAS.has(tipe[1])) return null;
+  /* <input> tanpa type = teks, jadi ikut diperiksa. */
+  return `<${nama}> bertipe teks tanpa maxLength. Tambahkan maxLength={BATAS.<kunci>} dari apps/web/lib/batas.ts.`;
+}
+
 function telusuri(dir, hasil = []) {
   let isi;
   try { isi = readdirSync(dir); } catch { return hasil; }
@@ -45,7 +110,22 @@ for (const folder of FOLDER) {
   for (const berkas of telusuri(join(AKAR, folder))) {
     const rel = relative(AKAR, berkas);
     if (PENGECUALIAN.some((x) => rel.startsWith(x))) continue;
-    const baris = readFileSync(berkas, "utf8").split(/\r?\n/);
+    const utuh = readFileSync(berkas, "utf8");
+    /* Aturan maxLength memeriksa isi TAG, jadi dijalankan pada teks utuh, bukan per baris. */
+    if (/\.tsx$/.test(berkas)) {
+      TAG_BERBATAS.lastIndex = 0;
+      let temuTag;
+      while ((temuTag = TAG_BERBATAS.exec(utuh)) !== null) {
+        const isi = isiTag(utuh, temuTag.index);
+        if (/cek-desain-abaikan/.test(isi)) continue;
+        const alasan = periksaMaxLength(temuTag[0], isi);
+        if (!alasan) continue;
+        jumlah++;
+        const nomorBaris = utuh.slice(0, temuTag.index).split("\n").length;
+        console.log(`${rel}:${nomorBaris}  ${temuTag[0]}  -> ${alasan}`);
+      }
+    }
+    const baris = utuh.split(/\r?\n/);
     baris.forEach((teks, i) => {
       if (/cek-desain-abaikan/.test(teks)) return;
       for (const { pola, pesan } of ATURAN) {

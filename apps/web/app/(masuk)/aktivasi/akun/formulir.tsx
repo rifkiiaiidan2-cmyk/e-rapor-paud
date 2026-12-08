@@ -10,6 +10,7 @@ import { Catatan } from "@/components/ui/Umpan";
 import { authClient } from "@/lib/auth-client";
 import { hapusDataAktivasi, type DataAktivasi } from "@/lib/aktivasi";
 import { aktifkanTokenAction } from "@/server/actions/token";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -100,6 +101,7 @@ export function FormAkun({ data }: { data: DataAktivasi | null }) {
             label={TEKS.aktivasi.labelNama}
             bantuan={TEKS.aktivasi.bantuanNama}
             required
+            maxLength={BATAS.namaOrangTua}
             value={nama}
             onChange={(peristiwa) => setNama(peristiwa.target.value)}
             galat={galatBidang.nama}
@@ -111,6 +113,7 @@ export function FormAkun({ data }: { data: DataAktivasi | null }) {
             required
             type="email"
             inputMode="email"
+            maxLength={BATAS.email}
             value={email}
             onChange={(peristiwa) => setEmail(peristiwa.target.value)}
             galat={galatBidang.email}
@@ -120,6 +123,7 @@ export function FormAkun({ data }: { data: DataAktivasi | null }) {
             label={TEKS.aktivasi.labelSandi}
             bantuan={TEKS.aktivasi.bantuanSandi}
             required
+            maxLength={BATAS.sandi}
             value={sandi}
             onChange={(peristiwa) => setSandi(peristiwa.target.value)}
             galat={galatBidang.sandi}

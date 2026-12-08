@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { BATAS } from "@/lib/batas";
 import {
   academicYears,
   classes,
@@ -39,7 +40,7 @@ export type KelompokUsia = (typeof KELOMPOK_USIA)[number];
 export const SkemaBuatTahunAjaran = z
   .object({
     /** '2026/2027' */
-    nama: z.string().trim().min(4).max(20),
+    nama: z.string().trim().min(4).max(BATAS.namaTahunAjaran),
     mulai: SkemaTanggal,
     selesai: SkemaTanggal,
     /** versi kurikulum yang dipakai tahun ajaran ini (PRD F04) */
@@ -60,13 +61,13 @@ export const SkemaBuatTahunAjaran = z
 
 export const SkemaBuatKelas = z.object({
   academicYearId: z.string().uuid(TEKS.galat.tahunAjaranTidakAda),
-  nama: z.string().trim().min(1).max(60),
+  nama: z.string().trim().min(1).max(BATAS.namaKelas),
   ageGroup: z.enum(KELOMPOK_USIA),
 });
 
 export const SkemaUbahKelas = z.object({
   classId: z.string().uuid(TEKS.galat.kelasTidakAda),
-  nama: z.string().trim().min(1).max(60).optional(),
+  nama: z.string().trim().min(1).max(BATAS.namaKelas).optional(),
   ageGroup: z.enum(KELOMPOK_USIA).optional(),
 });
 
@@ -76,9 +77,9 @@ export const SkemaAturWaliKelas = z.object({
    * TEPAT SATU wali per kelas (keputusan pemilik produk 2026-12-08, butir tinjauan T-020).
    * Null hanya boleh bila kelas memang dikosongkan (tanpa wali dan tanpa pendamping).
    */
-  waliUserId: z.string().min(1).nullable(),
+  waliUserId: z.string().min(1).max(BATAS.id).nullable(),
   /** guru pendamping; hak isi sama dengan wali, tetapi namanya tidak tercetak di rapor */
-  pendampingUserIds: z.array(z.string().min(1)).max(20).default([]),
+  pendampingUserIds: z.array(z.string().min(1).max(BATAS.id)).max(20).default([]),
 });
 
 export type InputBuatTahunAjaran = z.infer<typeof SkemaBuatTahunAjaran>;
@@ -597,7 +598,13 @@ export async function daftarKurikulumUntukLembaga(ctx: Konteks, db: BasisData = 
         status: curriculumVersions.status,
       })
       .from(curriculumVersions)
-      .orderBy(desc(curriculumVersions.versionNumber));
+      /*
+       * Aktif lebih dulu (T-028), baru nomor versi terbaru: itulah versi yang dipakai kalau admin
+       * membuat tahun ajaran baru. Sebelumnya hanya nomor versi yang diurutkan, sehingga versi
+       * arsip bernomor lebih besar tampil di atas versi aktif dan bertentangan dengan komentar
+       * fungsi ini. Dua kunci supaya urutannya pasti, bukan bergantung urutan baris PostgreSQL.
+       */
+      .orderBy(sql`case when ${curriculumVersions.status} = 'aktif' then 0 else 1 end`, desc(curriculumVersions.versionNumber));
 
     return baris.map((b) => ({ ...b, status: b.status === "aktif" ? "aktif" : "arsip" }));
   });

@@ -1,5 +1,6 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
+import { TEKS } from "@/messages/id";
 
 /**
  * Bidang formulir. Label selalu terlihat di atas (tidak pernah placeholder saja),
@@ -15,7 +16,20 @@ export const KOTAK_KONTROL =
  * Bingkai label + bantuan + galat untuk satu bidang. Diekspor untuk komponen bidang lain di kit
  * (mis. BidangTanggal), supaya label, tanda wajib, dan letak galatnya selalu sama.
  */
-export function BingkaiBidang({ id, label, wajib, bantuan, galat, children }: { id: string; label: string; wajib?: boolean; bantuan?: string; galat?: string; children: ReactNode }) {
+/** Sisa karakter baru ditampilkan bila sudah sedekat ini dengan batas (DESIGN.md 7.9). */
+export const SISA_KARAKTER_MULAI = 20;
+
+/**
+ * Bingkai label + bantuan + galat untuk satu bidang. Diekspor untuk komponen bidang lain di kit
+ * (mis. BidangTanggal), supaya label, tanda wajib, dan letak galatnya selalu sama.
+ *
+ * `sisa` diisi oleh Bidang/BidangPanjang dari `maxLength` dan nilai terkini. Penghitung sisa
+ * karakter hanya muncul saat sisa < SISA_KARAKTER_MULAI: sebelum itu ia cuma derau yang
+ * mengalihkan mata dari label. Angkanya ikut aria-describedby bidang supaya pembaca layar
+ * juga mendengarnya (DESIGN.md: status tidak boleh disampaikan lewat warna saja).
+ */
+export function BingkaiBidang({ id, label, wajib, bantuan, galat, sisa, children }: { id: string; label: string; wajib?: boolean; bantuan?: string; galat?: string; /** sisa karakter bila bidang punya batas panjang; null = tanpa batas */ sisa?: number | null; children: ReactNode }) {
+  const tampilkanSisa = sisa !== null && sisa !== undefined && sisa < SISA_KARAKTER_MULAI;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="font-semibold">
@@ -24,13 +38,24 @@ export function BingkaiBidang({ id, label, wajib, bantuan, galat, children }: { 
       </label>
       {bantuan && <p id={`${id}-bantuan`} className="text-kecil text-tinta-redup">{bantuan}</p>}
       {children}
+      {tampilkanSisa && (
+        <p id={`${id}-sisa`} className="text-kecil text-tinta-redup">
+          {sisa === 0 ? TEKS.umum.batasKarakterHabis : TEKS.umum.sisaKarakter(sisa ?? 0)}
+        </p>
+      )}
       {galat && <p id={`${id}-galat`} role="alert" className="text-kecil font-semibold text-bahaya">{galat}</p>}
     </div>
   );
 }
 
-function terangkan(id: string, bantuan?: string, galat?: string) {
-  return [bantuan && `${id}-bantuan`, galat && `${id}-galat`].filter(Boolean).join(" ") || undefined;
+function terangkan(id: string, bantuan?: string, galat?: string, tampilkanSisa?: boolean) {
+  return [bantuan && `${id}-bantuan`, tampilkanSisa && `${id}-sisa`, galat && `${id}-galat`].filter(Boolean).join(" ") || undefined;
+}
+
+/** Sisa karakter dari nilai terkini sebuah bidang ber-`maxLength`. */
+function hitungSisa(nilai: unknown, maks?: number): number | null {
+  if (maks === undefined) return null;
+  return maks - String(nilai ?? "").length;
 }
 
 export interface BidangProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -48,18 +73,21 @@ export interface BidangProps extends InputHTMLAttributes<HTMLInputElement> {
   aksi?: ReactNode;
 }
 
-export function Bidang({ label, bantuan, galat, satuan, aksi, required, className, id: idLuar, ...rest }: BidangProps) {
+export function Bidang({ label, bantuan, galat, satuan, aksi, required, className, id: idLuar, maxLength, value, ...rest }: BidangProps) {
   const idBawaan = useId();
   const id = idLuar ?? idBawaan;
+  const sisa = hitungSisa(value, maxLength);
   return (
-    <BingkaiBidang id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+    <BingkaiBidang id={id} label={label} wajib={required} bantuan={bantuan} galat={galat} sisa={sisa}>
       <div className="flex items-center gap-2">
         <div className="relative w-full">
           <input
             id={id}
             required={required}
+            maxLength={maxLength}
+            value={value}
             aria-invalid={galat ? true : undefined}
-            aria-describedby={terangkan(id, bantuan, galat)}
+            aria-describedby={terangkan(id, bantuan, galat, sisa !== null)}
             className={cn(KOTAK_KONTROL, aksi ? "pr-12" : undefined, className)}
             {...rest}
           />
@@ -110,17 +138,20 @@ export interface BidangPanjangProps extends TextareaHTMLAttributes<HTMLTextAreaE
  * Bidang isian beberapa baris: alamat lengkap lembaga, catatan kepala sekolah, refleksi orang tua.
  * Aturan label dan galat sama dengan Bidang; tingginya mengikuti rows (bawaan 3 baris).
  */
-export function BidangPanjang({ label, bantuan, galat, required, className, id: idLuar, rows = 3, ...rest }: BidangPanjangProps) {
+export function BidangPanjang({ label, bantuan, galat, required, className, id: idLuar, rows = 3, maxLength, value, ...rest }: BidangPanjangProps) {
   const idBawaan = useId();
   const id = idLuar ?? idBawaan;
+  const sisa = hitungSisa(value, maxLength);
   return (
-    <BingkaiBidang id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+    <BingkaiBidang id={id} label={label} wajib={required} bantuan={bantuan} galat={galat} sisa={sisa}>
       <textarea
         id={id}
         rows={rows}
         required={required}
+        maxLength={maxLength}
+        value={value}
         aria-invalid={galat ? true : undefined}
-        aria-describedby={terangkan(id, bantuan, galat)}
+        aria-describedby={terangkan(id, bantuan, galat, sisa !== null)}
         className={cn(KOTAK_KONTROL, "py-2", className)}
         {...rest}
       />

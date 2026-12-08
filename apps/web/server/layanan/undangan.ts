@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
+import { BATAS } from "@/lib/batas";
 import { account, classTeachers, classes, invitation, invitationClasses, member, organization, user } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
@@ -23,8 +24,8 @@ import { TEKS } from "@/messages/id";
 export const MASA_BERLAKU_UNDANGAN_HARI = 7;
 
 export const SkemaUndangGuru = z.object({
-  email: z.string().trim().toLowerCase().email(),
-  nama: z.string().trim().min(2).max(120).optional(),
+  email: z.string().trim().toLowerCase().max(BATAS.email).email(),
+  nama: z.string().trim().min(2).max(BATAS.namaOrangTua).optional(),
   /** Kelas tempat guru langsung ditempatkan (T-025). Kosong = undangan tanpa kelas. */
   classId: z.string().uuid().optional(),
   /** Peran guru DI KELAS itu; bawaan "pendamping" bila tidak disebut. */
@@ -32,7 +33,7 @@ export const SkemaUndangGuru = z.object({
 });
 
 export const SkemaTerimaUndangan = z.object({
-  invitationId: z.string().min(1),
+  invitationId: z.string().min(1).max(BATAS.id),
 });
 
 export interface HasilUndangan {
@@ -255,9 +256,9 @@ async function tautkanGuruKeKelas(
  * ------------------------------------------------------------------ */
 
 export const SkemaDaftarLewatUndangan = z.object({
-  undanganId: z.string().min(1),
-  nama: z.string().trim().min(2).max(120),
-  kataSandi: z.string().min(8).max(200),
+  undanganId: z.string().min(1).max(BATAS.id),
+  nama: z.string().trim().min(2).max(BATAS.namaOrangTua),
+  kataSandi: z.string().min(8).max(BATAS.sandi),
 });
 
 export interface HasilDaftarUndangan {

@@ -2,6 +2,7 @@ import { Bidang } from "@/components/ui/Formulir";
 import { Panel } from "@/components/ui/Panel";
 import { TautanTombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -22,7 +23,14 @@ export default function HalamanLupaSandi() {
 
         {/* Tanpa tombol kirim: mengirim tautan baru mustahil sebelum SMTP ada (langkah 12),
             dan tombol utama yang tidak pernah bisa ditekan hanya menyesatkan. */}
-        <Bidang label={TEKS.lupaSandi.labelEmail} type="email" inputMode="email" autoComplete="email" readOnly />
+        <Bidang
+          label={TEKS.lupaSandi.labelEmail}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          maxLength={BATAS.email}
+          readOnly
+        />
 
         <TautanTombol href="/masuk">{TEKS.lupaSandi.kembaliMasuk}</TautanTombol>
       </Panel>

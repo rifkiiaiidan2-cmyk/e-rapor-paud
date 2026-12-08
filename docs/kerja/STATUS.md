@@ -2,12 +2,12 @@
 
 Satu halaman, selalu terkini. Diperbarui oleh agent di akhir SETIAP tugas (sebelum commit) dan oleh peninjau setelah meninjau. Maksimal 60 baris: ganti isinya, jangan menumpuk riwayat (riwayat ada di laporan/ dan git log).
 
-Diperbarui: 2026-12-08, oleh: ui-rapor (laporan 019)
+Diperbarui: 2026-12-08, oleh: backend-rapor (laporan 020)
 
 ## Sekarang
 
 - Langkah aktif: 4. Tahun ajaran, kelas, guru, anak (langkah 3 diterima)
-- Sedang dikerjakan: T-025, T-026, T-027, T-029, T-030 dikerjakan di laporan 019 (menunggu tinjauan). Berikutnya: A3 identitas anak, A4 layar impor, A7, A8. Terbuka juga: T-005 (langkah 12).
+- Sedang dikerjakan: T-025..T-030 menunggu tinjauan (laporan 019); T-031 (batas panjang semua kolom isian) dan T-028 ditutup di laporan 020. Berikutnya: A3 identitas anak, A4 layar impor, A7, A8, pasfoto. Terbuka juga: T-005 (langkah 12).
 
 ## Urutan pembangunan (PRD, tab Spesifikasi teknis)
 
@@ -50,11 +50,11 @@ Keadaan: belum, dikerjakan, selesai (menunggu tinjauan), diterima (sudah ditinja
 - 2026-12-08 T-023/T-024 (laporan 017): `xlsx` dari tarball resmi SheetJS `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` (npm berhenti di 0.18.5, tanpa fix GHSA-4r6h-8v6p-xvw6 dan GHSA-5pgg-2g8v-p4x9); lock menyimpan sha512-nya, dan `pnpm install` kini butuh cdn.sheetjs.com. `experimental.serverActions.bodySizeLimit` = "7mb" untuk base64 berkas 5 MB (~6,68 MB); batas sebenarnya tetap di `uraiBerkas`.
 - 2026-12-08 Pemilik produk: bidang "Batas guru mengajukan rapor" DIBUANG dari A6 (T-030). Tidak ada tenggat pengajuan di aplikasi; jangan tambah kolom batas pengajuan di academic_years/semesters. Gambar A6 yang masih memuatnya kalah oleh keputusan ini.
 - 2026-12-08 T-025 (laporan 019): undangan membawa kelas + peran lewat tabel pendamping `invitation_classes` (PK invitation_id, FK classes restrict, role wali/pendamping), BUKAN kolom baru di tabel invitation Better Auth (dijaga db/skema-better-auth.test.ts). `undangGuru` menolak wali bila kelas sudah berwali (CONFLICT); saat diterima, guru masuk class_teachers dalam transaksi yang sama, dan bila wali keburu terisi ia turun jadi pendamping + audit. Penugasan guru yang sudah anggota lewat dialog "Atur guru kelas" di A2 (T-026). Daftar kelas A1 urut kelompok usia lalu nama.
+- 2026-12-08 T-031 dan T-028 (laporan 020): `apps/web/lib/batas.ts` memuat objek `BATAS`, satu sumber angka batas untuk Zod DAN `maxLength` layar. `BATAS.sandi` tetap 200 (bukan 128) karena Zod memang 200. `scripts/cek-desain.mjs` kini memeriksa per TAG: `<Bidang>`, `<BidangSandi>`, `<BidangPanjang>`, `<textarea>`, dan `<input>` teks tanpa `maxLength` = galat (date/hidden/radio/checkbox/file dikecualikan), jadi layar baru wajib memasangnya. Penghitung sisa karakter muncul hanya saat sisa < 20 (`TEKS.umum`). Panjang kolom database tidak diubah. `daftarKurikulumUntukLembaga` diperbaiki: versi aktif didahulukan (`orderBy` dua kunci).
 
 ## Butuh keputusan pemilik produk
 - (kosong)
 
 ## Data yang belum siap
-
 - (Sudah siap) Teks seluruh TP ada di packages/curriculum/buku-lacp-paud-2025.json: 266 TP, 45 sub-elemen. Baca README di folder itu.
 - Bank narasi baru draf; isi final disusun bersama praktisi PAUD sebelum langkah 7 dianggap selesai.

@@ -22,9 +22,11 @@ import {
   tambahAnak,
   ubahAnak,
   ubahKeadaanAnak,
+  SkemaTambahAnak,
   type InputTambahAnak,
 } from "@/server/layanan/anak";
 import { hitungKuotaTerpakai } from "@/server/layanan/token";
+import { BATAS } from "@/lib/batas";
 
 /**
  * Data anak: identitas (F03), batas kuota (F17), dan aturan hapus (keputusan pemilik produk
@@ -392,5 +394,46 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     expect(hasil.ok).toBe(false);
     if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
     expect(await hitungKuotaTerpakai(db, a.lembaga)).toBe(0);
+  });
+  /**
+   * T-031: batas panjang isian ada di SATU tempat (lib/batas.ts) dan dipakai Zod server.
+   * Nama anak 121 karakter harus ditolak; 120 karakter harus lolos.
+   */
+  it("T-031: nama anak lebih dari 120 karakter ditolak, tepat 120 diterima", async () => {
+    const { kelas, admin } = await siapkanLembaga(3);
+
+    const terlaluPanjang = await tambahAnak(admin, { ...ANAK, classId: kelas, fullName: "N".repeat(121) });
+    expect(terlaluPanjang.ok).toBe(false);
+    if (!terlaluPanjang.ok) expect(terlaluPanjang.code).toBe("VALIDATION");
+
+    /* tepat di batas masih boleh: batasnya 120, bukan 119 */
+    const pas = await tambahAnak(admin, { ...ANAK, classId: kelas, fullName: "N".repeat(120) });
+    expect(pas.ok).toBe(true);
+    if (pas.ok) expect(pas.data.fullName).toHaveLength(120);
+  });
+
+  it("T-031: batas Zod sama dengan BATAS di lib/batas.ts, bukan angka kembar", async () => {
+    /* Dijaga supaya angka batas tidak diam-diam menyimpang dari satu sumber yang disepakati. */
+    expect(BATAS.namaAnak).toBe(120);
+    expect(BATAS.panggilanAnak).toBe(40);
+    expect(BATAS.email).toBe(254);
+    expect(BATAS.sandi).toBe(200);
+
+    const dasar = { classId: "00000000-0000-4000-8000-000000000000", fullName: "Aa", nickname: "Aa", birthDate: "2021-04-12", sex: "P" as const };
+    expect(SkemaTambahAnak.safeParse({ ...dasar, nickname: "X".repeat(BATAS.panggilanAnak) }).success).toBe(true);
+    expect(SkemaTambahAnak.safeParse({ ...dasar, nickname: "X".repeat(BATAS.panggilanAnak + 1) }).success).toBe(false);
+    expect(SkemaTambahAnak.safeParse({ ...dasar, fullName: "X".repeat(BATAS.namaAnak) }).success).toBe(true);
+  });
+
+  it("T-031: isi butir identitas yang melewati batas ditolak (alamat 201, telepon 31)", async () => {
+    const { kelas, admin } = await siapkanLembaga(3);
+
+    const alamat = await tambahAnak(admin, { ...ANAK, classId: kelas, addressStreet: "J".repeat(201) });
+    expect(alamat.ok).toBe(false);
+    if (!alamat.ok) expect(alamat.code).toBe("VALIDATION");
+
+    const telepon = await tambahAnak(admin, { ...ANAK, classId: kelas, phone: "0".repeat(31) });
+    expect(telepon.ok).toBe(false);
+    if (!telepon.ok) expect(telepon.code).toBe("VALIDATION");
   });
 });

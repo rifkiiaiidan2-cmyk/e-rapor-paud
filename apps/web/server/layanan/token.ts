@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
+import { BATAS } from "@/lib/batas";
 import {
   accessTokens,
   account,
@@ -41,7 +42,7 @@ type Basis = BasisData | Tx;
 export const SkemaBuatToken = z.object({
   kuota: z.number().int().positive().max(100_000),
   /** nama calon PAUD, boleh kosong */
-  intendedFor: z.string().trim().max(120).optional(),
+  intendedFor: z.string().trim().max(BATAS.calonLembaga).optional(),
 });
 
 export const SkemaBatalkanToken = z.object({
@@ -49,31 +50,31 @@ export const SkemaBatalkanToken = z.object({
 });
 
 export const SkemaTambahKuota = z.object({
-  institutionId: z.string().min(1),
+  institutionId: z.string().min(1).max(BATAS.id),
   jumlah: z.number().int().positive().max(100_000),
-  catatan: z.string().trim().max(200).optional(),
+  catatan: z.string().trim().max(BATAS.catatan).optional(),
 });
 
 export const SkemaCekToken = z.object({
-  kode: z.string().min(1),
+  kode: z.string().min(1).max(BATAS.kodeToken),
 });
 
 export const SkemaAktifkanToken = z.object({
-  kode: z.string().min(1),
+  kode: z.string().min(1).max(BATAS.kodeToken),
   lembaga: z.object({
-    nama: z.string().trim().min(2).max(120),
+    nama: z.string().trim().min(2).max(BATAS.namaLembaga),
     program: z.enum(["KB", "TK", "TPA", "SPS", "POS PAUD"]),
-    npsn: z.string().trim().max(20).optional(),
-    alamatJalan: z.string().trim().max(200).optional(),
-    kelurahan: z.string().trim().max(120).optional(),
-    kecamatan: z.string().trim().max(120).optional(),
-    telepon: z.string().trim().max(30).optional(),
-    namaKepala: z.string().trim().max(120).optional(),
+    npsn: z.string().trim().max(BATAS.npsn).optional(),
+    alamatJalan: z.string().trim().max(BATAS.alamatJalan).optional(),
+    kelurahan: z.string().trim().max(BATAS.kelurahan).optional(),
+    kecamatan: z.string().trim().max(BATAS.kecamatan).optional(),
+    telepon: z.string().trim().max(BATAS.telepon).optional(),
+    namaKepala: z.string().trim().max(BATAS.namaKepala).optional(),
   }),
   akun: z.object({
-    nama: z.string().trim().min(2).max(120),
-    email: z.string().trim().toLowerCase().email(),
-    kataSandi: z.string().min(8).max(200),
+    nama: z.string().trim().min(2).max(BATAS.namaOrangTua),
+    email: z.string().trim().toLowerCase().max(BATAS.email).email(),
+    kataSandi: z.string().min(8).max(BATAS.sandi),
   }),
   /** PRD bagian Keamanan: lembaga menyetujui perjanjian pemrosesan data saat aktivasi. */
   setujuPemrosesanData: z.literal(true),

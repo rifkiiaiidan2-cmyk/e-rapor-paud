@@ -9,6 +9,7 @@ import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
 import { authClient } from "@/lib/auth-client";
 import { daftarLewatUndanganAction, terimaUndanganAction } from "@/server/actions/undangan";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -108,6 +109,7 @@ export function FormUndangan({
         <Bidang
           label={TEKS.undanganLayar.labelNama}
           required
+          maxLength={BATAS.namaOrangTua}
           value={nama}
           onChange={(peristiwa) => setNama(peristiwa.target.value)}
           galat={galatBidang.nama}
@@ -117,6 +119,7 @@ export function FormUndangan({
           label={TEKS.undanganLayar.labelEmail}
           type="email"
           inputMode="email"
+          maxLength={BATAS.email}
           value={email}
           readOnly
           autoComplete="email"
@@ -125,6 +128,7 @@ export function FormUndangan({
           label={TEKS.undanganLayar.labelSandi}
           bantuan={TEKS.undanganLayar.bantuanSandi}
           required
+          maxLength={BATAS.sandi}
           value={sandi}
           onChange={(peristiwa) => setSandi(peristiwa.target.value)}
           galat={galatBidang.sandi}

@@ -6,6 +6,7 @@ import { Bidang, BidangPilih, KelompokBidang } from "@/components/ui/Formulir";
 import { BidangTanggal } from "@/components/ui/BidangTanggal";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
+import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 import type { VersiUntukLembaga } from "@/server/layanan/akademik";
 import { buatTahunAjaranAction } from "@/server/actions/akademik";
@@ -94,6 +95,7 @@ export function FormTahunAjaran({ kurikulum }: { kurikulum: VersiUntukLembaga[] 
           label={TEKS.tahunAjaranBaru.labelNama}
           required
           bantuan={TEKS.tahunAjaranBaru.bantuanNama}
+          maxLength={BATAS.namaTahunAjaran}
           value={nama}
           onChange={(p) => setNama(p.target.value)}
           galat={galat.nama}

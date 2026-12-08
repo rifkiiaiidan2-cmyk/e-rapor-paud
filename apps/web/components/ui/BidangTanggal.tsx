@@ -56,6 +56,8 @@ export function BidangTanggal({
           inputMode="numeric"
           autoComplete="off"
           placeholder="hh/bb/tttt"
+          /* dd/mm/yyyy = 10 karakter; ganti() juga memotong di 10, ini lapisan keduanya. */
+          maxLength={10}
           required={required}
           aria-invalid={galat ? true : undefined}
           aria-describedby={[bantuan && `${id}-bantuan`, galat && `${id}-galat`].filter(Boolean).join(" ") || undefined}
