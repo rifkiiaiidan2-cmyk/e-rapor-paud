@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { BATAS } from "@/lib/batas";
+import { hariIni } from "@/lib/tanggal";
 import { academicYears, accessTokens, classes, enrollments, quotaChanges, students } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
@@ -152,11 +153,6 @@ function kePratinjau(b: BarisImpor): BarisPratinjau {
     alasan: alasanBaris(b),
     data: b,
   };
-}
-
-/** Tanggal hari ini sebagai 'YYYY-MM-DD', bentuk yang sama dengan kolom date. */
-function hariIni(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 /**

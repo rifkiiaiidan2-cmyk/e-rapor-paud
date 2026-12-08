@@ -14,12 +14,7 @@ test-results/
 docs/kerja/periksa-terakhir.json
 docs/kerja/foto/
 docs/kerja/.tinjauan-terakhir
-# Sesudah sesi tes/foto: cookie dan id lembaga data palsu (dibuat apps/web/scripts/siapkan-foto-a7.mjs)
-docs/kerja/.cookie-a7
-docs/kerja/.lembaga-a7
-dbg-*.txt
-seed-*.txt
-t1.txt
-t2.txt
-t3.txt
-t4.txt
+# Sesudah sesi foto: cookie, id, dan isi sessionStorage data palsu (dibuat apps/web/scripts/siapkan-foto.mjs)
+docs/kerja/.cookie-foto
+docs/kerja/.foto-data.json
+docs/kerja/.sesi-foto.json

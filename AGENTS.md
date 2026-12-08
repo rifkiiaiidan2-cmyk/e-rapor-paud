@@ -58,13 +58,16 @@ Pekerjaan ini ditinjau oleh model lain yang hanya membaca ringkasan, bukan selur
 pnpm dev            # menjalankan web
 pnpm periksa        # typecheck + cek:desain + test, ringkasan ke docs/kerja/periksa-terakhir.json
 pnpm periksa --cepat  # tanpa test, untuk perulangan saat bekerja
-pnpm foto /rute     # foto layar 375 dan 1280 ke docs/kerja/foto/ (server dev harus jalan)
+pnpm siapkan-foto   # data palsu lembaga/akun/token/anak + cookie ke docs/kerja/ (--bersihkan untuk hapus)
+pnpm foto /rute     # foto layar 375 dan 1280 ke docs/kerja/foto/ (server dev harus jalan; --penuh, --sesi <berkas>)
 pnpm typecheck      # tsc --noEmit
 pnpm cek:desain     # pemeriksa konsistensi tampilan
 pnpm test           # vitest + playwright
 ```
 
-Skrip di package.json akar: `"periksa": "node scripts/periksa.mjs"`, `"foto": "node scripts/foto-layar.mjs"`, `"cek:desain": "node scripts/cek-desain.mjs"`.
+Skrip di package.json akar: `"periksa": "node scripts/periksa.mjs"`, `"foto": "node scripts/foto-layar.mjs"`, `"siapkan-foto": "node apps/web/scripts/siapkan-foto.mjs"`, `"cek:desain": "node scripts/cek-desain.mjs"`.
+
+Layar baru TIDAK menambah skrip foto sendiri (butir tinjauan T-038): pakai `pnpm siapkan-foto` lalu `pnpm foto /rute`.
 
 ## Selesai berarti
 

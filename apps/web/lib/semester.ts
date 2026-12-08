@@ -1,3 +1,4 @@
+import { hariIni as hariIniWib } from "@/lib/tanggal";
 import type { TahunAjaranTampil } from "@/server/layanan/akademik";
 
 /**
@@ -8,10 +9,13 @@ import type { TahunAjaranTampil } from "@/server/layanan/akademik";
  * ajarannya sudah ada. Perbandingan tanggal memakai tanggal ISO (YYYY-MM-DD) apa adanya:
  * keduanya berasal dari kolom date, jadi tidak ada masalah zona waktu.
  *
+ * "Hari ini" = tanggal WIB (lib/tanggal.ts, butir tinjauan T-037), bukan tanggal UTC: pukul
+ * 00.00-06.59 WIB tanggal UTC masih kemarin, sehingga semester yang disebut bisa tertinggal.
+ *
  * Bila hari ini di luar kedua semester (libur antar semester, atau tahun ajaran lampau),
  * dipakai semester yang terakhir dimulai supaya keterangannya tetap masuk akal.
  */
-export function semesterBerjalan(daftar: TahunAjaranTampil[], hariIni = new Date().toISOString().slice(0, 10)): {
+export function semesterBerjalan(daftar: TahunAjaranTampil[], hariIni = hariIniWib()): {
   tahun: TahunAjaranTampil;
   label: string;
 } | null {

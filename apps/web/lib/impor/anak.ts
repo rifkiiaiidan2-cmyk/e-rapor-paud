@@ -16,6 +16,7 @@
  */
 import { utils, read as bacaXlsx, write as tulisXlsx, type WorkBook } from "xlsx";
 import { BATAS, POLA_NISN } from "@/lib/batas";
+import { hariIni as hariIniWib } from "@/lib/tanggal";
 import { TEKS } from "@/messages/id";
 
 /* ------------------------------------------------------------------ *
@@ -666,7 +667,8 @@ export function bacaBerkasImporAnak(
   isi: Uint8Array,
   opsi: { hariIni?: string; batasBaris?: number } = {},
 ): BerkasImporTerbaca {
-  const hariIni = opsi.hariIni ?? new Date().toISOString().slice(0, 10);
+  /* Bawaan = tanggal WIB (butir tinjauan T-037): tanggal lahir hari ini tidak boleh ditolak. */
+  const hariIni = opsi.hariIni ?? hariIniWib();
   const batasBaris = opsi.batasBaris ?? BATAS_BARIS_IMPOR;
   const G = TEKS.imporAnak.galat;
 

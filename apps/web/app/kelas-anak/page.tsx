@@ -9,6 +9,7 @@ import { NAMA_PERAN } from "@/server/peran";
 import { konteksSesi } from "@/server/sesi";
 import { menuPeran } from "@/lib/menu";
 import { semesterBerjalan } from "@/lib/semester";
+import { hariIni } from "@/lib/tanggal";
 import { TEKS } from "@/messages/id";
 import { LangkahAwal } from "./awal";
 import { DaftarKelas, KepalaA1 } from "./tampilan";
@@ -118,8 +119,8 @@ export default async function HalamanKelasDanAnak({
 
 /** Kalimat di bawah judul A1: tahun ajaran, semester berjalan, dan tanggal selesainya. */
 function subHalaman(tahun: TahunAjaranTampil): string {
-  const hariIni = new Date().toISOString().slice(0, 10);
-  const semester = tahun.semester.find((s) => s.mulai <= hariIni && hariIni <= s.selesai);
+  const hari = hariIni();
+  const semester = tahun.semester.find((s) => s.mulai <= hari && hari <= s.selesai);
   if (!semester) {
     /* Hari ini di luar kedua semester: sebut keadaannya, jangan mengarang semester. */
     return TEKS.kelasAnak.sub(tahun.nama, TEKS.kelasAnak.semesterBelumMulai, tanggal(tahun.selesai));
@@ -136,8 +137,8 @@ function pilihTahun(daftar: TahunAjaranTampil[], diminta?: string): TahunAjaranT
     const ada = daftar.find((t) => t.id === diminta);
     if (ada) return ada;
   }
-  const hariIni = new Date().toISOString().slice(0, 10);
-  const berjalan = daftar.find((t) => t.mulai <= hariIni && hariIni <= t.selesai);
+  const hari = hariIni();
+  const berjalan = daftar.find((t) => t.mulai <= hari && hari <= t.selesai);
   return berjalan ?? daftar.at(-1) ?? null;
 }
 

@@ -7,6 +7,7 @@ import { BidangTanggal } from "@/components/ui/BidangTanggal";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
 import { BATAS, POLA_NISN } from "@/lib/batas";
+import { hariIni } from "@/lib/tanggal";
 import { TEKS } from "@/messages/id";
 import type { AnakTampil } from "@/server/layanan/anak";
 import { ubahAnakAction } from "@/server/actions/anak";
@@ -149,7 +150,7 @@ export function FormIdentitas({
     if (isi.nickname.trim() === "") temuan.nickname = TEKS.identitasAnak.galat.panggilanKosong;
     if (isi.birthDate === "") {
       temuan.birthDate = TEKS.identitasAnak.galat.tanggalLahirKosong;
-    } else if (isi.birthDate > new Date().toISOString().slice(0, 10)) {
+    } else if (isi.birthDate > hariIni()) {
       temuan.birthDate = TEKS.galat.tanggalLahirMasaDepan;
     }
     if (isi.childOrder !== "") {

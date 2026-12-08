@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { BATAS } from "@/lib/batas";
+import { tanggalWib } from "@/lib/tanggal";
 import { PROGRAM_PAUD, UKURAN_KERTAS, type ProgramPaud, type UkuranKertas } from "@/lib/lembaga";
 
 export type { ProgramPaud, UkuranKertas };
@@ -163,11 +164,17 @@ const PROFIL_BAWAAN = {
   perjanjianDisetujuiPada: null as string | null,
 };
 
-/** Tanggal (timestamp atau date) menjadi 'YYYY-MM-DD'; null tetap null. */
+/**
+ * Tanggal (timestamp atau date) menjadi 'YYYY-MM-DD'; null tetap null.
+ *
+ * Timestamp dikonversi ke tanggal WIB (lib/tanggal.ts, butir tinjauan T-037): persetujuan perjanjian
+ * pukul 03.00 WIB dulu tampil sebagai tanggal kemarin karena toISOString() memakai UTC. Nilai
+ * berbentuk teks sudah berupa tanggal (kolom date) dan dipakai apa adanya.
+ */
 function keTanggalIso(nilai: Date | string | null): string | null {
   if (nilai === null) return null;
   if (typeof nilai === "string") return nilai.slice(0, 10);
-  return nilai.toISOString().slice(0, 10);
+  return tanggalWib(nilai);
 }
 
 /**

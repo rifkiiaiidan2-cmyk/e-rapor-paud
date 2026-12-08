@@ -10,6 +10,7 @@ import type { Konteks } from "@/server/konteks";
 import { konteksSesi } from "@/server/sesi";
 import { menuPeran } from "@/lib/menu";
 import { semesterBerjalan } from "@/lib/semester";
+import { hariIni } from "@/lib/tanggal";
 import { TEKS } from "@/messages/id";
 import { FormImpor, type KelasTujuan } from "./impor";
 
@@ -96,8 +97,9 @@ async function kumpulkanKelas(
   ctx: Konteks,
   tahun: TahunAjaranTampil[],
 ): Promise<{ kelas: KelasTujuan[]; adaYangBerakhir: boolean }> {
-  const hariIni = new Date().toISOString().slice(0, 10);
-  const belumBerakhir = tahun.filter((t) => t.selesai >= hariIni);
+  /* Tanggal WIB (butir tinjauan T-037), sama dengan aturan yang diperiksa server. */
+  const hari = hariIni();
+  const belumBerakhir = tahun.filter((t) => t.selesai >= hari);
   const perTahun = await Promise.all(
     belumBerakhir.map(async (t) => {
       const hasil = await daftarKelas(ctx, { academicYearId: t.id });
