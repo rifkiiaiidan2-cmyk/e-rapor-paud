@@ -3,12 +3,15 @@
 import {
   bacaCeklisAnak,
   bacaMatriksCeklis,
+  bacaPetaCeklis,
   simpanSelCeklis,
   type CeklisAnak,
   type InputBacaCeklisAnak,
   type InputBacaMatriks,
+  type InputBacaPeta,
   type InputSimpanSelCeklis,
   type MatriksCeklis,
+  type PetaCeklis,
   type SelCeklisHasil,
 } from "@/server/layanan/ceklis";
 import type { Hasil } from "@/server/galat";
@@ -28,6 +31,11 @@ export async function simpanSelCeklisAction(input: InputSimpanSelCeklis): Promis
 /** Matriks TP x anak satu sub-elemen untuk seluruh kelas. */
 export async function bacaMatriksCeklisAction(input: InputBacaMatriks): Promise<Hasil<MatriksCeklis>> {
   return bacaMatriksCeklis(await konteksSesi(), input);
+}
+
+/** Peta TP satu kelas di satu semester, beserta jumlah anak yang belum terisi per TP (G3). */
+export async function bacaPetaCeklisAction(input: InputBacaPeta): Promise<Hasil<PetaCeklis>> {
+  return bacaPetaCeklis(await konteksSesi(), input);
 }
 
 /** Seluruh TP satu anak di satu semester, beserta persen tiap elemen. */

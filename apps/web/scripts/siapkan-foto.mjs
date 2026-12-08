@@ -10,14 +10,18 @@
  * Yang dibuat (semua data palsu, nama karangan):
  *   - satu lembaga "KB Tunas Melati" + profil lembaga
  *   - tiga akun: admin+kepala satuan, satu wali kelas, satu guru pendamping (sandi sama)
+ *   - cookie sesi admin DAN wali kelas: layar guru (G3 ceklis per TP) hanya bisa difoto sebagai
+ *     guru yang mengampu kelas berisi anak
  *   - satu token AKTIF berkuota 40 (supaya bilah kuota berisi angka) dan satu token BARU
  *     (layar M0 aktivasi dan M6-1/M6-2)
  *   - satu undangan guru yang masih berlaku (layar M2)
  *   - tahun ajaran 2026/2027 + dua semester, tiga kelas (sengaja tidak urut usia supaya urutan
- *     tampilan A1 terbukti), wali + pendamping, dan delapan anak beserta pendaftarannya
+ *     tampilan A1 terbukti), wali + pendamping, delapan anak di Kelompok A (layar A2/A3) dan tiga
+ *     anak di Kelompok B (kelas wali, layar G3 ceklis per TP)
  *
  * Berkas yang ditulis ke docs/kerja/ (semuanya diabaikan git):
- *   .cookie-foto     cookie sesi "nama=nilai" untuk FOTO_COOKIE
+ *   .cookie-foto     cookie sesi admin "nama=nilai" untuk FOTO_COOKIE
+ *   .cookie-guru-foto  cookie sesi wali kelas, untuk layar guru (G3 ceklis per TP)
  *   .foto-data.json  id lembaga/kelas/anak/token/undangan + email & sandi akun
  *   .sesi-foto.json  isi sessionStorage untuk layar M6-1 dan M6-2 (opsi --sesi di pnpm foto)
  *
@@ -46,11 +50,22 @@ const URL_DB = process.env.DATABASE_URL ?? "postgres://erapor:erapor@localhost:5
 const DASAR = process.env.FOTO_URL ?? "http://localhost:3000";
 const FOLDER_KERJA = resolve(AKAR_REPO, "docs/kerja");
 const BERKAS_COOKIE = resolve(FOLDER_KERJA, ".cookie-foto");
+const BERKAS_COOKIE_GURU = resolve(FOLDER_KERJA, ".cookie-guru-foto");
 const BERKAS_DATA = resolve(FOLDER_KERJA, ".foto-data.json");
 const BERKAS_SESI = resolve(FOLDER_KERJA, ".sesi-foto.json");
 
 /** Sandi akun palsu; dicetak di akhir supaya bisa dipakai masuk manual. */
 const SANDI = "foto-layar-2026";
+
+/**
+ * Tiga anak palsu di Kelompok B, kelas yang diampu wali kelas. Layar G3 (ceklis per TP) diisi
+ * untuk SELURUH kelas, jadi kelas yang difoto harus berisi anak.
+ */
+const ANAK_KELAS_WALI = [
+  { nama: "Kirana Putri", panggilan: "Kirana", lahir: "2020-11-14", ibu: "Ibu Nia" },
+  { nama: "Rafi Ardiansyah", panggilan: "Rafi", lahir: "2021-02-22", ibu: "Ibu Diah" },
+  { nama: "Salsabila Azzahra", panggilan: "Salsa", lahir: "2020-12-30", ibu: "Ibu Intan" },
+];
 
 /** Delapan anak palsu untuk layar A2/A3. Satu tanpa NISN dan satu tanpa pasfoto, seperti gambar. */
 const ANAK = [
@@ -203,6 +218,22 @@ async function siapkan() {
     ]);
   }
 
+  /* Tiga anak di Kelompok B: roster layar G3 ceklis per TP milik wali kelas. */
+  for (const [i, a] of ANAK_KELAS_WALI.entries()) {
+    const siswaId = randomUUID();
+    await db.query(
+      "insert into students (id, institution_id, full_name, nickname, birth_date, sex, mother_name) values ($1, $2, $3, $4, $5, $6, $7)",
+      [siswaId, lembagaId, a.nama, a.panggilan, a.lahir, i % 2 === 0 ? "P" : "L", a.ibu],
+    );
+    await db.query("insert into enrollments (id, institution_id, student_id, class_id, academic_year_id, status) values ($1, $2, $3, $4, $5, 'aktif')", [
+      randomUUID(),
+      lembagaId,
+      siswaId,
+      kelasB,
+      tahunAjaranId,
+    ]);
+  }
+
   const data = {
     lembagaId,
     tahunAjaranId,
@@ -219,8 +250,10 @@ async function siapkan() {
   };
 
   /* Masuk lewat layar masuk, ambil cookie sesinya (bentuk "nama=nilai" untuk FOTO_COOKIE). */
-  const cookie = await ambilCookie(adminEmail);
+  const cookie = await ambilCookie(adminEmail, "Admin lembaga");
   writeFileSync(BERKAS_COOKIE, cookie);
+  /* Cookie wali kelas, untuk layar guru yang butuh kelas berisi anak (G3 ceklis per TP). */
+  writeFileSync(BERKAS_COOKIE_GURU, await ambilCookie(wali.email));
   writeFileSync(BERKAS_DATA, JSON.stringify(data, null, 1) + "\n");
   writeFileSync(
     BERKAS_SESI,
@@ -247,17 +280,27 @@ async function siapkan() {
   console.log("akun:", adminEmail, "sandi:", SANDI);
   console.log("kelas A (A2/A3):", kelasA);
   console.log("anak pertama (A3):", anakPertama);
-  console.log("cookie   -> docs/kerja/.cookie-foto");
+  console.log("kelas wali (G3 ceklis):", kelasB);
+  console.log("cookie   -> docs/kerja/.cookie-foto (admin)");
+  console.log("cookie   -> docs/kerja/.cookie-guru-foto (wali kelas, layar guru)");
   console.log("id       -> docs/kerja/.foto-data.json");
   console.log("sesi     -> docs/kerja/.sesi-foto.json");
   console.log("");
   console.log("Contoh: pnpm foto /kelas-anak /pengaturan --penuh");
   console.log("        pnpm foto /aktivasi/data /aktivasi/akun --sesi docs/kerja/.sesi-foto.json");
+  console.log('Layar guru:  $env:FOTO_COOKIE = Get-Content docs/kerja/.cookie-guru-foto; pnpm foto /kelas/<kelas-wali>/ceklis');
   console.log("Hapus lagi: pnpm siapkan-foto --bersihkan");
 }
 
-/** Masuk lewat layar masuk dan kembalikan cookie sesi sebagai "nama=nilai". */
-async function ambilCookie(email) {
+/**
+ * Masuk lewat layar masuk dan kembalikan cookie sesi sebagai "nama=nilai".
+ *
+ * Akun dengan lebih dari satu peran mampir di /pilih-peran; akun satu peran langsung diteruskan
+ * ke berandanya. Karena keduanya sempat singgah di /pilih-peran, menunggu URL tertentu saja
+ * berisiko balapan, jadi: ketuk tombol peran bila ada, lalu tunggu sampai keluar dari layar masuk
+ * dan layar pemilih peran.
+ */
+async function ambilCookie(email, labelPeran = null) {
   const peramban = await chromium.launch(process.env.FOTO_CHANNEL ? { channel: process.env.FOTO_CHANNEL } : {});
   try {
     const konteks = await peramban.newContext({ viewport: { width: 1280, height: 900 }, locale: "id-ID", timezoneId: "Asia/Bangkok" });
@@ -270,12 +313,14 @@ async function ambilCookie(email) {
     await halaman.getByRole("textbox", { name: /^Email/ }).fill(email);
     await halaman.getByRole("textbox", { name: /^Kata sandi/ }).fill(SANDI);
     await halaman.getByRole("button", { name: "Masuk" }).click();
-    await halaman.waitForURL(/\/(kelas-anak|pilih-peran)$/, { timeout: 30_000 });
-    if (halaman.url().endsWith("/pilih-peran")) {
-      /* Akun dengan dua peran memilih peran dulu; admin yang dipakai untuk foto. */
-      await halaman.getByRole("button", { name: /Admin lembaga/i }).first().click();
-      await halaman.waitForURL(/\/kelas-anak$/, { timeout: 30_000 });
+    if (labelPeran) {
+      try {
+        await halaman.getByRole("button", { name: new RegExp(`^${labelPeran}`, "i") }).first().click({ timeout: 10_000 });
+      } catch {
+        /* Satu peran: layar pemilih tidak muncul, akun langsung diteruskan ke berandanya. */
+      }
     }
+    await halaman.waitForURL((url) => !["/masuk", "/pilih-peran"].includes(url.pathname), { timeout: 30_000 });
     const semua = await konteks.cookies();
     const sesi = semua.find((c) => c.name.includes("session_token")) ?? semua[0];
     if (!sesi) throw new Error("Cookie sesi tidak ditemukan setelah masuk.");
@@ -319,6 +364,6 @@ async function bersihkan() {
   }
   /* Versi kurikulum kosong buatan skrip ini (bila ada); tahun ajarannya sudah dihapus di atas. */
   if (d.versiKurikulumDibuat) await db.query("delete from curriculum_versions where id = $1", [d.versiKurikulumDibuat]);
-  for (const berkas of [BERKAS_COOKIE, BERKAS_DATA, BERKAS_SESI]) rmSync(berkas, { force: true });
+  for (const berkas of [BERKAS_COOKIE, BERKAS_COOKIE_GURU, BERKAS_DATA, BERKAS_SESI]) rmSync(berkas, { force: true });
   console.log("data foto dihapus:", lembaga);
 }

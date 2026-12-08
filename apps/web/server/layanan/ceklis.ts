@@ -64,6 +64,35 @@ export interface MatriksCeklis {
   sel: { enrollmentId: string; nodeId: string; level: Tingkat }[];
 }
 
+/**
+ * Peta TP satu kelas: pohon elemen > sub-elemen > TP beserta jumlah anak aktif yang BELUM terisi
+ * di semester itu (Rancangan L05-3, layar G3). Dipakai dua hal: pilihan "Tujuan pembelajaran"
+ * ("(n kosong)" pada label) dan pengalih /kelas/[kelasId]/ceklis yang membuka TP pertama yang
+ * masih kosong.
+ */
+export interface PetaCeklis {
+  /** anak berstatus aktif di kelas itu (sama dengan jumlah baris matriks) */
+  jumlahAnak: number;
+  elemen: {
+    id: string;
+    kode: string;
+    judul: string;
+    subelemen: {
+      id: string;
+      kode: string;
+      /**
+       * Kode capaian induknya. Buku rapor menyebut sub-elemen dengan kode CAPAIAN + kode
+       * sub-elemen ("A.I", "D.II"), dan begitulah DESIGN.md 7.3 menuliskannya. Kolom code
+       * sub-elemen sendiri hanya berisi angka romawi, jadi kode capaian ikut dibawa untuk
+       * ditampilkan, bukan sebagai tingkat baru di pohon.
+       */
+      kodeCapaian: string;
+      judul: string;
+      tp: { id: string; kode: string; judul: string; kosong: number }[];
+    }[];
+  }[];
+}
+
 export interface CeklisAnak {
   bisaDiubah: boolean;
   elemen: {
@@ -115,6 +144,11 @@ export const SkemaBacaMatriks = z.object({
   subelementId: z.string().uuid(TEKS.galat.subelemenCeklisTidakAda),
 });
 
+export const SkemaBacaPeta = z.object({
+  classId: z.string().uuid(TEKS.galat.kelasTidakAda),
+  semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
+});
+
 export const SkemaBacaCeklisAnak = z.object({
   enrollmentId: z.string().uuid(TEKS.galat.anakTidakAda),
   semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
@@ -122,6 +156,7 @@ export const SkemaBacaCeklisAnak = z.object({
 
 export type InputSimpanSelCeklis = z.infer<typeof SkemaSimpanSelCeklis>;
 export type InputBacaMatriks = z.infer<typeof SkemaBacaMatriks>;
+export type InputBacaPeta = z.infer<typeof SkemaBacaPeta>;
 export type InputBacaCeklisAnak = z.infer<typeof SkemaBacaCeklisAnak>;
 
 /* ------------------------------------------------------------------ *
@@ -502,6 +537,108 @@ export async function bacaMatriksCeklis(
 }
 
 /* ------------------------------------------------------------------ *
+ * Baca peta TP satu kelas (G3): pohon kurikulum + jumlah sel kosong
+ * ------------------------------------------------------------------ */
+
+/**
+ * Peta TP satu kelas untuk satu semester (Rancangan L05-3).
+ *
+ * "kosong" = jumlahAnak dikurangi banyaknya anak aktif yang sudah punya baris ceklis BERISI
+ * (level bukan NULL) untuk TP itu di semester itu. Anak yang selnya dikosongkan kembali
+ * (level NULL, keputusan 1 L05-1) kembali dihitung kosong.
+ *
+ * Satu kueri hitung dengan group by node_id, bukan satu kueri per TP: satu kelas bisa berisi
+ * belasan anak dan satu kurikulum 266 TP, jadi kueri per TP akan menjadi ratusan kueri.
+ *
+ * Hak dan penjaganya sama dengan bacaMatriksCeklis (ceklis.isi + wajibKelasTerlihat), dan
+ * seluruhnya berjalan di koneksi aplikasi di dalam denganLembaga. dbPlatform tidak dipakai.
+ */
+export async function bacaPetaCeklis(
+  ctx: Konteks,
+  input: InputBacaPeta,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<PetaCeklis>> {
+  return bungkus(async () => {
+    const isi = SkemaBacaPeta.parse(input);
+    wajibBoleh(ctx, "ceklis.isi", { classId: isi.classId });
+    const institutionId = lembagaAktif(ctx);
+    await wajibKelasTerlihat(ctx, isi.classId, db);
+
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const kelas = await kelasDanVersi(tx, institutionId, isi.classId);
+        await wajibSemesterTahunAjaran(tx, institutionId, isi.semesterId, kelas.academicYearId);
+
+        /* Anak aktif saja, sama dengan bacaMatriksCeklis (keputusan 5: anak keluar tidak dihitung). */
+        const anak = await tx
+          .select({ enrollmentId: enrollments.id })
+          .from(enrollments)
+          .innerJoin(students, eq(students.id, enrollments.studentId))
+          .where(
+            and(
+              milikLembaga(institutionId, enrollments.institutionId),
+              eq(enrollments.classId, isi.classId),
+              eq(enrollments.academicYearId, kelas.academicYearId),
+              eq(enrollments.status, "aktif"),
+              isNull(students.deletedAt),
+            ),
+          );
+        const jumlahAnak = anak.length;
+
+        const simpul = await bacaPohonKurikulum(tx, kelas.curriculumVersionId);
+        const anakKind = anakMenurutKind(simpul);
+
+        const terisi = new Map<string, number>();
+        if (jumlahAnak > 0) {
+          const baris = await tx
+            .select({ nodeId: checklistEntries.nodeId, jumlah: sql<number>`count(*)::int` })
+            .from(checklistEntries)
+            .where(
+              and(
+                milikLembaga(institutionId, checklistEntries.institutionId),
+                eq(checklistEntries.semesterId, isi.semesterId),
+                inArray(
+                  checklistEntries.enrollmentId,
+                  anak.map((a) => a.enrollmentId),
+                ),
+                isNotNull(checklistEntries.level),
+              ),
+            )
+            .groupBy(checklistEntries.nodeId);
+          for (const b of baris) terisi.set(b.nodeId, b.jumlah);
+        }
+
+        const elemen = simpul
+          .filter((s) => s.kind === "element" && s.parentId === null)
+          .map((e) => ({
+            id: e.id,
+            kode: e.kode,
+            judul: e.judul,
+            subelemen: anakKind(e.id, "outcome").flatMap((capaian) =>
+              anakKind(capaian.id, "subelement").map((sub) => ({
+                id: sub.id,
+                kode: sub.kode,
+                kodeCapaian: capaian.kode,
+                judul: sub.judul,
+                tp: anakKind(sub.id, "objective").map((tp) => ({
+                  id: tp.id,
+                  kode: tp.kode,
+                  judul: tp.judul,
+                  kosong: Math.max(0, jumlahAnak - (terisi.get(tp.id) ?? 0)),
+                })),
+              })),
+            ),
+          }));
+
+        return { jumlahAnak, elemen };
+      },
+      db,
+    );
+  });
+}
+
+/* ------------------------------------------------------------------ *
  * Baca seluruh ceklis satu anak (G2)
  * ------------------------------------------------------------------ */
 
@@ -511,6 +648,33 @@ interface SimpulKurikulum {
   kind: string;
   kode: string;
   judul: string;
+}
+
+/** Seluruh simpul satu versi kurikulum, urut sort_order lalu kode: satu kueri, disusun di memori. */
+async function bacaPohonKurikulum(db: PangkalanData, versionId: string): Promise<SimpulKurikulum[]> {
+  return db
+    .select({
+      id: curriculumNodes.id,
+      parentId: curriculumNodes.parentId,
+      kind: curriculumNodes.kind,
+      kode: curriculumNodes.code,
+      judul: curriculumNodes.title,
+    })
+    .from(curriculumNodes)
+    .where(eq(curriculumNodes.versionId, versionId))
+    .orderBy(asc(curriculumNodes.sortOrder), asc(curriculumNodes.code));
+}
+
+/** Pencari anak simpul menurut kind. Capaian dilewati sendiri oleh pemanggil. */
+function anakMenurutKind(simpul: SimpulKurikulum[]): (id: string, kind: string) => SimpulKurikulum[] {
+  const anakDari = new Map<string, SimpulKurikulum[]>();
+  for (const s of simpul) {
+    if (!s.parentId) continue;
+    const daftar = anakDari.get(s.parentId);
+    if (daftar) daftar.push(s);
+    else anakDari.set(s.parentId, [s]);
+  }
+  return (id, kind) => (anakDari.get(id) ?? []).filter((s) => s.kind === kind);
 }
 
 /**
@@ -563,27 +727,8 @@ export async function bacaCeklisAnak(
         await wajibSemesterTahunAjaran(tx, institutionId, isi.semesterId, enrollment.academicYearId);
 
         /* Pohon kurikulum versi tahun ajaran anak ini: satu kueri, lalu disusun di memori. */
-        const simpul: SimpulKurikulum[] = await tx
-          .select({
-            id: curriculumNodes.id,
-            parentId: curriculumNodes.parentId,
-            kind: curriculumNodes.kind,
-            kode: curriculumNodes.code,
-            judul: curriculumNodes.title,
-          })
-          .from(curriculumNodes)
-          .where(eq(curriculumNodes.versionId, enrollment.curriculumVersionId))
-          .orderBy(asc(curriculumNodes.sortOrder), asc(curriculumNodes.code));
-
-        const anakDari = new Map<string, SimpulKurikulum[]>();
-        for (const s of simpul) {
-          if (!s.parentId) continue;
-          const daftar = anakDari.get(s.parentId);
-          if (daftar) daftar.push(s);
-          else anakDari.set(s.parentId, [s]);
-        }
-        const anakKind = (id: string, kind: string): SimpulKurikulum[] =>
-          (anakDari.get(id) ?? []).filter((s) => s.kind === kind);
+        const simpul = await bacaPohonKurikulum(tx, enrollment.curriculumVersionId);
+        const anakKind = anakMenurutKind(simpul);
 
         /* Nilai yang tersimpan untuk anak ini di semester ini. */
         const baris = await tx

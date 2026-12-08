@@ -1,0 +1,244 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { BarisCeklisAnak, ButirCeklisAnakHP, KOLOM_ANAK, NAMA_TINGKAT, TINGKAT, type Tingkat } from "@/components/ui/Ceklis";
+import { BidangPilih, Kosong } from "@/components/ui/Formulir";
+import { KepalaLaptop } from "@/components/ui/Kerangka";
+import { Remah } from "@/components/ui/Navigasi";
+import { Tombol } from "@/components/ui/Tombol";
+import { Catatan, StatusSimpan } from "@/components/ui/Umpan";
+import { cn } from "@/lib/cn";
+import { TEKS } from "@/messages/id";
+import { usePengirimCeklis } from "../pengirim";
+
+/**
+ * Layar G3 Ceklis per TP (DESIGN.md 7.3, Rancangan L05-3): satu TP untuk SELURUH kelas, seperti
+ * mengisi absen. Tidak ada tombol Simpan: setiap klik langsung tampil lalu dikirim sendiri
+ * (pengirim.ts). Laptop = tabel nama anak x KM/SM/K; HP = satu anak satu segmen.
+ *
+ * Layar ini KLIEN karena nilai sel berubah tanpa memuat ulang halaman. Semua data awal datang
+ * dari halaman server (layanan di server/layanan/ceklis.ts); layar tidak membaca basis data.
+ *
+ * Pilihan TP dan semester mengganti URL (bukan menyimpan state), jadi tautannya bisa dibagikan
+ * dan tombol kembali peramban bekerja seperti biasa. Sebelum berpindah, perubahan yang belum
+ * terkirim dikirim dulu supaya klik terakhir tidak hilang.
+ */
+
+export interface OpsiPilih {
+  nilai: string;
+  label: string;
+}
+
+export interface PropsLayarCeklis {
+  classId: string;
+  semesterId: string;
+  tpId: string;
+  namaKelas: string;
+  /** teks TP: judul kepala layar di laptop, h2 di HP */
+  judulTp: string;
+  /** sub kepala laptop: elemen · sub-elemen · TP i dari n */
+  sub: string;
+  terisi: number;
+  jumlahAnak: number;
+  anak: { enrollmentId: string; nama: string; panggilan: string }[];
+  /** nilai tersimpan saat halaman dibuka; kunci "enrollmentId|nodeId" */
+  awal: Record<string, Tingkat | null>;
+  semesterPilihan: OpsiPilih[];
+  tpPilihan: OpsiPilih[];
+  tautan: { sebelumnya: string | null; berikutnya: string | null; selesai: string };
+}
+
+export function LayarCeklis({
+  classId,
+  semesterId,
+  tpId,
+  namaKelas,
+  judulTp,
+  sub,
+  terisi,
+  jumlahAnak,
+  anak,
+  awal,
+  semesterPilihan,
+  tpPilihan,
+  tautan,
+}: PropsLayarCeklis) {
+  const router = useRouter();
+  const { nilai, ubah, keadaan, ditolak, selesaikan } = usePengirimCeklis({ classId, semesterId, awal });
+
+  /*
+   * Penanda "layar sudah hidup" untuk tes ujung ke ujung. Halaman ini dirender server lebih dulu,
+   * lalu dihidupkan React; pilihan dan tombol yang diketuk SEBELUM itu tidak sampai ke penangan
+   * React-nya, sehingga tes bisa gagal acak saat delapan pekerja berjalan bersamaan. Atribut ini
+   * baru muncul setelah komponen berjalan di peramban, jadi tes punya titik tunggu yang jelas.
+   *
+   * Isinya ref, bukan state: menyalakan state di dalam effect memicu render ulang yang tidak
+   * dibutuhkan layar, dan aturan react-hooks/set-state-in-effect melarangnya. Tidak tampil di
+   * layar dan tidak dibaca pembaca layar.
+   */
+  const penanda = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (penanda.current) penanda.current.dataset.ceklisHidup = "ya";
+  }, []);
+
+  /**
+   * Kirim dulu yang tertunda, baru berpindah: klik terakhir tidak boleh hilang.
+   *
+   * Pindah dari PILIHAN (select) memakai router.replace, bukan push: pilihan memang langsung
+   * diterapkan, dan pada select di peramban sungguhan perubahan pilihan sesudah navigasi push
+   * berjalan bersamaan dengan hidrasi halaman baru bisa memicu galat React
+   * "Hydration failed ... tree hydrated but some attributes of the server rendered HTML didn't
+   * match" sehingga halaman tidak ikut berganti. replace juga menjaga riwayat tetap bersih:
+   * menekan kembali sesudah memilih semester tidak membuka pilihan yang barusan ditinggalkan.
+   */
+  const pindah = async (href: string, cara: "push" | "replace" = "push") => {
+    /*
+     * Penanda "sedang pindah" dicopot dulu. Pengiriman yang tertunda memicu render, dan render
+     * ulang memanggil effect penanda di atas lagi; selama penanda masih terpasang, tes ujung ke
+     * ujung akan menunggu pindahnya selesai padahal yang sebenarnya tinggal menunggu kiriman.
+     * Dicopot di sini supaya penanda hanya berarti "layar baru sudah hidup".
+     */
+    if (penanda.current) delete penanda.current.dataset.ceklisHidup;
+    await selesaikan();
+    if (cara === "replace") router.replace(href);
+    else router.push(href);
+  };
+
+  const namaAnak = (enrollmentId: string) => anak.find((a) => a.enrollmentId === enrollmentId)?.nama ?? "-";
+
+  /*
+   * Pilihan semester dipanggil sebagai fungsi, bukan disimpan sebagai satu elemen: elemen yang
+   * sama dirender dua kali (laptop dan HP) akan memakai useId yang sama, jadi id labelnya kembar.
+   */
+  const pilihanSemester = () => (
+    <BidangPilih
+      label={TEKS.ceklisPerTp.labelSemester}
+      pilihan={semesterPilihan}
+      value={semesterId}
+      onChange={(e) => void pindah(`/kelas/${classId}/ceklis/${tpId}?semester=${e.target.value}`, "replace")}
+    />
+  );
+
+  return (
+    <>
+      {/* Kepala laptop: remah + StatusSimpan sebaris, lalu judul TP dan sub-judulnya. */}
+      <div className="hidden lg:block">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-garis bg-kertas px-7 py-3.5">
+          <Remah
+            item={[
+              { href: `/kelas/${classId}/ceklis`, label: namaKelas },
+              { label: TEKS.ceklisPerTp.remah },
+            ]}
+          />
+          <div className="ml-auto">
+            <StatusSimpan keadaan={keadaan} />
+          </div>
+        </div>
+        <KepalaLaptop judul={judulTp} sub={sub} />
+      </div>
+
+      <div
+        ref={penanda}
+        data-ceklis-hidup="belum"
+        className="flex flex-col gap-4 px-4 pb-8 pt-3 lg:px-7 lg:pt-4"
+      >
+        {/* Sel yang ditolak server: siapa anaknya dan kenapa, bukan hanya warna. */}
+        {ditolak.map((d) => (
+          <Catatan key={d.enrollmentId} ragam="bahaya">
+            {TEKS.ceklisPerTp.ditolak(namaAnak(d.enrollmentId), TEKS.ceklisPerTp.alasan[d.alasan] ?? d.alasan)}
+          </Catatan>
+        ))}
+
+        {/* Laptop: dua pilihan sebaris, seperti gambar G3 (tempat "Kegiatan kokurikuler kelas"). */}
+        <div className="hidden gap-4 lg:grid lg:grid-cols-2">
+          <BidangPilih
+            label={TEKS.ceklisPerTp.labelTp}
+            pilihan={tpPilihan}
+            value={tpId}
+            onChange={(e) => void pindah(`/kelas/${classId}/ceklis/${e.target.value}?semester=${semesterId}`)}
+          />
+          {pilihanSemester()}
+        </div>
+
+        {/* HP: judul TP, hitungan terisi, StatusSimpan, lalu pilihan semester di atas daftar. */}
+        <div className="flex flex-col gap-3 lg:hidden">
+          <div>
+            <h2 className="text-judul-hp font-bold text-map">{judulTp}</h2>
+            <p className="text-kecil text-tinta-redup">{TEKS.ceklisPerTp.terisi(terisi, jumlahAnak)}</p>
+          </div>
+          <StatusSimpan keadaan={keadaan} />
+          {pilihanSemester()}
+        </div>
+
+        {anak.length === 0 ? (
+          <Kosong judul={TEKS.ceklisPerTp.anakKosong} keterangan={TEKS.ceklisPerTp.anakKosongKet} />
+        ) : (
+          <>
+            <div className="hidden lg:block">
+              <section aria-label={judulTp} className="overflow-hidden rounded-sedang border border-garis bg-kertas">
+                <div className={cn(KOLOM_ANAK, "bg-map py-2 text-keterangan font-semibold text-putih")} aria-hidden="true">
+                  <span>{TEKS.ceklisPerTp.kolom.anak}</span>
+                  {TINGKAT.map((t) => (
+                    <span key={t} className="text-center" title={NAMA_TINGKAT[t]}>
+                      {TEKS.ceklisPerTp.kolom[t]}
+                    </span>
+                  ))}
+                </div>
+                {anak.map((a) => (
+                  <BarisCeklisAnak
+                    key={a.enrollmentId}
+                    nama={a.nama}
+                    /*
+                     * Nama grup diberi akhiran "laptop"/"hp": kedua tata letak hidup bersamaan di
+                     * DOM (yang satu disembunyikan CSS), dan radio bergrup nama sama hanya boleh
+                     * punya SATU yang terpilih. Tanpa akhiran, baris HP yang dirender belakangan
+                     * mematikan pilihan di baris laptop, sehingga laptop tampak tidak tersimpan.
+                     */
+                    name={`${a.enrollmentId}-${tpId}-laptop`}
+                    nilai={nilai(a.enrollmentId, tpId)}
+                    onPilih={(t) => ubah(a.enrollmentId, tpId, t)}
+                  />
+                ))}
+              </section>
+            </div>
+
+            <div className="border-t border-garis bg-kertas lg:hidden">
+              {anak.map((a) => (
+                <ButirCeklisAnakHP
+                  key={a.enrollmentId}
+                  nama={a.panggilan || a.nama}
+                  name={`${a.enrollmentId}-${tpId}-hp`}
+                  nilai={nilai(a.enrollmentId, tpId)}
+                  onPilih={(t) => ubah(a.enrollmentId, tpId, t)}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* Bilah bawah: TP sebelumnya (nonaktif di TP pertama), lalu TP berikutnya atau Selesai. */}
+        <div className="flex gap-2.5 pt-1 lg:justify-end">
+          <Tombol
+            ragam="kedua"
+            ukuran="hp"
+            className="flex-1 lg:flex-none"
+            disabled={!tautan.sebelumnya}
+            onClick={() => tautan.sebelumnya && void pindah(tautan.sebelumnya)}
+          >
+            {TEKS.ceklisPerTp.tombolSebelumnya}
+          </Tombol>
+          <Tombol
+            ragam="utama"
+            ukuran="hp"
+            className="flex-1 lg:flex-none"
+            onClick={() => void pindah(tautan.berikutnya ?? tautan.selesai)}
+            data-ke-tp={tautan.berikutnya ? "berikutnya" : "selesai"}
+          >
+            {tautan.berikutnya ? TEKS.ceklisPerTp.tombolBerikutnya : TEKS.ceklisPerTp.tombolSelesai}
+          </Tombol>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -86,6 +86,94 @@ export function BarisCeklis({ no, teks, name, nilai, onPilih, disabled }: PilihP
   );
 }
 
+/**
+ * Kolom tabel ceklis per TP di laptop (G3): nama anak + tiga kolom tingkat, tanpa kolom No.
+ * Diekspor supaya kepala tabel yang ditulis halaman G3 memakai kolom yang sama persis.
+ */
+export const KOLOM_ANAK = "grid grid-cols-[minmax(0,1fr)_52px_52px_52px] items-center px-3";
+
+interface AnakProps {
+  /** nama yang ditampilkan: nama lengkap di laptop, nama panggilan di HP */
+  nama: string;
+  /** nama grup radio, unik per anak per TP, mis. `${enrollmentId}-${tpId}` */
+  name: string;
+  nilai: Tingkat | null;
+  onPilih: (t: Tingkat) => void;
+  disabled?: boolean;
+}
+
+/**
+ * Satu baris ANAK di tabel ceklis per TP (laptop, G3): nama di kolom teks, tiga radio KM/SM/K.
+ * Varian dari BarisCeklis dengan nama anak sebagai isi barisnya (DESIGN.md bagian 5). Baris yang
+ * sedang difokus papan ketik disorot bg-pita-muda (papan ketiknya menyusul di L05-3 sesi B).
+ */
+export function BarisCeklisAnak({ nama, name, nilai, onPilih, disabled }: AnakProps) {
+  return (
+    <div role="radiogroup" aria-label={nama} className={cn(KOLOM_ANAK, "min-h-sentuh border-b border-garis-muda py-1")}>
+      <span className="pr-2 font-semibold">{nama}</span>
+      {TINGKAT.map((t) => (
+        <label key={t} className="mx-auto grid h-10 w-11 place-items-center">
+          <input
+            type="radio"
+            name={name}
+            value={t}
+            checked={nilai === t}
+            onChange={() => onPilih(t)}
+            disabled={disabled}
+            aria-label={NAMA_TINGKAT[t]}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-[18px] rounded-bulat border-2 border-garis-kontrol",
+              "peer-checked:size-[22px] peer-checked:border-map peer-checked:bg-map peer-checked:shadow-[inset_0_0_0_3px_var(--color-putih)]",
+              "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-pita",
+              "peer-disabled:opacity-45",
+            )}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Satu ANAK di layar ceklis per TP versi HP (G3): nama panggilan di atas, segmen
+ * Kadang/Sering/Konsisten di bawahnya. Varian ButirCeklisHP tanpa nomor (DESIGN.md bagian 5).
+ */
+export function ButirCeklisAnakHP({ nama, name, nilai, onPilih, disabled }: AnakProps) {
+  return (
+    <div className="flex flex-col gap-2.5 border-b border-garis bg-kertas px-4 pb-3.5 pt-3">
+      <p className="text-isi-hp font-semibold">{nama}</p>
+      <div role="radiogroup" aria-label={nama} className="grid grid-cols-3 overflow-hidden rounded-sedang border-[1.5px] border-garis-kontrol">
+        {TINGKAT.map((t, i) => (
+          <label key={t} className={cn("relative", i > 0 && "border-l-[1.5px] border-garis-kontrol")}>
+            <input
+              type="radio"
+              name={name}
+              value={t}
+              checked={nilai === t}
+              onChange={() => onPilih(t)}
+              disabled={disabled}
+              className="peer sr-only"
+            />
+            <span
+              className={cn(
+                "grid min-h-sentuh place-items-center bg-kertas text-isi font-medium text-tinta",
+                "peer-checked:bg-map peer-checked:font-bold peer-checked:text-putih",
+                "peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-4 peer-focus-visible:outline-pita",
+              )}
+            >
+              {PENDEK[t]}
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Satu TP di HP: teks di atas, tombol segmen tiga bagian di bawahnya. */
 export function ButirCeklisHP({ no, teks, name, nilai, onPilih, disabled }: PilihProps) {
   return (

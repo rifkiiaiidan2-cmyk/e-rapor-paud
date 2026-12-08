@@ -131,8 +131,9 @@ export const TEKS = {
     tombolTambahKelas: "Tambah kelas",
     tombolTahunAjaranBaru: "Tahun ajaran baru",
     tombolNaikKelompok: "Naik kelompok",
+    /* Butir tinjauan T-044: kalimat lama menyebut impor belum selesai, padahal A4 sudah ada. */
     naikKelompokBelumSiap:
-      "Naik kelompok dibangun sesudah impor anak selesai. Sampai itu, tambahkan anak ke kelas tahun ajaran baru satu per satu.",
+      "Naik kelompok tersedia sebelum tahun ajaran 2027/2028. Sampai itu, tambahkan anak ke kelas tahun ajaran baru satu per satu atau lewat impor.",
     kolom: { kelas: "Kelas", kelompokUsia: "Kelompok usia", guru: "Guru", anak: "Anak", kemajuan: "Kemajuan rapor" },
     kelompokUsia: (mulai: string, selesai: string) => `${mulai} sampai ${selesai} tahun`,
     anakRingkas: (jumlah: number, guru: string) => (jumlah === 1 ? `1 anak · ${guru}` : `${jumlah} anak · ${guru}`),
@@ -301,6 +302,51 @@ export const TEKS = {
       /** daftar galat di atas formulir; tiap butir menautkan bidangnya (DESIGN.md 7.9) */
       ringkas: (jumlah: number) => (jumlah === 1 ? "1 isian perlu diperbaiki:" : `${jumlah} isian perlu diperbaiki:`),
     },
+  },
+  /* Layar G3 Ceklis per TP (resep DESIGN.md 7.3, Rancangan L05-3) */
+  ceklisPerTp: {
+    remah: "Ceklis per TP",
+    judulTanpaKelas: "Ceklis per TP",
+    /**
+     * Pengalih /kelas/ceklis untuk guru yang belum ditugaskan ke kelas mana pun. Nada kalimatnya
+     * mengajak bertindak dan menyebut siapa yang bisa memperbaiki (DESIGN.md bagian 9).
+     */
+    tanpaKelas: "Anda belum ditugaskan ke kelas",
+    tanpaKelasKet: "Minta admin menambahkan Anda di detail kelas.",
+    /** judul kepala laptop: teks TP itu sendiri */
+    labelTp: "Tujuan pembelajaran",
+    /** kepala tabel laptop: kolom nama anak, lalu tiga tingkat (istilah tetap DESIGN.md 9) */
+    kolom: { anak: "Anak", KM: "KM", SM: "SM", K: "K" },
+    labelSemester: "Semester",
+    /** label satu TP di pilihan datar: kode sub-elemen, kode TP, judul, lalu sisa yang kosong */
+    pilihanTp: (kodeSub: string, kodeTp: string, judul: string, kosong: number) =>
+      `${kodeSub} ${kodeTp}. ${judul}${kosong > 0 ? ` (${kosong} kosong)` : ""}`,
+    /** judul TP dipotong supaya pilihan tidak melebar; 60 karakter seperti rancangan */
+    potongJudul: (judul: string) => (judul.length > 60 ? `${judul.slice(0, 60)}…` : judul),
+    /** sub kepala laptop: elemen · sub-elemen · TP i dari n */
+    sub: (elemen: string, subelemen: string, posisi: number, total: number) =>
+      `${elemen} · ${subelemen} · TP ${posisi} dari ${total}`,
+    /** sub kepala HP: elemen · sub-elemen (nomor TP sudah jadi judulnya) */
+    subHp: (elemen: string, subelemen: string) => `${elemen} · ${subelemen}`,
+    posisi: (posisi: number, total: number) => `TP ${posisi} dari ${total}`,
+    terisi: (terisi: number, jumlah: number) => `${terisi} dari ${jumlah} anak terisi`,
+    tombolSebelumnya: "TP sebelumnya",
+    tombolBerikutnya: "TP berikutnya",
+    /** tombol utama di TP terakhir: menutup pengisian dan kembali ke pilihan TP */
+    tombolSelesai: "Selesai",
+    semuaTerisi: "Semua TP semester ini sudah terisi untuk semua anak.",
+    semuaTerisiKet: "Buka TP mana pun untuk memperbaiki isian. Isian bisa diubah sampai rapor diajukan.",
+    bukaTpPertama: "Buka TP pertama",
+    anakKosong: "Belum ada anak di kelas ini",
+    anakKosongKet: "Ceklis diisi per anak. Minta admin menambahkan anak ke kelas ini lebih dulu.",
+    /** Catatan bahaya saat satu sel ditolak server (anak keluar, TP bukan versi kelas ini) */
+    ditolak: (nama: string, alasan: string) => `${nama} tidak tersimpan: ${alasan}`,
+    alasan: {
+      anak_tidak_aktif: "anaknya sudah keluar atau lulus, jadi ceklisnya tidak bisa diubah.",
+      anak_bukan_kelas_ini: "anak itu bukan anggota kelas ini di tahun ajaran ini.",
+      tp_tidak_dikenal: "TP ini bukan bagian kurikulum tahun ajaran kelas ini.",
+    } as Record<string, string>,
+    galatBaca: "Ceklis tidak bisa dibuka. Muat ulang halaman ini; bila tetap gagal, keluar lalu masuk lagi.",
   },
   aturGuru: {
     judul: (kelas: string) => `Atur guru ${kelas}`,

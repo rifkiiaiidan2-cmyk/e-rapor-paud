@@ -125,6 +125,7 @@ Di HP, tabel lebar digulir menyamping di dalam kotaknya (`TabelData` sudah begit
 | `TabBagian` | TabBagian.tsx | Bagian rapor satu anak. `ragam="hp"` di dalam KepalaHP | Tab tanpa hitungan terisi/total |
 | `TabelCeklis`, `PitaSubElemen`, `BarisCeklis` | Ceklis.tsx | Ceklis TP di laptop, kolom KM/SM/K seperti buku | Tombol KM/SM/K besar berlabel di laptop |
 | `ButirCeklisHP` | Ceklis.tsx | Ceklis TP di HP, segmen Kadang/Sering/Konsisten | Tabel kolom di HP |
+| `BarisCeklisAnak`, `ButirCeklisAnakHP` | Ceklis.tsx | Ceklis PER TP untuk seluruh kelas (G3): satu baris per anak, nama anak di kolom teks (laptop) atau di atas segmen (HP); radio berlabel nama anak | Ceklis satu anak (itu `BarisCeklis`/`ButirCeklisHP`); menambahkan kolom lain ke barisnya |
 | `KertasRapor`, `KotakNarasi` | KertasRapor.tsx | Pratinjau rapor (isi rapor, cek dan ajukan, persetujuan, orang tua). `tanda="kembar"` / `"mirip"` | Menampilkan narasi di luar kertas |
 | `Catatan` | Umpan.tsx | Komentar kepala sekolah (`komentar`), peringatan, galat halaman, info, hasil pemeriksaan baik (`berhasil`, mis. "Token berlaku" di M0) | Notifikasi sementara (pakai Toast Radix, bagian 8) |
 | `StatusSimpan` | Umpan.tsx | Wajib di setiap layar isian: tersimpan, menyimpan, luring, gagal | Tombol "Simpan" untuk ceklis (ceklis tersimpan otomatis) |
@@ -147,7 +148,6 @@ Komponen di bawah ini **belum ada di kit** tetapi sudah digambar di berkas FigCr
 
 | Komponen baru | Berkas | Kapan dipakai | Bentuk (lihat halaman Komponen di FigCraft) |
 |---|---|---|---|
-| `BarisCeklisAnak` | Ceklis.tsx | Ceklis per TP (G3) di laptop: satu baris per anak | `BarisCeklis` dengan nama anak di kolom teks dan kolom No kosong; baris yang sedang difokus papan ketik `bg-pita-muda` |
 | `PilihanKalimat` | PilihanKalimat.tsx | Ganti kalimat (G2-G): varian dari bank narasi + "Tulis sendiri" | Daftar radio asli; tiap opsi kotak `rounded-sedang border-garis-kontrol p-3`, terpilih `border-2 border-map bg-pita-muda`; teks kalimat `font-rapor text-narasi`, keterangan "Dipakai n anak" `text-keterangan text-tinta-redup` |
 | `Dialog` | Dialog.tsx | Konfirmasi, kembalikan dengan catatan, undang guru (A5), ganti kalimat di HP | Radix Dialog. Ragam `tengah` (bawaan), `bawah` (lembar bawah, sudut atas saja), `penuh` (Lihat rapor). Panel `bg-kertas p-5 border-garis`, latar `bg-map/60`, judul `text-judul-kecil font-bold`, tombol tutup 44px, kaki panel rata kanan. `DialogTutup` = tombol Batal |
 | `KartuLembut` | KartuLembut.tsx | Satu blok isi di dalam halaman yang perlu dibedakan dari latar (kartu wali kelas di A2) | `rounded-sedang border-garis bg-kertas p-4`; ikon lucide kiri (disembunyikan di HP), judul tebal, keterangan `text-kecil text-tinta-redup`, slot aksi kanan yang turun ke baris sendiri di HP. Bukan untuk daftar anak (TabelData/GrupAnak) dan tidak boleh di dalam kartu lain |

@@ -16,5 +16,6 @@ docs/kerja/foto/
 docs/kerja/.tinjauan-terakhir
 # Sesudah sesi foto: cookie, id, dan isi sessionStorage data palsu (dibuat apps/web/scripts/siapkan-foto.mjs)
 docs/kerja/.cookie-foto
+docs/kerja/.cookie-guru-foto
 docs/kerja/.foto-data.json
 docs/kerja/.sesi-foto.json
