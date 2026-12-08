@@ -8,12 +8,12 @@ import {
   buatPengguna,
   buatTahunAjaranUji,
   buatTokenAktifUji,
+  dbPemilik,
   dbSiap,
   konteksUji,
   kosongkanDb,
   siapkanDb,
 } from "@/db/uji";
-import { db } from "@/server/db";
 import {
   bacaAnak,
   bacaAnakUntukLayar,
@@ -28,8 +28,18 @@ import {
   type InputTambahAnak,
 } from "@/server/layanan/anak";
 import { hitungKuotaTerpakai } from "@/server/layanan/token";
+import { denganLembaga } from "@/server/rls";
 import { BATAS } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
+
+/**
+ * Rancangan L04-2 keputusan 5: pembantu tingkat rendah tetap diuji di bawah RLS. Panggilan
+ * hitungKuotaTerpakai dibungkus denganLembaga (koneksi erapor_app + konteks lembaga), BUKAN
+ * dioper dbPemilik yang melewati RLS.
+ */
+function kuotaTerpakai(institutionId: string): Promise<number> {
+  return denganLembaga(institutionId, (tx) => hitungKuotaTerpakai(tx, institutionId));
+}
 
 /**
  * Data anak: identitas (F03), batas kuota (F17), dan aturan hapus (keputusan pemilik produk
@@ -94,12 +104,12 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     expect(hasil.data.status).toBe("aktif");
     expect(hasil.data.bolehDihapus).toBe(true);
 
-    const daftar = await db.select().from(enrollments).where(eq(enrollments.studentId, hasil.data.id));
+    const daftar = await dbPemilik.select().from(enrollments).where(eq(enrollments.studentId, hasil.data.id));
     expect(daftar).toHaveLength(1);
     expect(daftar[0]?.classId).toBe(kelas);
     expect(daftar[0]?.academicYearId).toBe(tahun.id);
     expect(daftar[0]?.institutionId).toBe(lembaga);
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+    expect(await kuotaTerpakai(lembaga)).toBe(1);
   });
 
   it("anak ke-6 ditolak saat kuota 5, dengan pesan yang menyebut sisa kuota", async () => {
@@ -116,7 +126,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
       expect(keenam.message).toContain("Kuota anak sudah habis");
     }
     /* tidak ada anak yang tercipta, jadi tidak ada kuota yang terbuang */
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(5);
+    expect(await kuotaTerpakai(lembaga)).toBe(5);
   });
 
   it("penambahan kuota oleh pengelola menaikkan batas, bukan menambah anak", async () => {
@@ -132,7 +142,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     const kuota = await kuotaLembaga(admin);
     expect(kuota.ok).toBe(true);
     if (kuota.ok) expect(kuota.data).toEqual({ total: 2, terpakai: 2, sisa: 0 });
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(2);
+    expect(await kuotaTerpakai(lembaga)).toBe(2);
   });
 
   it("anak keluar atau lulus tetap memakai kuota, tidak mengembalikannya", async () => {
@@ -145,7 +155,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     expect(keluar.ok).toBe(true);
     if (keluar.ok) expect(keluar.data.status).toBe("keluar");
 
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+    expect(await kuotaTerpakai(lembaga)).toBe(1);
     const kuota = await kuotaLembaga(admin);
     if (kuota.ok && kuota.data) expect(kuota.data.sisa).toBe(1);
 
@@ -156,7 +166,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
 
     const lulus = await ubahKeadaanAnak(admin, { studentId: hasil.data.id, status: "lulus" });
     expect(lulus.ok).toBe(true);
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+    expect(await kuotaTerpakai(lembaga)).toBe(1);
   });
 
   it("hapus anak sebelum rapor dicetak mengembalikan kuota dan menulis log audit", async () => {
@@ -183,12 +193,12 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     expect(lagi.ok).toBe(true);
 
     /* baris tidak hilang permanen, hanya deleted_at terisi, dan keanggotaan kelasnya dibuang */
-    const baris = await db.select().from(students).where(eq(students.id, hasil.data.id));
+    const baris = await dbPemilik.select().from(students).where(eq(students.id, hasil.data.id));
     expect(baris).toHaveLength(1);
     expect(baris[0]?.deletedAt).not.toBeNull();
-    expect(await db.select().from(enrollments).where(eq(enrollments.studentId, hasil.data.id))).toHaveLength(0);
+    expect(await dbPemilik.select().from(enrollments).where(eq(enrollments.studentId, hasil.data.id))).toHaveLength(0);
 
-    const log = await db.select().from(auditLogs).where(eq(auditLogs.action, "student.delete"));
+    const log = await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "student.delete"));
     expect(log).toHaveLength(1);
     expect(log[0]?.entityId).toBe(hasil.data.id);
     expect(log[0]?.institutionId).toBe(lembaga);
@@ -207,7 +217,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     if (!hasil.ok) return;
 
     /* dicetak = printed_at terisi; aksi cetak sungguhan baru ada di langkah 9 */
-    await db.update(students).set({ printedAt: new Date() }).where(eq(students.id, hasil.data.id));
+    await dbPemilik.update(students).set({ printedAt: new Date() }).where(eq(students.id, hasil.data.id));
 
     const hapus = await hapusAnak(admin, { studentId: hasil.data.id });
     expect(hapus.ok).toBe(false);
@@ -216,12 +226,12 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
       expect(hapus.message).toContain("sudah pernah dicetak");
     }
 
-    const baris = await db
+    const baris = await dbPemilik
       .select()
       .from(students)
       .where(and(eq(students.id, hasil.data.id), isNull(students.deletedAt)));
     expect(baris).toHaveLength(1);
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+    expect(await kuotaTerpakai(lembaga)).toBe(1);
 
     const baca = await bacaAnak(admin, { studentId: hasil.data.id });
     expect(baca.ok).toBe(true);
@@ -233,7 +243,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     /* jalan yang benar setelah dicetak: tandai keluar, kuota tetap terpakai */
     const keluar = await ubahKeadaanAnak(admin, { studentId: hasil.data.id, status: "keluar" });
     expect(keluar.ok).toBe(true);
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+    expect(await kuotaTerpakai(lembaga)).toBe(1);
   });
 
   it("lembaga tanpa token aktif tidak bisa menambah anak", async () => {
@@ -349,7 +359,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     if (!hapus.ok) expect(hapus.code).toBe("FORBIDDEN");
 
     /* tidak ada yang berubah dan kuota tetap utuh */
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(1);
+    expect(await kuotaTerpakai(lembaga)).toBe(1);
     const tetap = await bacaAnak(admin, { studentId: anakB.data.id });
     expect(tetap.ok).toBe(true);
     if (tetap.ok) {
@@ -368,7 +378,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     expect((await bacaAnak(b.admin, { studentId: tambah.data.id })).ok).toBe(false);
     expect((await ubahAnak(b.admin, { studentId: tambah.data.id, nickname: "Diubah" })).ok).toBe(false);
     expect((await hapusAnak(b.admin, { studentId: tambah.data.id })).ok).toBe(false);
-    expect(await hitungKuotaTerpakai(db, b.lembaga)).toBe(0);
+    expect(await kuotaTerpakai(b.lembaga)).toBe(0);
   });
 
   it("ubahAnak mengosongkan butir yang dikirim kosong dan menolak tanggal karangan", async () => {
@@ -396,7 +406,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     const hasil = await tambahAnak(a.admin, { ...ANAK, classId: b.kelas });
     expect(hasil.ok).toBe(false);
     if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
-    expect(await hitungKuotaTerpakai(db, a.lembaga)).toBe(0);
+    expect(await kuotaTerpakai(a.lembaga)).toBe(0);
   });
   /**
    * T-031: batas panjang isian ada di SATU tempat (lib/batas.ts) dan dipakai Zod server.
@@ -541,7 +551,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     expect(ubah.ok).toBe(true);
     if (ubah.ok) expect(ubah.data.nickname).toBe("Naura R");
 
-    const keanggotaan = await db.select().from(enrollments).where(eq(enrollments.studentId, tambah.data.id));
+    const keanggotaan = await dbPemilik.select().from(enrollments).where(eq(enrollments.studentId, tambah.data.id));
     expect(keanggotaan).toHaveLength(1);
     expect(keanggotaan[0]?.classId).toBe(kelas);
     /* dan skema ubah memang tidak punya kunci classId sama sekali */
@@ -560,9 +570,9 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
      * ajaran akan sama tanggalnya dan "terbaru" tidak bisa dibedakan.
      */
     const tahunDepan = await buatTahunAjaranUji(lembaga, "2027/2028");
-    await db.update(academicYears).set({ startsOn: "2027-07-01", endsOn: "2028-06-30" }).where(eq(academicYears.id, tahunDepan.id));
+    await dbPemilik.update(academicYears).set({ startsOn: "2027-07-01", endsOn: "2028-06-30" }).where(eq(academicYears.id, tahunDepan.id));
     const kelasDepan = await buatKelasUji(lembaga, tahunDepan.id, "Kelompok B", "5-6");
-    await db.insert(enrollments).values({
+    await dbPemilik.insert(enrollments).values({
       institutionId: lembaga,
       studentId: tambah.data.id,
       classId: kelasDepan,
@@ -570,7 +580,7 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
       status: "aktif",
     });
     /* keikutsertaan tahun lalu sudah ditutup */
-    await db
+    await dbPemilik
       .update(enrollments)
       .set({ status: "lulus" })
       .where(and(eq(enrollments.studentId, tambah.data.id), eq(enrollments.academicYearId, tahun.id)));

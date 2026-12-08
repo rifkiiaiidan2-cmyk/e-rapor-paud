@@ -2,8 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { auditLogs, curriculumNodes, curriculumVersions } from "@/db/schema";
-import { buatPengguna, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
-import { db } from "@/server/db";
+import { buatPengguna, dbPemilik, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
 import { daftarVersiKurikulum, imporKurikulum, pohonKurikulum } from "@/server/layanan/kurikulum";
 import { TEKS } from "@/messages/id";
 
@@ -79,10 +78,10 @@ describe.skipIf(!dbSiap)("template kurikulum", () => {
     expect(hasil.data.ringkas.butirTumbuhKembang).toBe(7);
 
     /* 3 elemen + 14 capaian + 45 sub-elemen + 266 TP + 8 dimensi + 7 butir. */
-    const simpul = await db.select().from(curriculumNodes);
+    const simpul = await dbPemilik.select().from(curriculumNodes);
     expect(simpul).toHaveLength(343);
 
-    const [versi] = await db.select().from(curriculumVersions);
+    const [versi] = await dbPemilik.select().from(curriculumVersions);
     expect(versi?.status).toBe("aktif");
     expect(versi?.publishedAt).not.toBeNull();
   });
@@ -96,8 +95,8 @@ describe.skipIf(!dbSiap)("template kurikulum", () => {
       expect(hasil.ok, `peran ${peran} seharusnya ditolak`).toBe(false);
       if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
     }
-    expect(await db.select().from(curriculumVersions)).toHaveLength(0);
-    expect(await db.select().from(curriculumNodes)).toHaveLength(0);
+    expect(await dbPemilik.select().from(curriculumVersions)).toHaveLength(0);
+    expect(await dbPemilik.select().from(curriculumNodes)).toHaveLength(0);
   });
 
   it("berkas yang tidak lolos validator tidak menulis apa pun", async () => {
@@ -112,8 +111,8 @@ describe.skipIf(!dbSiap)("template kurikulum", () => {
       expect(hasil.message).toContain(TEKS.kurikulum.galat.subElemenTanpaTp);
     }
 
-    expect(await db.select().from(curriculumVersions)).toHaveLength(0);
-    expect(await db.select().from(curriculumNodes)).toHaveLength(0);
+    expect(await dbPemilik.select().from(curriculumVersions)).toHaveLength(0);
+    expect(await dbPemilik.select().from(curriculumNodes)).toHaveLength(0);
   });
 
   it("kode template yang sudah pernah diimpor ditolak CONFLICT", async () => {
@@ -124,7 +123,7 @@ describe.skipIf(!dbSiap)("template kurikulum", () => {
     expect(kedua.ok).toBe(false);
     if (!kedua.ok) expect(kedua.code).toBe("CONFLICT");
 
-    expect(await db.select().from(curriculumVersions)).toHaveLength(1);
+    expect(await dbPemilik.select().from(curriculumVersions)).toHaveLength(1);
   });
 
   it("versi baru menggantikan versi aktif, versi lama menjadi arsip", async () => {
@@ -233,13 +232,13 @@ describe.skipIf(!dbSiap)("template kurikulum", () => {
     if (!impor.ok) return;
 
     const kode = await kodeGalatDb(() =>
-      db.delete(curriculumVersions).where(eq(curriculumVersions.id, impor.data.versi.id)),
+      dbPemilik.delete(curriculumVersions).where(eq(curriculumVersions.id, impor.data.versi.id)),
     );
     expect(kode).toBe("23503");
 
     /* Pohonnya utuh: versi dan 343 simpulnya tidak berkurang satu pun. */
-    expect(await db.select().from(curriculumVersions)).toHaveLength(1);
-    expect(await db.select().from(curriculumNodes)).toHaveLength(343);
+    expect(await dbPemilik.select().from(curriculumVersions)).toHaveLength(1);
+    expect(await dbPemilik.select().from(curriculumNodes)).toHaveLength(343);
   });
 
   it("basis data menolak menghapus simpul kurikulum yang masih punya anak", async () => {
@@ -248,21 +247,21 @@ describe.skipIf(!dbSiap)("template kurikulum", () => {
     expect(impor.ok, impor.ok ? "" : impor.message).toBe(true);
     if (!impor.ok) return;
 
-    const [elemen] = await db.select().from(curriculumNodes).where(eq(curriculumNodes.kind, "element")).limit(1);
+    const [elemen] = await dbPemilik.select().from(curriculumNodes).where(eq(curriculumNodes.kind, "element")).limit(1);
     expect(elemen).toBeDefined();
     if (!elemen) return;
 
-    expect(await kodeGalatDb(() => db.delete(curriculumNodes).where(eq(curriculumNodes.id, elemen.id)))).toBe("23503");
-    expect(await db.select().from(curriculumNodes)).toHaveLength(343);
+    expect(await kodeGalatDb(() => dbPemilik.delete(curriculumNodes).where(eq(curriculumNodes.id, elemen.id)))).toBe("23503");
+    expect(await dbPemilik.select().from(curriculumNodes)).toHaveLength(343);
   });
 
   it("versi tanpa simpul tetap boleh dihapus: yang ditahan hanya pohon yang dipakai rapor", async () => {
-    await db.insert(curriculumVersions).values({ code: "uji-tanpa-simpul", name: "Uji", versionNumber: 99 });
+    await dbPemilik.insert(curriculumVersions).values({ code: "uji-tanpa-simpul", name: "Uji", versionNumber: 99 });
 
     expect(
-      await kodeGalatDb(() => db.delete(curriculumVersions).where(eq(curriculumVersions.code, "uji-tanpa-simpul"))),
+      await kodeGalatDb(() => dbPemilik.delete(curriculumVersions).where(eq(curriculumVersions.code, "uji-tanpa-simpul"))),
     ).toBeUndefined();
-    expect(await db.select().from(curriculumVersions)).toHaveLength(0);
+    expect(await dbPemilik.select().from(curriculumVersions)).toHaveLength(0);
   });
 
   it("impor tercatat di log audit sebagai curriculum.import", async () => {
@@ -271,7 +270,7 @@ describe.skipIf(!dbSiap)("template kurikulum", () => {
     expect(impor.ok).toBe(true);
     if (!impor.ok) return;
 
-    const log = await db.select().from(auditLogs).where(eq(auditLogs.action, "curriculum.import"));
+    const log = await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "curriculum.import"));
     expect(log).toHaveLength(1);
     expect(log[0]?.entityId).toBe(impor.data.versi.id);
     expect(log[0]?.actorUserId).toBe(ctx.pengguna?.id);

@@ -15,7 +15,10 @@ import {
   user,
 } from "@/db/schema";
 import { aturSandiPeran } from "@/scripts/peran-db";
-import { db, URL_DATABASE, URL_DATABASE_APP, URL_DATABASE_PLATFORM } from "@/server/db";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as schema from "@/db/schema";
+import { URL_DATABASE, URL_DATABASE_APP, URL_DATABASE_PLATFORM } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
 import type { PeranLembaga } from "@/server/peran";
 
@@ -28,6 +31,22 @@ import type { PeranLembaga } from "@/server/peran";
  */
 
 const BERKAS_MIGRASI = "db/migrations";
+
+/**
+ * Koneksi PEMILIK tabel (DATABASE_URL, superuser) untuk perkakas tes saja: migrasi, fixture, dan
+ * pemeriksaan langsung ke tabel. Sejak L04-2 bagian C proses web memakai erapor_app/dbPlatform
+ * (server/db.ts), jadi tes yang menulis atau membaca tabel tanpa konteks lembaga WAJIB lewat sini.
+ * Yang diuji tetap fungsi layanannya, yang berjalan sebagai erapor_app.
+ *
+ * Jangan dioper ke fungsi layanan: itu mematikan RLS yang justru sedang diuji (Rancangan L04-2
+ * keputusan 5).
+ */
+const simpananPemilik = globalThis as unknown as { __eraporPoolPemilik?: Pool };
+const poolPemilik: Pool =
+  simpananPemilik.__eraporPoolPemilik ?? new Pool({ connectionString: URL_DATABASE, max: 10 });
+if (process.env.NODE_ENV !== "production") simpananPemilik.__eraporPoolPemilik = poolPemilik;
+
+export const dbPemilik = drizzle(poolPemilik, { schema });
 
 /** Cek cepat: apakah PostgreSQL bisa dihubungi? */
 export async function cekDb(): Promise<boolean> {
@@ -49,7 +68,7 @@ export const dbSiap = await cekDb();
  * membuat peran aplikasi bisa dipakai tes.
  */
 export async function siapkanDb(): Promise<void> {
-  await migrate(db, { migrationsFolder: BERKAS_MIGRASI });
+  await migrate(dbPemilik, { migrationsFolder: BERKAS_MIGRASI });
   const klien = new Client({ connectionString: URL_DATABASE });
   await klien.connect();
   try {
@@ -67,7 +86,7 @@ export async function siapkanDb(): Promise<void> {
  * mengosongkan tabel yang menunjuk tabel di daftar ini.
  */
 export async function kosongkanDb(): Promise<void> {
-  await db.execute(
+  await dbPemilik.execute(
     sql`truncate table audit_logs, enrollments, class_teachers, invitation_classes, students, semesters, classes, academic_years, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
   );
 }
@@ -75,7 +94,7 @@ export async function kosongkanDb(): Promise<void> {
 /** Membuat satu baris user (dibutuhkan sebagai created_by / inviter / anggota). */
 export async function buatPengguna(email?: string, nama = "Pengguna Uji"): Promise<string> {
   const id = randomUUID();
-  await db.insert(user).values({ id, name: nama, email: email ?? `uji-${id.slice(0, 8)}@example.invalid` });
+  await dbPemilik.insert(user).values({ id, name: nama, email: email ?? `uji-${id.slice(0, 8)}@example.invalid` });
   return id;
 }
 
@@ -87,8 +106,8 @@ export async function buatPengguna(email?: string, nama = "Pengguna Uji"): Promi
  */
 export async function buatAkunSandi(email: string, kataSandi: string, nama = "Pengguna Uji"): Promise<string> {
   const id = randomUUID();
-  await db.insert(user).values({ id, name: nama, email });
-  await db.insert(account).values({
+  await dbPemilik.insert(user).values({ id, name: nama, email });
+  await dbPemilik.insert(account).values({
     id: randomUUID(),
     accountId: id,
     providerId: "credential",
@@ -105,13 +124,13 @@ export async function buatAkunSandi(email: string, kataSandi: string, nama = "Pe
 /** Membuat satu lembaga (organization) dengan nama tertentu. */
 export async function buatLembagaUji(nama: string): Promise<string> {
   const id = randomUUID();
-  await db.insert(organization).values({ id, name: nama, slug: "uji-" + id.slice(0, 8) });
+  await dbPemilik.insert(organization).values({ id, name: nama, slug: "uji-" + id.slice(0, 8) });
   return id;
 }
 
 /** Membuat satu versi kurikulum global; nomor versinya acak supaya tidak bentrok antar tes. */
 export async function buatVersiKurikulumUji(): Promise<string> {
-  const [versi] = await db
+  const [versi] = await dbPemilik
     .insert(curriculumVersions)
     .values({
       code: "uji-" + randomUUID().slice(0, 8),
@@ -129,7 +148,7 @@ export async function buatVersiKurikulumUji(): Promise<string> {
  */
 export async function buatTokenAktifUji(institutionId: string, kuota: number, tambahan = 0): Promise<string> {
   const pembuat = await buatPengguna();
-  const [token] = await db
+  const [token] = await dbPemilik
     .insert(accessTokens)
     .values({
       code: randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase(),
@@ -142,7 +161,7 @@ export async function buatTokenAktifUji(institutionId: string, kuota: number, ta
   if (!token) throw new Error("token uji gagal dibuat");
   if (tambahan > 0) {
     const { quotaChanges } = await import("@/db/schema");
-    await db.insert(quotaChanges).values({ tokenId: token.id, delta: tambahan, createdBy: pembuat });
+    await dbPemilik.insert(quotaChanges).values({ tokenId: token.id, delta: tambahan, createdBy: pembuat });
   }
   return token.id;
 }
@@ -153,12 +172,12 @@ export async function buatTahunAjaranUji(
   nama = "2026/2027",
 ): Promise<{ id: string; curriculumVersionId: string; semester: string[] }> {
   const curriculumVersionId = await buatVersiKurikulumUji();
-  const [tahun] = await db
+  const [tahun] = await dbPemilik
     .insert(academicYears)
     .values({ institutionId, name: nama, startsOn: "2026-07-01", endsOn: "2027-06-30", curriculumVersionId })
     .returning({ id: academicYears.id });
   if (!tahun) throw new Error("tahun ajaran uji gagal dibuat");
-  const semester = await db
+  const semester = await dbPemilik
     .insert(semesters)
     .values([
       { institutionId, academicYearId: tahun.id, number: 1, startsOn: "2026-07-01", endsOn: "2026-12-31" },
@@ -175,7 +194,7 @@ export async function buatKelasUji(
   nama = "Kelompok B",
   ageGroup: "2-3" | "3-4" | "4-5" | "5-6" = "5-6",
 ): Promise<string> {
-  const [kelas] = await db
+  const [kelas] = await dbPemilik
     .insert(classes)
     .values({ institutionId, academicYearId, name: nama, ageGroup })
     .returning({ id: classes.id });
@@ -185,7 +204,7 @@ export async function buatKelasUji(
 
 /** Menjadikan pengguna anggota lembaga dengan peran tertentu (mis. "guru"). */
 export async function jadikanAnggotaUji(organizationId: string, userId: string, role = "guru"): Promise<void> {
-  await db.insert(member).values({ id: randomUUID(), organizationId, userId, role });
+  await dbPemilik.insert(member).values({ id: randomUUID(), organizationId, userId, role });
 }
 
 /** Konteks siap pakai untuk tes. Nilai default = guru tanpa lembaga. */

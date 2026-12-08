@@ -2,8 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { accessTokens, auditLogs, institutionProfiles, organization, quotaChanges } from "@/db/schema";
-import { buatPengguna, dbSiap, jadikanAnggotaUji, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
-import { db, dbApp } from "@/server/db";
+import { buatPengguna, dbPemilik, dbSiap, jadikanAnggotaUji, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
+import { dbApp } from "@/server/db";
 import {
   bacaKeanggotaan,
   bacaNamaLembaga,
@@ -28,18 +28,18 @@ function kodeToken(): string {
 
 async function buatLembaga(nama: string): Promise<string> {
   const id = randomUUID();
-  await db.insert(organization).values({ id, name: nama, slug: "uji-" + id.slice(0, 8) });
+  await dbPemilik.insert(organization).values({ id, name: nama, slug: "uji-" + id.slice(0, 8) });
   return id;
 }
 
 async function buatTokenAktif(institutionId: string, kuota: number, tambahan = 0): Promise<string> {
   const pembuat = await buatPengguna();
-  const [token] = await db
+  const [token] = await dbPemilik
     .insert(accessTokens)
     .values({ code: kodeToken(), quota: kuota, status: "aktif", institutionId, createdBy: pembuat })
     .returning({ id: accessTokens.id });
   if (!token) throw new Error("token uji gagal dibuat");
-  if (tambahan > 0) await db.insert(quotaChanges).values({ tokenId: token.id, delta: tambahan, createdBy: pembuat });
+  if (tambahan > 0) await dbPemilik.insert(quotaChanges).values({ tokenId: token.id, delta: tambahan, createdBy: pembuat });
   return token.id;
 }
 
@@ -142,7 +142,7 @@ async function buatProfil(
     headName?: string | null;
   } = {},
 ): Promise<void> {
-  await db.insert(institutionProfiles).values({
+  await dbPemilik.insert(institutionProfiles).values({
     institutionId,
     program: "KB",
     npsn: isi.npsn === undefined ? "69912345" : isi.npsn,
@@ -225,7 +225,7 @@ describe.skipIf(!dbSiap)("pengaturan lembaga (A7)", () => {
     const lembaga = await buatLembaga("KB Tunas Melati");
     await buatProfil(lembaga);
     const tokenId = await buatTokenAktif(lembaga, 10);
-    const [token] = await db.select({ kode: accessTokens.code }).from(accessTokens).where(eq(accessTokens.id, tokenId));
+    const [token] = await dbPemilik.select({ kode: accessTokens.code }).from(accessTokens).where(eq(accessTokens.id, tokenId));
 
     const hasil = await bacaPengaturanLembaga(await sesiAdmin(lembaga));
     expect(hasil.ok).toBe(true);
@@ -248,7 +248,7 @@ describe.skipIf(!dbSiap)("pengaturan lembaga (A7)", () => {
     if (!ubah.ok) expect(ubah.code).toBe("FORBIDDEN");
 
     /* nama lembaga tidak berubah sedikit pun */
-    const [baris] = await db.select({ nama: organization.name }).from(organization).where(eq(organization.id, lembaga));
+    const [baris] = await dbPemilik.select({ nama: organization.name }).from(organization).where(eq(organization.id, lembaga));
     expect(baris?.nama).toBe("KB Tunas Melati");
   });
 
@@ -261,9 +261,9 @@ describe.skipIf(!dbSiap)("pengaturan lembaga (A7)", () => {
     const hasil = await ubahPengaturanLembaga(await sesiAdmin(a), isianA7({ nama: "KB A Baru", kepala: "Kepala A" }));
     expect(hasil.ok, hasil.ok ? "" : hasil.message).toBe(true);
 
-    const [namaB] = await db.select({ nama: organization.name }).from(organization).where(eq(organization.id, b));
+    const [namaB] = await dbPemilik.select({ nama: organization.name }).from(organization).where(eq(organization.id, b));
     expect(namaB?.nama).toBe("KB B");
-    const [profilB] = await db
+    const [profilB] = await dbPemilik
       .select({ kepala: institutionProfiles.headName })
       .from(institutionProfiles)
       .where(eq(institutionProfiles.institutionId, b));
@@ -330,7 +330,7 @@ describe.skipIf(!dbSiap)("pengaturan lembaga (A7)", () => {
     expect(hasil.data.bolakBalik).toBe(true);
     expect(hasil.data.batasRefleksi).toBe(14);
 
-    const log = await db.select().from(auditLogs).where(eq(auditLogs.action, "institution.update"));
+    const log = await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "institution.update"));
     expect(log).toHaveLength(1);
     expect(log[0]?.institutionId).toBe(lembaga);
     expect(log[0]?.actorUserId).toBe(ctx.pengguna?.id);
@@ -346,7 +346,7 @@ describe.skipIf(!dbSiap)("pengaturan lembaga (A7)", () => {
 
     const hasil = await ubahPengaturanLembaga(ctx, isianA7());
     expect(hasil.ok, hasil.ok ? "" : hasil.message).toBe(true);
-    expect(await db.select().from(auditLogs).where(eq(auditLogs.action, "institution.update"))).toHaveLength(0);
+    expect(await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "institution.update"))).toHaveLength(0);
   });
 
   it("tautan penjual map hanya dibuat bila KONTAK_PENJUAL_WA diisi", async () => {
@@ -383,9 +383,8 @@ describe.skipIf(!dbSiap)("pengaturan lembaga (A7)", () => {
  * T-040: layar M4 (pilih peran) membaca keanggotaan lewat layanan bacaKeanggotaan, bukan lewat
  * kueri di halaman (aturan laporan 006) dan bukan lewat koneksi platform.
  *
- * Selama koneksi bawaan server/db.ts masih koneksi pemilik, RLS belum berlaku; karena itu tes ini
- * memanggil layanan dengan koneksi erapor_app secara eksplisit. Sesudah L04-2 bagian C koneksi
- * bawaannya adalah koneksi yang sama, jadi tes ini tetap menguji hal yang sama tanpa diubah.
+ * Sejak L04-2 bagian C koneksi bawaan server/db.ts adalah erapor_app, jadi tes ini menguji jalur
+ * yang sama dengan yang dipakai layar; dbApp dioper eksplisit hanya supaya maksudnya terbaca.
  */
 describe.skipIf(!dbSiap)("keanggotaan lintas lembaga untuk layar pilih peran (T-040)", () => {
   beforeAll(async () => {

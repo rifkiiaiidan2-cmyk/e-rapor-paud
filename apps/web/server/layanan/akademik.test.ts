@@ -7,13 +7,14 @@ import {
   buatPengguna,
   buatTahunAjaranUji,
   buatVersiKurikulumUji,
+  dbPemilik,
   dbSiap,
   jadikanAnggotaUji,
   konteksUji,
   kosongkanDb,
   siapkanDb,
 } from "@/db/uji";
-import { db, dbApp } from "@/server/db";
+import { dbApp } from "@/server/db";
 import {
   aturWaliKelas,
   buatKelas,
@@ -63,7 +64,7 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
     expect(hasil.data.semester[1]?.mulai).toBe("2026-12-31");
     expect(hasil.data.semester[1]?.selesai).toBe("2027-06-30");
 
-    const barisSemester = await db.select().from(semesters).where(eq(semesters.institutionId, lembaga));
+    const barisSemester = await dbPemilik.select().from(semesters).where(eq(semesters.institutionId, lembaga));
     expect(barisSemester).toHaveLength(2);
     expect(new Set(barisSemester.map((b) => b.institutionId))).toEqual(new Set([lembaga]));
   });
@@ -203,7 +204,7 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
     expect(hasil.data.guru.find((g) => g.userId === wali)?.peran).toBe("wali");
     expect(hasil.data.guru.find((g) => g.userId === pendamping)?.peran).toBe("pendamping");
 
-    const penugasan = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasA));
+    const penugasan = await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelasA));
     expect(penugasan).toHaveLength(2);
     expect(penugasan.filter((p) => p.role === "wali")).toHaveLength(1);
 
@@ -211,7 +212,7 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
     expect(dariLain.ok).toBe(false);
     if (!dariLain.ok) expect(dariLain.code).toBe("VALIDATION");
     /* penugasan lama tidak berubah saat percobaan gagal */
-    expect(await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasA))).toHaveLength(2);
+    expect(await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelasA))).toHaveLength(2);
 
     /* tanpa wali dan tanpa pendamping: semua penugasan dicabut */
     const dicabut = await aturWaliKelas(adminA, { classId: kelasA, waliUserId: null, pendampingUserIds: [] });
@@ -245,16 +246,16 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
      * masukkan guru itu sebagai wali kedua. Indeks unik parsial class_teachers_satu_wali_idx yang
      * menolak, bukan kode layanan.
      */
-    await db
+    await dbPemilik
       .delete(classTeachers)
       .where(and(eq(classTeachers.classId, kelas), eq(classTeachers.userId, guruDua)));
     await expect(
-      db.insert(classTeachers).values({ classId: kelas, userId: guruDua, role: "wali" }),
+      dbPemilik.insert(classTeachers).values({ classId: kelas, userId: guruDua, role: "wali" }),
     ).rejects.toThrow(/Failed query/);
 
     /* peran selain wali/pendamping ditolak check constraint */
     await expect(
-      db.insert(classTeachers).values({ classId: kelas, userId: await buatPengguna(), role: "ketua" }),
+      dbPemilik.insert(classTeachers).values({ classId: kelas, userId: await buatPengguna(), role: "ketua" }),
     ).rejects.toThrow(/Failed query/);
   });
 
@@ -293,7 +294,7 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
     expect(ganti.ok).toBe(true);
     if (ganti.ok) expect(ganti.data.wali?.userId).toBe(pendamping);
 
-    const baris = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelas));
+    const baris = await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelas));
     expect(baris.filter((b) => b.role === "wali")).toHaveLength(1);
     expect(baris.filter((b) => b.role === "pendamping")).toHaveLength(1);
   });
@@ -311,16 +312,16 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
       expect(ditolak.code).toBe("CONFLICT");
       expect(ditolak.message).toContain("sudah punya kelas");
     }
-    expect((await db.select().from(classes).where(eq(classes.id, kelas)))).toHaveLength(1);
-    expect((await db.select().from(semesters).where(eq(semesters.academicYearId, tahun.id)))).toHaveLength(2);
+    expect((await dbPemilik.select().from(classes).where(eq(classes.id, kelas)))).toHaveLength(1);
+    expect((await dbPemilik.select().from(semesters).where(eq(semesters.academicYearId, tahun.id)))).toHaveLength(2);
 
     /* kunci asing restrict menahan penghapusan langsung, walau layanan dilewati */
-    await expect(db.delete(academicYears).where(eq(academicYears.id, tahun.id))).rejects.toThrow();
+    await expect(dbPemilik.delete(academicYears).where(eq(academicYears.id, tahun.id))).rejects.toThrow();
 
     const boleh = await hapusTahunAjaran(admin, { academicYearId: kosong.id });
     expect(boleh.ok).toBe(true);
-    expect(await db.select().from(academicYears).where(eq(academicYears.id, kosong.id))).toHaveLength(0);
-    expect(await db.select().from(semesters).where(eq(semesters.academicYearId, kosong.id))).toHaveLength(0);
+    expect(await dbPemilik.select().from(academicYears).where(eq(academicYears.id, kosong.id))).toHaveLength(0);
+    expect(await dbPemilik.select().from(semesters).where(eq(semesters.academicYearId, kosong.id))).toHaveLength(0);
 
     /* guru tidak boleh menghapus tahun ajaran */
     const guru = konteksUji({ peran: ["guru"], institutionId: lembaga, kelasGuru: [kelas] });
@@ -370,12 +371,12 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
     const kelas = await buatKelasUji(lembaga, tahun.id, "Kelompok B");
     const admin = konteksUji({ peran: ["admin"], institutionId: lembaga });
 
-    await db.insert(students).values([
+    await dbPemilik.insert(students).values([
       { institutionId: lembaga, fullName: "Anak Satu", nickname: "Satu", birthDate: "2021-03-04", sex: "L" },
       { institutionId: lembaga, fullName: "Anak Dua", nickname: "Dua", birthDate: "2021-05-06", sex: "P", deletedAt: new Date() },
     ]);
-    const daftarAnak = await db.select({ id: students.id }).from(students);
-    await db.insert(enrollments).values(
+    const daftarAnak = await dbPemilik.select({ id: students.id }).from(students);
+    await dbPemilik.insert(enrollments).values(
       daftarAnak.map((a) => ({
         institutionId: lembaga,
         studentId: a.id,
@@ -391,7 +392,7 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
       expect(hasil.data.nama).toBe("Kelompok B1");
       expect(hasil.data.jumlahAnak).toBe(1);
     }
-    expect((await db.select().from(classes).where(eq(classes.id, kelas)))[0]?.name).toBe("Kelompok B1");
+    expect((await dbPemilik.select().from(classes).where(eq(classes.id, kelas)))[0]?.name).toBe("Kelompok B1");
   });
   /**
    * T-028: `daftarKurikulumUntukLembaga` mengisi pemilih "Template kurikulum" di layar A6.
@@ -406,12 +407,12 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
     const arsip = await buatVersiKurikulumUji();
     /* nomor versi arsip dinaikkan supaya urutan "aktif dulu" tidak lolos hanya karena nomornya
        kebetulan lebih kecil */
-    await db.update(curriculumVersions).set({ status: "arsip" }).where(eq(curriculumVersions.id, arsip));
-    const versiArsip = await db
+    await dbPemilik.update(curriculumVersions).set({ status: "arsip" }).where(eq(curriculumVersions.id, arsip));
+    const versiArsip = await dbPemilik
       .select({ nomor: curriculumVersions.versionNumber })
       .from(curriculumVersions)
       .where(eq(curriculumVersions.id, arsip));
-    await db
+    await dbPemilik
       .update(curriculumVersions)
       .set({ versionNumber: (versiArsip[0]?.nomor ?? 0) + 1_000_000 })
       .where(eq(curriculumVersions.id, arsip));
@@ -444,9 +445,9 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
 
 /**
  * T-040: fungsi yang dulu membaca lewat koneksi platform kini cukup koneksi aplikasi, tanpa
- * memperluas jalan pintas RLS. Selama koneksi bawaan server/db.ts masih koneksi pemilik, RLS belum
- * berlaku; karena itu tes ini memanggil layanan dengan koneksi erapor_app secara eksplisit. Sesudah
- * L04-2 bagian C koneksi bawaannya adalah koneksi yang sama.
+ * memperluas jalan pintas RLS. Sejak L04-2 bagian C koneksi bawaan server/db.ts SUDAH erapor_app,
+ * jadi tes ini mengoper dbApp secara eksplisit hanya supaya maksudnya terbaca: yang diuji adalah
+ * jalur koneksi aplikasi, bukan jalur pemilik.
  */
 describe.skipIf(!dbSiap)("akademik lewat koneksi erapor_app (T-040)", () => {
   beforeAll(async () => {
@@ -473,7 +474,7 @@ describe.skipIf(!dbSiap)("akademik lewat koneksi erapor_app (T-040)", () => {
     expect(hasil.data.semester).toHaveLength(2);
     expect(hasil.data.jumlahKelas).toBe(0);
     /* Dua semester benar-benar tertulis, bukan hanya terbaca dari hasil fungsi. */
-    const tersimpan = await db.select({ id: semesters.id }).from(semesters).where(eq(semesters.academicYearId, hasil.data.id));
+    const tersimpan = await dbPemilik.select({ id: semesters.id }).from(semesters).where(eq(semesters.academicYearId, hasil.data.id));
     expect(tersimpan).toHaveLength(2);
   });
 
@@ -494,7 +495,7 @@ describe.skipIf(!dbSiap)("akademik lewat koneksi erapor_app (T-040)", () => {
     const asing = await aturWaliKelas(admin, { classId: kelas, waliUserId: orangLuar, pendampingUserIds: [] }, dbApp);
     expect(asing.ok).toBe(false);
     if (!asing.ok) expect(asing.code).toBe("VALIDATION");
-    const baris = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelas));
+    const baris = await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelas));
     expect(baris).toHaveLength(1);
     expect(baris[0]?.userId).toBe(guruId);
   });

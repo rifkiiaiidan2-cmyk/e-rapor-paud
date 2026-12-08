@@ -23,6 +23,7 @@ import {
   buatPengguna,
   buatTahunAjaranUji,
   buatTokenAktifUji,
+  dbPemilik,
   dbSiap,
   jadikanAnggotaUji,
   konteksUji,
@@ -30,13 +31,14 @@ import {
   siapkanDb,
 } from "@/db/uji";
 import { daftarAnakKelas } from "@/server/layanan/anak";
-import { db as dbPemilik, dbApp as dbAppPeran, URL_DATABASE_APP, URL_DATABASE_PLATFORM } from "@/server/db";
+import { dbApp as dbAppPeran, URL_DATABASE_APP, URL_DATABASE_PLATFORM } from "@/server/db";
 import { denganLembaga } from "@/server/rls";
 
 /**
  * Rancangan L04-1: Row Level Security PostgreSQL.
  *
- * Fixture ditulis lewat koneksi PEMILIK (DATABASE_URL, superuser, melewati RLS). Perilaku diuji
+ * Fixture ditulis lewat koneksi PEMILIK (DATABASE_URL, superuser, melewati RLS; dbPemilik dari
+ * db/uji.ts sejak L04-2 bagian C, karena koneksi bawaan web kini erapor_app). Perilaku diuji
  * lewat koneksi erapor_app dan erapor_platform yang sungguhan, masing-masing pool satu koneksi,
  * supaya kebocoran konteks antar-transaksi di koneksi yang sama ikut teruji.
  */

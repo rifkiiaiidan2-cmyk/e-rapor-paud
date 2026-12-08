@@ -7,6 +7,7 @@ import {
   buatLembagaUji,
   buatPengguna,
   buatTahunAjaranUji,
+  dbPemilik,
   dbSiap,
   jadikanAnggotaUji,
   konteksUji,
@@ -14,7 +15,7 @@ import {
   siapkanDb,
 } from "@/db/uji";
 import { auth } from "@/server/auth";
-import { db, dbApp } from "@/server/db";
+import { dbApp } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
 import {
   MASA_BERLAKU_UNDANGAN_HARI,
@@ -50,7 +51,7 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
   beforeEach(async () => {
     await kosongkanDb();
     /* Lembaga harus ada lebih dulu: member dan invitation punya kunci asing ke organization. */
-    await db.insert(organization).values({ id: LEMBAGA, name: "KB Tunas Melati", slug: "kb-tunas-melati" });
+    await dbPemilik.insert(organization).values({ id: LEMBAGA, name: "KB Tunas Melati", slug: "kb-tunas-melati" });
     adminId = await buatPengguna("admin@contoh.invalid", "Admin Uji");
   });
 
@@ -65,7 +66,7 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
     const selisihHari = Math.round((hasil.data.kedaluwarsa.getTime() - Date.now()) / (24 * 60 * 60 * 1000));
     expect(selisihHari).toBe(MASA_BERLAKU_UNDANGAN_HARI);
 
-    const [baris] = await db.select().from(invitation).where(eq(invitation.id, hasil.data.id));
+    const [baris] = await dbPemilik.select().from(invitation).where(eq(invitation.id, hasil.data.id));
     expect(baris?.role).toBe("guru");
     expect(baris?.status).toBe("pending");
   });
@@ -75,7 +76,7 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
     const hasil = await undangGuru(guru, { email: "lain@contoh.invalid" });
     expect(hasil.ok).toBe(false);
     if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
-    expect(await db.select().from(invitation)).toHaveLength(0);
+    expect(await dbPemilik.select().from(invitation)).toHaveLength(0);
   });
 
   it("undangan ganda untuk email yang sama ditolak", async () => {
@@ -86,12 +87,12 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
     const kedua = await undangGuru(admin, { email: "guru@contoh.invalid" });
     expect(kedua.ok).toBe(false);
     if (!kedua.ok) expect(kedua.code).toBe("CONFLICT");
-    expect(await db.select().from(invitation)).toHaveLength(1);
+    expect(await dbPemilik.select().from(invitation)).toHaveLength(1);
   });
 
   it("mengundang orang yang sudah menjadi anggota ditolak", async () => {
     const guruId = await buatPengguna("anggota@contoh.invalid", "Anggota");
-    await db.insert(member).values({ id: "m-1", organizationId: LEMBAGA, userId: guruId, role: "guru" });
+    await dbPemilik.insert(member).values({ id: "m-1", organizationId: LEMBAGA, userId: guruId, role: "guru" });
 
     const hasil = await undangGuru(konteksAdmin(adminId), { email: "anggota@contoh.invalid" });
     expect(hasil.ok).toBe(false);
@@ -118,10 +119,10 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
       expect(terima.data.peran).toBe("guru");
     }
 
-    const [anggota] = await db.select().from(member).where(eq(member.userId, guruId));
+    const [anggota] = await dbPemilik.select().from(member).where(eq(member.userId, guruId));
     expect(anggota?.role).toBe("guru");
 
-    const [undangan] = await db.select().from(invitation).where(eq(invitation.id, dibuat.data.id));
+    const [undangan] = await dbPemilik.select().from(invitation).where(eq(invitation.id, dibuat.data.id));
     expect(undangan?.status).toBe("accepted");
   });
 
@@ -156,7 +157,7 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
     if (!dibuat.ok) throw new Error(dibuat.message);
 
     /* Mundurkan masa berlaku 8 hari, melewati batas 7 hari. */
-    await db
+    await dbPemilik
       .update(invitation)
       .set({ expiresAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
       .where(eq(invitation.id, dibuat.data.id));
@@ -171,7 +172,7 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
 
   it("guru yang sudah punya peran lain mendapat peran tambahan, bukan pengganti", async () => {
     const guruId = await buatPengguna("guru@contoh.invalid", "Guru Merangkap");
-    await db.insert(member).values({ id: "m-2", organizationId: LEMBAGA, userId: guruId, role: "guru" });
+    await dbPemilik.insert(member).values({ id: "m-2", organizationId: LEMBAGA, userId: guruId, role: "guru" });
 
     const dibuat = await undangGuru(konteksAdmin(adminId), { email: "guru@contoh.invalid" });
     /* Sudah anggota, jadi undangan ditolak; ini yang dijaga, bukan penggabungan peran lewat undangan. */
@@ -182,7 +183,7 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
       peran: ["guru"],
       institutionId: LEMBAGA,
     });
-    const [anggota] = await db.select().from(member).where(eq(member.userId, guruId));
+    const [anggota] = await dbPemilik.select().from(member).where(eq(member.userId, guruId));
     expect(anggota?.role).toBe("guru");
     expect(guru.peran).toEqual(["guru"]);
   });
@@ -207,11 +208,11 @@ describe.skipIf(!dbSiap)("undangan guru", () => {
     const dibuat = await undangGuru(konteksAdmin(adminId), { email: "guru@contoh.invalid" });
     if (!dibuat.ok) throw new Error(dibuat.message);
 
-    await db.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, dibuat.data.id));
+    await dbPemilik.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, dibuat.data.id));
     expect((await bacaUndanganUntukLayar(dibuat.data.id)).status).toBe("sudahDipakai");
 
     /* Mundurkan masa berlaku 8 hari: undangan kembali "pending" tetapi sudah lewat 7 hari. */
-    await db
+    await dbPemilik
       .update(invitation)
       .set({ status: "pending", expiresAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
       .where(eq(invitation.id, dibuat.data.id));
@@ -233,13 +234,13 @@ describe.skipIf(!dbSiap)("pendaftaran lewat undangan", () => {
 
   beforeEach(async () => {
     await kosongkanDb();
-    await db.insert(organization).values({ id: LEMBAGA, name: "KB Tunas Melati", slug: "kb-tunas-melati" });
+    await dbPemilik.insert(organization).values({ id: LEMBAGA, name: "KB Tunas Melati", slug: "kb-tunas-melati" });
     adminId = await buatPengguna("admin@contoh.invalid", "Admin Uji");
   });
 
   /** Pengguna selain admin pengundang (admin sudah ada di setiap tes). */
   async function penggunaSelainAdmin() {
-    return (await db.select().from(user)).filter((baris) => baris.id !== adminId);
+    return (await dbPemilik.select().from(user)).filter((baris) => baris.id !== adminId);
   }
 
   /** Undangan pending yang dibuat lewat layanan sungguhan (bukan disisipkan langsung). */
@@ -260,23 +261,23 @@ describe.skipIf(!dbSiap)("pendaftaran lewat undangan", () => {
     expect(hasil.data.email).toBe("guru@contoh.invalid");
     expect(hasil.data.peran).toBe("guru");
 
-    const [pengguna] = await db.select().from(user).where(eq(user.email, "guru@contoh.invalid"));
+    const [pengguna] = await dbPemilik.select().from(user).where(eq(user.email, "guru@contoh.invalid"));
     expect(pengguna?.id).toBe(hasil.data.userId);
     expect(pengguna?.name).toBe("Guru Baru");
 
-    const [kredensial] = await db.select().from(account).where(eq(account.userId, hasil.data.userId));
+    const [kredensial] = await dbPemilik.select().from(account).where(eq(account.userId, hasil.data.userId));
     expect(kredensial?.providerId).toBe("credential");
     expect(kredensial?.password).toBeTruthy();
     expect(kredensial?.password).not.toBe(SANDI);
 
-    const [anggota] = await db.select().from(member).where(eq(member.userId, hasil.data.userId));
+    const [anggota] = await dbPemilik.select().from(member).where(eq(member.userId, hasil.data.userId));
     expect(anggota?.organizationId).toBe(LEMBAGA);
     expect(anggota?.role).toBe("guru");
 
-    const [undangan] = await db.select().from(invitation).where(eq(invitation.id, undanganId));
+    const [undangan] = await dbPemilik.select().from(invitation).where(eq(invitation.id, undanganId));
     expect(undangan?.status).toBe("accepted");
 
-    const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
+    const [audit] = await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
     expect(audit?.entityId).toBe(undanganId);
     expect(audit?.institutionId).toBe(LEMBAGA);
 
@@ -297,7 +298,7 @@ describe.skipIf(!dbSiap)("pendaftaran lewat undangan", () => {
     const hasil = await daftarLewatUndangan(menyusup);
     expect(hasil.ok).toBe(true);
 
-    expect(await db.select().from(user).where(eq(user.email, "lain@contoh.invalid"))).toHaveLength(0);
+    expect(await dbPemilik.select().from(user).where(eq(user.email, "lain@contoh.invalid"))).toHaveLength(0);
     const dibuat = await penggunaSelainAdmin();
     expect(dibuat).toHaveLength(1);
     expect(dibuat[0]?.email).toBe("guru@contoh.invalid");
@@ -315,7 +316,7 @@ describe.skipIf(!dbSiap)("pendaftaran lewat undangan", () => {
 
   it("undangan kedaluwarsa ditolak tanpa membuat akun", async () => {
     const undanganId = await siapkanUndangan();
-    await db
+    await dbPemilik
       .update(invitation)
       .set({ expiresAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
       .where(eq(invitation.id, undanganId));
@@ -343,7 +344,7 @@ describe.skipIf(!dbSiap)("pendaftaran lewat undangan", () => {
     const dibuat = await penggunaSelainAdmin();
     expect(dibuat).toHaveLength(1);
     expect(dibuat[0]?.id).toBe(akunLama);
-    const [undangan] = await db.select().from(invitation).where(eq(invitation.id, undanganId));
+    const [undangan] = await dbPemilik.select().from(invitation).where(eq(invitation.id, undanganId));
     expect(undangan?.status).toBe("pending");
   });
 
@@ -399,7 +400,7 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
   async function isiWaliKelas(): Promise<string> {
     const waliLama = await buatPengguna(undefined, "Wali Lama");
     await jadikanAnggotaUji(lembaga, waliLama, "guru");
-    await db.insert(classTeachers).values({ classId: kelasId, userId: waliLama, role: "wali" });
+    await dbPemilik.insert(classTeachers).values({ classId: kelasId, userId: waliLama, role: "wali" });
     return waliLama;
   }
 
@@ -415,7 +416,7 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
     expect(dibuat.data.peran).toBe("wali");
 
     /* Penunjukannya tersimpan di tabel pendamping, bukan di tabel invitation milik Better Auth. */
-    const [penunjukan] = await db
+    const [penunjukan] = await dbPemilik
       .select()
       .from(invitationClasses)
       .where(eq(invitationClasses.invitationId, dibuat.data.id));
@@ -427,11 +428,11 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
     if (!hasil.ok) return;
     expect(hasil.data.kelas).toEqual({ classId: kelasId, peran: "wali", diturunkan: false });
 
-    const [penugasan] = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
+    const [penugasan] = await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
     expect(penugasan?.userId).toBe(hasil.data.userId);
     expect(penugasan?.role).toBe("wali");
 
-    const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
+    const [audit] = await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
     expect(audit?.data).toMatchObject({ kelasId, peranKelas: "wali", peranKelasDiturunkan: false });
   });
 
@@ -448,7 +449,7 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
       expect(hasil.code).toBe("CONFLICT");
       expect(hasil.message).toContain("sudah punya guru kelas");
     }
-    expect(await db.select().from(invitation)).toHaveLength(0);
+    expect(await dbPemilik.select().from(invitation)).toHaveLength(0);
 
     /* Guru pendamping tetap boleh diundang ke kelas yang sudah berwali. */
     const pendamping = await undangGuru(konteksAdminLembaga(), {
@@ -471,11 +472,11 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
     });
     expect(hasil.ok).toBe(false);
     if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
-    expect(await db.select().from(invitation)).toHaveLength(0);
-    expect(await db.select().from(invitationClasses)).toHaveLength(0);
-    expect(await db.select().from(classTeachers)).toHaveLength(0);
+    expect(await dbPemilik.select().from(invitation)).toHaveLength(0);
+    expect(await dbPemilik.select().from(invitationClasses)).toHaveLength(0);
+    expect(await dbPemilik.select().from(classTeachers)).toHaveLength(0);
     /* Kelas lembaga lain tetap ada, tidak tersentuh. */
-    expect((await db.select().from(classes)).map((c) => c.id)).toContain(kelasLain);
+    expect((await dbPemilik.select().from(classes)).map((c) => c.id)).toContain(kelasLain);
   });
 
   it("kelas keburu berwali selama undangan berlaku: guru masuk sebagai pendamping dan dicatat", async () => {
@@ -494,11 +495,11 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
     if (!hasil.ok) return;
     expect(hasil.data.kelas).toEqual({ classId: kelasId, peran: "pendamping", diturunkan: true });
 
-    const baris = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
+    const baris = await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
     expect(baris.filter((b) => b.role === "wali")).toHaveLength(1);
     expect(baris.find((b) => b.userId === hasil.data.userId)?.role).toBe("pendamping");
 
-    const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
+    const [audit] = await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
     expect(audit?.data).toMatchObject({ peranKelas: "pendamping", peranKelasDiturunkan: true });
   });
 
@@ -510,7 +511,7 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
   it("wali kelas menerima undangan pendamping ke kelasnya sendiri, tetap wali (T-032)", async () => {
     const waliId = await buatPengguna("wali@contoh.invalid", "Wali Kelas");
     await jadikanAnggotaUji(lembaga, waliId, "guru");
-    await db.insert(classTeachers).values({ classId: kelasId, userId: waliId, role: "wali" });
+    await dbPemilik.insert(classTeachers).values({ classId: kelasId, userId: waliId, role: "wali" });
 
     /*
      * Undangan disisipkan langsung: undangGuru menolak email yang sudah menjadi anggota, sedangkan
@@ -518,7 +519,7 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
      * dikirim sebelum ia ditetapkan sebagai wali).
      */
     const undanganId = randomUUID();
-    await db.insert(invitation).values({
+    await dbPemilik.insert(invitation).values({
       id: undanganId,
       organizationId: lembaga,
       email: "wali@contoh.invalid",
@@ -527,7 +528,7 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       inviterId: adminId,
     });
-    await db.insert(invitationClasses).values({ invitationId: undanganId, classId: kelasId, role: "pendamping" });
+    await dbPemilik.insert(invitationClasses).values({ invitationId: undanganId, classId: kelasId, role: "pendamping" });
 
     const wali = konteksUji({
       pengguna: { id: waliId, email: "wali@contoh.invalid", nama: "Wali Kelas" },
@@ -541,7 +542,7 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
 
     /* Tetap wali, dan bukan "penurunan" yang dicatat. */
     expect(hasil.data.kelas).toEqual({ classId: kelasId, peran: "wali", diturunkan: false });
-    const baris = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
+    const baris = await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
     expect(baris).toHaveLength(1);
     expect(baris[0]?.userId).toBe(waliId);
     expect(baris[0]?.role).toBe("wali");
@@ -556,15 +557,15 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
     const hasil = await daftarLewatUndangan({ undanganId: dibuat.data.id, nama: "Guru Baru", kataSandi: SANDI });
     expect(hasil.ok).toBe(true);
     if (hasil.ok) expect(hasil.data.kelas).toBeNull();
-    expect(await db.select().from(classTeachers)).toHaveLength(0);
+    expect(await dbPemilik.select().from(classTeachers)).toHaveLength(0);
   });
 });
 
 /**
  * T-041: modul undangan memakai koneksi aplikasi (erapor_app) di dalam konteks lembaga undangannya,
- * bukan koneksi platform. Selama koneksi bawaan server/db.ts masih koneksi pemilik, RLS belum
- * berlaku; karena itu tes ini memanggil layanan dengan koneksi erapor_app secara eksplisit. Sesudah
- * L04-2 bagian C koneksi bawaannya adalah koneksi yang sama.
+ * bukan koneksi platform. Sejak L04-2 bagian C koneksi bawaan server/db.ts adalah erapor_app, jadi
+ * tes ini menguji jalur yang sama dengan yang dipakai layanan; dbApp dioper eksplisit hanya supaya
+ * maksudnya terbaca.
  *
  * Yang dijaga: tabel ber-RLS yang disentuh alur undangan (invitation_classes, class_teachers,
  * audit_logs) hanya bisa ditulis bila konteks lembaganya benar-benar terpasang, dan konteks itu
@@ -608,7 +609,7 @@ describe.skipIf(!dbSiap)("undangan lewat koneksi erapor_app (T-041)", () => {
     expect(hasil.data.kelas).toBe("Kelompok B");
 
     /* invitation_classes ber-RLS: barisnya hanya lahir bila konteks lembaganya terpasang. */
-    const [penunjukan] = await db
+    const [penunjukan] = await dbPemilik
       .select()
       .from(invitationClasses)
       .where(eq(invitationClasses.invitationId, hasil.data.id));
@@ -633,9 +634,9 @@ describe.skipIf(!dbSiap)("undangan lewat koneksi erapor_app (T-041)", () => {
     expect(hasil.data.kelas).toEqual({ classId: kelasId, peran: "wali", diturunkan: false });
 
     /* class_teachers dan audit_logs ber-RLS: keduanya hanya bisa ditulis di konteks lembaga. */
-    const [penugasan] = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
+    const [penugasan] = await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
     expect(penugasan?.userId).toBe(hasil.data.userId);
-    const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
+    const [audit] = await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
     expect(audit?.institutionId).toBe(lembaga);
   });
 
@@ -661,9 +662,9 @@ describe.skipIf(!dbSiap)("undangan lewat koneksi erapor_app (T-041)", () => {
     if (!hasil.ok) return;
 
     /* Konteks mengikuti undangannya: penugasan lahir di kelas B, kelas lembaga A tidak tersentuh. */
-    const diB = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasB));
+    const diB = await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelasB));
     expect(diB.map((b) => b.userId)).toEqual([hasil.data.userId]);
-    expect(await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId))).toHaveLength(0);
+    expect(await dbPemilik.select().from(classTeachers).where(eq(classTeachers.classId, kelasId))).toHaveLength(0);
   });
 
   it("bacaUndanganUntukLayar dan terimaUndangan berjalan lewat koneksi aplikasi", async () => {

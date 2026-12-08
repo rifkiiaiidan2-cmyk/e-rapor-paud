@@ -1,8 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { academicYears, classes, curriculumVersions, enrollments, students } from "@/db/schema";
-import { dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
-import { db } from "@/server/db";
+import { dbPemilik, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
 import { eq } from "drizzle-orm";
 import { GalatAksi } from "@/server/galat";
 import {
@@ -26,12 +25,12 @@ import { organization, accessTokens } from "@/db/schema";
 
 async function buatLembaga(nama: string): Promise<string> {
   const id = randomUUID();
-  await db.insert(organization).values({ id, name: nama, slug: "uji-" + id.slice(0, 8) });
+  await dbPemilik.insert(organization).values({ id, name: nama, slug: "uji-" + id.slice(0, 8) });
   return id;
 }
 
 async function buatVersiKurikulum(): Promise<string> {
-  const [versi] = await db
+  const [versi] = await dbPemilik
     .insert(curriculumVersions)
     .values({ code: "uji-" + randomUUID().slice(0, 8), name: "Uji", versionNumber: Math.floor(Math.random() * 100000) })
     .returning({ id: curriculumVersions.id });
@@ -43,7 +42,7 @@ let nomorTahun = 0;
 
 async function buatTahunDanKelas(institutionId: string, namaKelas: string): Promise<string> {
   nomorTahun += 1;
-  const [tahun] = await db
+  const [tahun] = await dbPemilik
     .insert(academicYears)
     .values({
       institutionId,
@@ -55,7 +54,7 @@ async function buatTahunDanKelas(institutionId: string, namaKelas: string): Prom
     })
     .returning({ id: academicYears.id });
   if (!tahun) throw new Error("tahun ajaran uji gagal dibuat");
-  const [kelas] = await db
+  const [kelas] = await dbPemilik
     .insert(classes)
     .values({ institutionId, academicYearId: tahun.id, name: namaKelas, ageGroup: "5-6" })
     .returning({ id: classes.id });
@@ -165,7 +164,7 @@ let nomorTahunAnak = 0;
 
 async function buatTahunLembaga(institutionId: string): Promise<string> {
   nomorTahunAnak += 1;
-  const [tahun] = await db
+  const [tahun] = await dbPemilik
     .insert(academicYears)
     .values({
       institutionId,
@@ -180,7 +179,7 @@ async function buatTahunLembaga(institutionId: string): Promise<string> {
 }
 
 async function buatKelasDiTahun(institutionId: string, academicYearId: string, nama: string): Promise<string> {
-  const [kelas] = await db
+  const [kelas] = await dbPemilik
     .insert(classes)
     .values({ institutionId, academicYearId, name: nama, ageGroup: "5-6" })
     .returning({ id: classes.id });
@@ -190,7 +189,7 @@ async function buatKelasDiTahun(institutionId: string, academicYearId: string, n
 
 /** enrollmentId milik anak tertentu (untuk menguji penjaga berbasis enrollmentId). */
 async function leaseEnrollment(studentId: string): Promise<{ enrollmentId: string }> {
-  const [baris] = await db
+  const [baris] = await dbPemilik
     .select({ enrollmentId: enrollments.id })
     .from(enrollments)
     .where(eq(enrollments.studentId, studentId));
@@ -200,12 +199,12 @@ async function leaseEnrollment(studentId: string): Promise<{ enrollmentId: strin
 
 /** Satu anak beserta enrollment-nya di kelas yang diberikan. */
 async function buatAnakDiKelas(institutionId: string, classId: string, academicYearId: string, nama: string): Promise<string> {
-  const [anak] = await db
+  const [anak] = await dbPemilik
     .insert(students)
     .values({ institutionId, fullName: nama, nickname: nama, birthDate: "2021-04-12", sex: "P" })
     .returning({ id: students.id });
   if (!anak) throw new Error("anak uji gagal dibuat");
-  await db.insert(enrollments).values({
+  await dbPemilik.insert(enrollments).values({
     institutionId,
     studentId: anak.id,
     classId,

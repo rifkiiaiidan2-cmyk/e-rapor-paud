@@ -10,16 +10,26 @@ import {
   buatTahunAjaranUji,
   buatTokenAktifUji,
   buatVersiKurikulumUji,
+  dbPemilik,
   dbSiap,
   konteksUji,
   kosongkanDb,
   siapkanDb,
 } from "@/db/uji";
-import { db } from "@/server/db";
 import { BATAS } from "@/lib/batas";
 import { hitungKuotaTerpakai } from "@/server/layanan/token";
+import { denganLembaga } from "@/server/rls";
 import { pratinjauImporAnak, simpanImporAnak, unduhTemplatImporAnak } from "@/server/layanan/impor";
 import { KOLOM_IMPOR, type KunciKolomImpor } from "@/lib/impor/anak";
+
+/**
+ * Rancangan L04-2 keputusan 5: pembantu tingkat rendah tetap diuji di bawah RLS. Panggilan
+ * hitungKuotaTerpakai dibungkus denganLembaga (koneksi erapor_app + konteks lembaga), BUKAN
+ * dioper dbPemilik yang melewati RLS.
+ */
+function kuotaTerpakai(institutionId: string): Promise<number> {
+  return denganLembaga(institutionId, (tx) => hitungKuotaTerpakai(tx, institutionId));
+}
 
 /**
  * Impor anak dari Excel (PRD F02, F03, F17). Tes ini memakai PostgreSQL sungguhan karena yang
@@ -113,9 +123,9 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     expect(pratinjau.data.jumlahBermasalah).toBe(0);
 
     /* inilah janji layar A4-P: periksa dulu, simpan kemudian */
-    expect(await db.select().from(students)).toHaveLength(0);
-    expect(await db.select().from(enrollments)).toHaveLength(0);
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(0);
+    expect(await dbPemilik.select().from(students)).toHaveLength(0);
+    expect(await dbPemilik.select().from(enrollments)).toHaveLength(0);
+    expect(await kuotaTerpakai(lembaga)).toBe(0);
   });
 
   it("menyimpan baris siap dalam satu transaksi dan mendaftarkannya ke kelas", async () => {
@@ -136,7 +146,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     expect(simpan.data.jumlahDiimpor).toBe(3);
     expect(simpan.data.kuota).toEqual({ total: 5, terpakai: 3, sisa: 2 });
 
-    const tersimpan = await db.select().from(students).where(isNull(students.deletedAt));
+    const tersimpan = await dbPemilik.select().from(students).where(isNull(students.deletedAt));
     expect(tersimpan).toHaveLength(3);
     expect(tersimpan.map((a) => a.fullName).sort()).toEqual(["Anak Uji 001", "Anak Uji 002", "Anak Uji 003"]);
     /* identitas halaman 3 ikut tersimpan, bukan hanya nama */
@@ -144,12 +154,12 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     expect(tersimpan[0]?.fatherName).toBe("Ayah 1");
     expect(tersimpan[0]?.birthDate).toBe("2021-04-12");
 
-    const keanggotaan = await db.select().from(enrollments).where(eq(enrollments.classId, kelas));
+    const keanggotaan = await dbPemilik.select().from(enrollments).where(eq(enrollments.classId, kelas));
     expect(keanggotaan).toHaveLength(3);
     expect(keanggotaan.every((e) => e.academicYearId === tahun.id)).toBe(true);
     expect(keanggotaan.every((e) => e.institutionId === lembaga && e.status === "aktif")).toBe(true);
 
-    const log = await db.select().from(auditLogs).where(eq(auditLogs.action, "student.import"));
+    const log = await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "student.import"));
     expect(log).toHaveLength(1);
     expect(log[0]?.actorUserId).toBe(pengguna);
     expect(log[0]?.entityId).toBe(kelas);
@@ -187,7 +197,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     const simpan = await simpanImporAnak(admin, { classId: kelas, baris: pratinjau.data.siap });
     expect(simpan.ok).toBe(true);
     if (simpan.ok) expect(simpan.data.jumlahDiimpor).toBe(2);
-    expect(await db.select().from(students)).toHaveLength(2);
+    expect(await dbPemilik.select().from(students)).toHaveLength(2);
   });
 
   it("impor ditolak seluruhnya bila sisa kuota kurang, tanpa menyisakan baris setengah jadi", async () => {
@@ -209,9 +219,9 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     }
 
     /* tidak satu pun baris masuk: impor tidak pernah setengah jadi */
-    expect(await db.select().from(students)).toHaveLength(0);
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(0);
-    expect(await db.select().from(auditLogs).where(eq(auditLogs.action, "student.import"))).toHaveLength(0);
+    expect(await dbPemilik.select().from(students)).toHaveLength(0);
+    expect(await kuotaTerpakai(lembaga)).toBe(0);
+    expect(await dbPemilik.select().from(auditLogs).where(eq(auditLogs.action, "student.import"))).toHaveLength(0);
   });
 
   it("impor sebagian tetap boleh selama muat di sisa kuota", async () => {
@@ -222,7 +232,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
 
     const simpan = await simpanImporAnak(admin, { classId: kelas, baris: pratinjau.data.siap });
     expect(simpan.ok).toBe(true);
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(2);
+    expect(await kuotaTerpakai(lembaga)).toBe(2);
 
     /* kuota habis: impor berikutnya ditolak, tetapi rapor anak yang sudah ada tidak terkunci */
     const lagi = await simpanImporAnak(admin, { classId: kelas, baris: pratinjau.data.siap.slice(0, 1) });
@@ -262,7 +272,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     if (!simpan.ok) expect(simpan.code).toBe("FORBIDDEN");
 
     expect((await unduhTemplatImporAnak(guru)).ok).toBe(false);
-    expect(await db.select().from(students)).toHaveLength(0);
+    expect(await dbPemilik.select().from(students)).toHaveLength(0);
   });
 
   it("kelas lembaga lain ditolak walau id-nya benar", async () => {
@@ -289,7 +299,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     expect(simpan.ok).toBe(false);
     if (!simpan.ok) expect(simpan.code).toBe("FORBIDDEN");
 
-    expect(await hitungKuotaTerpakai(db, b.lembaga)).toBe(0);
+    expect(await kuotaTerpakai(b.lembaga)).toBe(0);
   });
 
   it("server tidak mempercayai baris kiriman klien: baris cacat ditolak sebelum masuk", async () => {
@@ -301,7 +311,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     });
     expect(simpan.ok).toBe(false);
     if (!simpan.ok) expect(simpan.code).toBe("VALIDATION");
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(0);
+    expect(await kuotaTerpakai(lembaga)).toBe(0);
   });
 
   it("tanggal yang tidak ada di kalender ditolak sebagai VALIDATION, bukan galat 500", async () => {
@@ -312,7 +322,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     });
     expect(simpan.ok).toBe(false);
     if (!simpan.ok) expect(simpan.code).toBe("VALIDATION");
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(0);
+    expect(await kuotaTerpakai(lembaga)).toBe(0);
   });
 
   it("baris kosong dalam kiriman ditolak, bukan diam-diam membuat impor kosong", async () => {
@@ -354,13 +364,13 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     expect(detik).toBeLessThan(60);
 
     /* bukti datanya benar, bukan hanya cepat */
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(30);
-    const tersimpan = await db
+    expect(await kuotaTerpakai(lembaga)).toBe(30);
+    const tersimpan = await dbPemilik
       .select({ id: students.id })
       .from(students)
       .where(and(eq(students.institutionId, lembaga), isNull(students.deletedAt)));
     expect(tersimpan).toHaveLength(30);
-    expect(await db.select().from(enrollments).where(eq(enrollments.classId, kelas))).toHaveLength(30);
+    expect(await dbPemilik.select().from(enrollments).where(eq(enrollments.classId, kelas))).toHaveLength(30);
   });
   /**
    * T-031: klien bisa mengirim baris sebanyak apa pun lewat simpanImporAnak; array `baris` kini
@@ -382,7 +392,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     expect(simpan.ok).toBe(false);
     if (!simpan.ok) expect(simpan.code).toBe("VALIDATION");
     /* tidak ada satu baris pun yang tersimpan: kuota tetap utuh */
-    expect(await hitungKuotaTerpakai(db, lembaga)).toBe(0);
+    expect(await kuotaTerpakai(lembaga)).toBe(0);
   });
 
   /**
@@ -396,7 +406,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     /* Tahun ajaran yang tanggal selesainya sudah lewat, beserta satu kelasnya. */
     const versiId = await buatVersiKurikulumUji();
     const tahunLaluId = randomUUID();
-    await db.insert(academicYears).values({
+    await dbPemilik.insert(academicYears).values({
       id: tahunLaluId,
       institutionId: lembaga,
       name: "2024/2025",
@@ -424,7 +434,7 @@ describe.skipIf(!dbSiap)("impor anak dari Excel", () => {
     if (!simpan.ok) expect(simpan.code).toBe("VALIDATION");
 
     /* tidak ada anak yang tersimpan, dan kelas tahun berjalan tetap bisa dipakai */
-    expect(await db.select().from(students)).toHaveLength(0);
+    expect(await dbPemilik.select().from(students)).toHaveLength(0);
     const tahunIni = await pratinjauImporAnak(admin, { classId: kelas }, isi);
     expect(tahunIni.ok, tahunIni.ok ? "" : tahunIni.message).toBe(true);
   });

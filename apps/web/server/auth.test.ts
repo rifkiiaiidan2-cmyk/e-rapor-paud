@@ -1,9 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { account, member, organization, session, user } from "@/db/schema";
-import { buatAkunSandi, dbSiap, kosongkanDb, siapkanDb } from "@/db/uji";
+import { buatAkunSandi, dbPemilik, dbSiap, kosongkanDb, siapkanDb } from "@/db/uji";
 import { auth } from "@/server/auth";
-import { db } from "@/server/db";
 import { apakahSuperAdmin } from "@/server/peran";
 
 /**
@@ -34,8 +33,8 @@ describe.skipIf(!dbSiap)("Better Auth di atas PostgreSQL", () => {
     await expect(auth.api.signUpEmail({ body: { email: EMAIL, password: SANDI, name: "Penyusup" } })).rejects.toThrow(
       /sign up is not enabled/i,
     );
-    expect(await db.select().from(user)).toHaveLength(0);
-    expect(await db.select().from(account)).toHaveLength(0);
+    expect(await dbPemilik.select().from(user)).toHaveLength(0);
+    expect(await dbPemilik.select().from(account)).toHaveLength(0);
   });
 
   it("email di SUPER_ADMIN_EMAILS tidak bisa mendaftar sendiri", async () => {
@@ -51,7 +50,7 @@ describe.skipIf(!dbSiap)("Better Auth di atas PostgreSQL", () => {
       await expect(
         auth.api.signUpEmail({ body: { email: emailPengelola, password: SANDI, name: "Pengelola Palsu" } }),
       ).rejects.toThrow(/sign up is not enabled/i);
-      expect(await db.select().from(user)).toHaveLength(0);
+      expect(await dbPemilik.select().from(user)).toHaveLength(0);
     } finally {
       if (sebelumnya === undefined) delete process.env.SUPER_ADMIN_EMAILS;
       else process.env.SUPER_ADMIN_EMAILS = sebelumnya;
@@ -61,7 +60,7 @@ describe.skipIf(!dbSiap)("Better Auth di atas PostgreSQL", () => {
   it("akun yang dibuat server bisa masuk dan kata sandinya berupa hash", async () => {
     const penggunaId = await buatAkunSandi(EMAIL, SANDI, "Guru Uji");
 
-    const [barisAkun] = await db.select().from(account).where(eq(account.providerId, "credential"));
+    const [barisAkun] = await dbPemilik.select().from(account).where(eq(account.providerId, "credential"));
     expect(barisAkun?.password).toBeTruthy();
     expect(barisAkun?.password).not.toBe(SANDI);
     expect(barisAkun?.password?.length).toBeGreaterThan(30);
@@ -81,7 +80,7 @@ describe.skipIf(!dbSiap)("Better Auth di atas PostgreSQL", () => {
     /* Kolom user.email unik: akun kembar ditolak basis data, bukan hanya oleh lapisan aplikasi. */
     await expect(buatAkunSandi(EMAIL, "sandi-lain-123", "Guru Lain")).rejects.toThrow();
 
-    const semua = await db.select().from(user);
+    const semua = await dbPemilik.select().from(user);
     expect(semua).toHaveLength(1);
     expect(semua[0]?.id).toBe(pertama);
     expect(semua[0]?.name).toBe("Guru Uji");
@@ -96,7 +95,7 @@ describe.skipIf(!dbSiap)("Better Auth di atas PostgreSQL", () => {
      * Sesi disimpan di tabel session dengan masa berlaku, terikat ke pengguna yang benar.
      * Alur cookie penuh (masuk lalu membuka halaman) diuji Playwright di e2e/masuk.spec.ts.
      */
-    const sesi = await db.select().from(session).where(eq(session.userId, penggunaId));
+    const sesi = await dbPemilik.select().from(session).where(eq(session.userId, penggunaId));
     expect(sesi).toHaveLength(1);
     expect(sesi[0]?.token).toBe(masuk.token);
     expect(sesi[0]?.expiresAt.getTime()).toBeGreaterThan(Date.now());
@@ -107,15 +106,15 @@ describe.skipIf(!dbSiap)("Better Auth di atas PostgreSQL", () => {
 
   it("satu akun memegang dua peran di satu lembaga", async () => {
     const penggunaId = await buatAkunSandi(EMAIL, SANDI, "Ratna Sari");
-    await db.insert(organization).values({ id: "lembaga-a", name: "KB Tunas Melati", slug: "kb-tunas-melati" });
-    await db.insert(member).values({
+    await dbPemilik.insert(organization).values({ id: "lembaga-a", name: "KB Tunas Melati", slug: "kb-tunas-melati" });
+    await dbPemilik.insert(member).values({
       id: "anggota-1",
       organizationId: "lembaga-a",
       userId: penggunaId,
       role: "admin,kepala_satuan",
     });
 
-    const [anggota] = await db.select().from(member).where(eq(member.userId, penggunaId));
+    const [anggota] = await dbPemilik.select().from(member).where(eq(member.userId, penggunaId));
     expect(anggota?.role.split(",")).toEqual(["admin", "kepala_satuan"]);
   });
 });

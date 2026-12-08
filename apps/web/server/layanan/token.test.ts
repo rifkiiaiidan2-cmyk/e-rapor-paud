@@ -1,8 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { accessTokens, auditLogs, member, quotaChanges } from "@/db/schema";
-import { buatPengguna, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
-import { db } from "@/server/db";
+import { buatPengguna, dbPemilik, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
 import {
   aktifkanToken,
   batalkanToken,
@@ -56,7 +55,7 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     expect(hasil.data.kode).not.toMatch(/[O0I1]/);
     expect(hasil.data.kuota).toBe(25);
 
-    const [baris] = await db.select().from(accessTokens).where(eq(accessTokens.id, hasil.data.id));
+    const [baris] = await dbPemilik.select().from(accessTokens).where(eq(accessTokens.id, hasil.data.id));
     expect(baris?.status).toBe("baru");
     expect(baris?.institutionId).toBeNull();
   });
@@ -66,7 +65,7 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     expect(hasil.ok).toBe(false);
     if (hasil.ok) return;
     expect(hasil.code).toBe("FORBIDDEN");
-    expect(await db.select().from(accessTokens)).toHaveLength(0);
+    expect(await dbPemilik.select().from(accessTokens)).toHaveLength(0);
   });
 
   it("kuota harus bilangan bulat lebih dari 0", async () => {
@@ -98,11 +97,11 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     if (!pertama.ok) return;
 
     /* Lembaga, profil, akun, dan dua peran sekaligus dibuat. */
-    const anggota = await db.select().from(member).where(eq(member.organizationId, pertama.data.institutionId));
+    const anggota = await dbPemilik.select().from(member).where(eq(member.organizationId, pertama.data.institutionId));
     expect(anggota).toHaveLength(1);
     expect(anggota[0]?.role).toBe("admin,kepala_satuan");
 
-    const [token] = await db.select().from(accessTokens).where(eq(accessTokens.code, kode));
+    const [token] = await dbPemilik.select().from(accessTokens).where(eq(accessTokens.code, kode));
     expect(token?.status).toBe("aktif");
     expect(token?.institutionId).toBe(pertama.data.institutionId);
     expect(token?.activatedAt).not.toBeNull();
@@ -117,9 +116,9 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     if (!kedua.ok) expect(kedua.code).toBe("TOKEN_USED");
 
     /* Tidak ada lembaga kedua yang lahir dari token yang sama. */
-    const semuaToken = await db.select().from(accessTokens);
+    const semuaToken = await dbPemilik.select().from(accessTokens);
     expect(semuaToken).toHaveLength(1);
-    const semuaAnggota = await db.select().from(member);
+    const semuaAnggota = await dbPemilik.select().from(member);
     expect(semuaAnggota).toHaveLength(1);
 
     /* Cek token setelah dipakai: tidak berlaku, tanpa menyebut lembaganya. */
@@ -144,7 +143,7 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     ]);
 
     expect(hasil.filter((h) => h.ok)).toHaveLength(1);
-    expect(await db.select().from(member)).toHaveLength(1);
+    expect(await dbPemilik.select().from(member)).toHaveLength(1);
   });
 
   it("token yang dibatalkan tidak bisa diaktifkan", async () => {
@@ -202,7 +201,7 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     expect(tambah.ok).toBe(true);
     if (tambah.ok) expect(tambah.data).toEqual({ total: 35, sisa: 35 });
 
-    const perubahan = await db.select().from(quotaChanges);
+    const perubahan = await dbPemilik.select().from(quotaChanges);
     expect(perubahan).toHaveLength(1);
     expect(perubahan[0]?.delta).toBe(15);
   });
@@ -215,7 +214,7 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     if (!aktif.ok) throw new Error(aktif.message);
     await tambahKuota(ctx, { institutionId: aktif.data.institutionId, jumlah: 3 });
 
-    const log = await db.select().from(auditLogs);
+    const log = await dbPemilik.select().from(auditLogs);
     const aksi = log.map((l) => l.action);
     expect(aksi).toContain("token.create");
     expect(aksi).toContain("token.activate");
@@ -236,7 +235,7 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     const gagal = await aktifkanToken({ ...AKTIVASI, kode });
     expect(gagal.ok).toBe(false);
 
-    const log = await db.select().from(auditLogs);
+    const log = await dbPemilik.select().from(auditLogs);
     const catatan = log.find((l) => l.action === "token.failed");
     expect(catatan).toBeDefined();
 
@@ -248,7 +247,7 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     expect(tersimpan).toContain(`${kode.slice(0, 4)}…`);
 
     /* Token yang gagal diaktifkan memang masih berlaku; itulah alasan kodenya disamarkan. */
-    const [token] = await db.select().from(accessTokens).where(eq(accessTokens.id, dibuat.data.id));
+    const [token] = await dbPemilik.select().from(accessTokens).where(eq(accessTokens.id, dibuat.data.id));
     expect(token?.status).toBe("baru");
   });
 
@@ -263,7 +262,7 @@ describe.skipIf(!dbSiap)("token akses dan kuota", () => {
     if (!hasil.ok) expect(hasil.code).toBe("CONFLICT");
 
     /* Transaksi rollback: token tetap belum terpakai. */
-    const [token] = await db.select().from(accessTokens).where(eq(accessTokens.id, dibuat.data.id));
+    const [token] = await dbPemilik.select().from(accessTokens).where(eq(accessTokens.id, dibuat.data.id));
     expect(token?.status).toBe("baru");
   });
 
