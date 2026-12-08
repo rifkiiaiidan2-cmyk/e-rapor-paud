@@ -6,7 +6,7 @@ import { Bidang, BidangPanjang, BidangPilih, KelompokBidang } from "@/components
 import { BidangTanggal } from "@/components/ui/BidangTanggal";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
-import { BATAS } from "@/lib/batas";
+import { BATAS, POLA_NISN } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 import type { AnakTampil } from "@/server/layanan/anak";
 import { ubahAnakAction } from "@/server/actions/anak";
@@ -157,6 +157,8 @@ export function FormIdentitas({
       if (!Number.isInteger(urutan) || urutan < 1 || urutan > 20) temuan.childOrder = TEKS.galat.anakKeTidakSah;
     }
     if (isi.phone !== "" && !/^[0-9 +()-]*$/.test(isi.phone)) temuan.phone = TEKS.galat.teleponTidakSah;
+    /* NISN tepat 10 angka, sama dengan POLA_NISN yang dipakai skema server (T-034b). */
+    if (isi.nisn.trim() !== "" && !POLA_NISN.test(isi.nisn.trim())) temuan.nisn = TEKS.galat.nisnTidakSah;
     return temuan;
   }
 

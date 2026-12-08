@@ -5,6 +5,7 @@ import { Kerangka, KepalaLaptop } from "@/components/ui/Kerangka";
 import { Kosong, TabelData } from "@/components/ui/Formulir";
 import { KartuLembut } from "@/components/ui/KartuLembut";
 import { KepalaHP, Remah } from "@/components/ui/Navigasi";
+import { TautanTombol } from "@/components/ui/Tombol";
 import { Catatan } from "@/components/ui/Umpan";
 import { authorize } from "@/server/authorize";
 import { bacaKelasUntukLayar, daftarTahunAjaran } from "@/server/layanan/akademik";
@@ -80,15 +81,14 @@ export default async function HalamanDetailKelas({ params }: { params: Promise<{
           />
           <div className="ml-auto flex flex-wrap gap-2.5">
             {/*
-              Impor dari Excel (A4) dibangun pada tugas berikutnya. Tombolnya nonaktif dengan
-              alasan di catatan bawah daftar (DESIGN.md 8: sebut apa yang bisa dilakukan).
+              Impor dari Excel (A4) sudah ada sejak laporan 022: tombol ini menuju /impor, yang
+              meminta admin memilih kelasnya sendiri di layar itu. "Tambah anak" (satu per satu)
+              belum punya layar, jadi tombolnya tetap nonaktif dengan alasan di catatan bawah
+              daftar (DESIGN.md 8: sebut apa yang bisa dilakukan).
             */}
-            <span
-              aria-disabled="true"
-              className="inline-flex min-h-sentuh cursor-not-allowed items-center justify-center rounded-sedang border border-garis-kontrol bg-kertas px-4 font-semibold text-tinta opacity-45"
-            >
+            <TautanTombol href="/impor" ragam="kedua">
               {TEKS.detailKelas.tombolImpor}
-            </span>
+            </TautanTombol>
             <span
               aria-disabled="true"
               className="inline-flex min-h-sentuh cursor-not-allowed items-center justify-center rounded-sedang bg-pita px-4 font-semibold text-putih opacity-45"
@@ -128,7 +128,21 @@ export default async function HalamanDetailKelas({ params }: { params: Promise<{
         />
 
         {daftarAnak.length === 0 ? (
-          <Kosong judul={TEKS.detailKelas.anakKosong} keterangan={TEKS.detailKelas.anakKosongKet} />
+          /*
+            Keadaan kosong wajib punya satu aksi (DESIGN.md 8). Tautannya ke A4 dan bukan tombol
+            utama: tombol utama layar ini ada di kepala laptop (Tambah anak), dan satu layar hanya
+            boleh punya satu. Di HP, inilah satu-satunya jalan ke layar impor — menu HP admin
+            memang tidak memuat Impor (DESIGN.md 6).
+          */
+          <Kosong
+            judul={TEKS.detailKelas.anakKosong}
+            keterangan={TEKS.detailKelas.anakKosongKet}
+            aksi={
+              <TautanTombol href="/impor" ragam="kedua">
+                {TEKS.detailKelas.tombolImpor}
+              </TautanTombol>
+            }
+          />
         ) : (
           <>
             <div className="hidden lg:block">

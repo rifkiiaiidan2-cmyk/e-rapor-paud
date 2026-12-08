@@ -10,6 +10,7 @@ import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
 import { lembagaAktif, milikLembaga, wajibKelasTerlihat } from "@/server/scoped";
 import { SkemaTanggal } from "@/server/validasi";
+import { SkemaNisn } from "./anak";
 import { hitungKuotaTerpakai, type KuotaToken } from "./token";
 import {
   BATAS_BARIS_IMPOR,
@@ -64,7 +65,8 @@ export const SkemaSimpanImporAnak = z.object({
          bukan lolos ke PostgreSQL dan berakhir sebagai galat 500. */
       birthDate: SkemaTanggal,
       sex: z.enum(["L", "P"]),
-      nisn: z.string().max(BATAS.nisn).nullable().optional(),
+      /* SkemaNisn yang sama dengan isian A3: NISN tepat 10 angka, kosong boleh (T-034b). */
+      nisn: SkemaNisn.nullable().optional(),
       nis: z.string().max(BATAS.nis).nullable().optional(),
       birthPlace: z.string().max(BATAS.tempatLahir).nullable().optional(),
       religion: z.string().max(BATAS.agama).nullable().optional(),

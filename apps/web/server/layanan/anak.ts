@@ -30,6 +30,23 @@ import { TEKS } from "@/messages/id";
  * batas kuota (PRD: "Cek kuota di transaksi yang sama dengan insert students").
  */
 
+/**
+ * NISN: tepat 10 angka, boleh dikosongkan (butir tinjauan T-034b).
+ *
+ * Sebelumnya NISN hanya dibatasi panjangnya (20), sehingga "12345" diterima dan tercetak di
+ * halaman 3 rapor. Aturannya sekarang sama dengan POLA_NISN di lib/batas.ts, satu sumber untuk
+ * server, layar A3, dan impor Excel.
+ *
+ * Polanya ditulis /^(?:\d{10})?$/ — sama dengan /^\d{10}$/ untuk isian yang terisi, ditambah
+ * satu cabang untuk teks kosong. Cabang itu perlu karena bidang NISN boleh dikosongkan dan
+ * layar mengirim teks kosong (bukan undefined) saat admin menghapus isinya.
+ */
+export const SkemaNisn = z
+  .string()
+  .trim()
+  .max(BATAS.nisn, TEKS.galat.nisnPanjang)
+  .regex(/^(?:\d{10})?$/, TEKS.galat.nisnTidakSah);
+
 export const SkemaTambahAnak = z.object({
   /** kelas tempat anak masuk; tahun ajarannya diambil dari kelas, bukan dari klien */
   classId: z.string().uuid(TEKS.galat.kelasTidakAda),
@@ -39,7 +56,7 @@ export const SkemaTambahAnak = z.object({
   birthDate: SkemaTanggal,
   sex: z.enum(["L", "P"]),
   /* Butir identitas halaman 3 buku; semuanya boleh kosong. */
-  nisn: z.string().trim().max(BATAS.nisn, TEKS.galat.nisnPanjang).optional(),
+  nisn: SkemaNisn.optional(),
   nis: z.string().trim().max(BATAS.nis).optional(),
   birthPlace: z.string().trim().max(BATAS.tempatLahir).optional(),
   religion: z.string().trim().max(BATAS.agama).optional(),

@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import nextEnv from "@next/env";
 import { Client } from "pg";
 import { chromium } from "playwright";
+import { utils, write as tulisXlsx } from "xlsx";
 
 const AKAR_APLIKASI = dirname(dirname(fileURLToPath(import.meta.url)));
 nextEnv.loadEnvConfig(resolve(AKAR_APLIKASI, "../.."));
@@ -41,6 +42,25 @@ const ANAK = [
   { nama: "Gilan Ramadhan", panggilan: "Gilan", lahir: "2021-06-20", ibu: "Ibu Tuti", nisn: "0012345684", foto: true },
   { nama: "Hana Safitri", panggilan: "Hana", lahir: "2021-04-05", ibu: "Ibu Eka", nisn: "0012345685", foto: true },
 ];
+
+/**
+ * Berkas .xlsx contoh untuk foto A4-P: tiga baris siap dan dua baris bermasalah (nama panggilan
+ * kosong, tanggal lahir tidak ada di kalender), supaya kolom Keadaan berisi keduanya.
+ * Judul kolom wajib memakai tanda bintang seperti templat unduhan.
+ */
+function buatBerkasContoh() {
+  const lembar = utils.aoa_to_sheet([
+    ["Nama lengkap *", "Nama panggilan *", "Tanggal lahir *", "Jenis kelamin *", "NISN"],
+    ["Arka Wijaya", "Arka", "2021-03-12", "L", "0012345678"],
+    ["Aulia Rahma", "Aulia", "2021-01-03", "P", "0012345679"],
+    ["Bima Saputra", "", "2021-07-28", "L", "0012345680"],
+    ["Citra Lestari", "Citra", "2021-05-09", "P", "0012345681"],
+    ["Muhammad Dimas Pratama", "Dimas", "2020-08-17", "L", "12345"],
+    ["Gilan Ramadhan", "Gilan", "2021-06-20", "L", "0012345684"],
+  ]);
+  const buku = { SheetNames: ["Data anak"], Sheets: { "Data anak": lembar } };
+  return tulisXlsx(buku, { bookType: "xlsx", type: "buffer" });
+}
 
 mkdirSync(FOLDER, { recursive: true });
 const db = new Client({ connectionString: URL_DB });
@@ -137,8 +157,10 @@ try {
   await db.query("insert into class_teachers (class_id, user_id, role) values ($1, $2, 'wali')", [kelasBermain, waliId]);
 
   /* Delapan anak di Kelompok B; satu tanpa NISN dan satu tanpa pasfoto, seperti gambar A2. */
+  const anakPertama = { id: "" };
   for (const [i, a] of ANAK.entries()) {
     const siswaId = randomUUID();
+    if (i === 0) anakPertama.id = siswaId;
     await db.query(
       "insert into students (id, institution_id, full_name, nickname, birth_date, sex, mother_name, nisn, photo_key) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
       [siswaId, lembagaId, a.nama, a.panggilan, a.lahir, i % 2 === 0 ? "L" : "P", a.ibu, a.nisn, a.foto ? `foto/${siswaId}.jpg` : null],
@@ -183,6 +205,23 @@ try {
       await foto("a1-kelas-dan-anak", "/kelas-anak");
       await foto("a2-detail-kelas", `/kelas-anak/${kelasB}`);
       await foto("a6-tahun-ajaran-baru", "/kelas-anak/tahun-ajaran/baru");
+      /* A3: dipakai memeriksa T-034 (penghitung sisa di NISN dan bentuk bidangnya). */
+      await foto("a3-identitas-murid", `/kelas-anak/${kelasB}/anak/${anakPertama.id}`);
+
+      /* A4: layar unggah apa adanya, lalu langkah 2 (A4-P) dengan berkas contoh yang diunggah. */
+      await foto("a4-impor-unggah", "/impor");
+      await halaman.goto(`${DASAR}/impor`, { waitUntil: "networkidle" });
+      await halaman.locator("#berkas-impor-anak").setInputFiles({
+        name: "data-anak-kelompok-b.xlsx",
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        buffer: buatBerkasContoh(),
+      });
+      await halaman.getByRole("button", { name: "Periksa berkas" }).click();
+      await halaman.getByRole("button", { name: /^Impor \d+ anak$/ }).waitFor();
+      await halaman.waitForTimeout(400);
+      const berkasA4P = resolve(FOLDER, `a4p-impor-periksa-${u.nama}.png`);
+      await halaman.screenshot({ path: berkasA4P, fullPage: true });
+      console.log(berkasA4P);
 
       /* A5: dialog dibuka lewat tombol Undang guru pendamping. */
       await halaman.goto(`${DASAR}/kelas-anak/${kelasB}`, { waitUntil: "networkidle" });

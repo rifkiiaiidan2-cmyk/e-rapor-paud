@@ -60,7 +60,9 @@ export const TEKS = {
     tanggalTahunAjaranSalah: "Tanggal selesai harus setelah tanggal mulai.",
     tanggalTidakSah: "Tanggal belum benar. Tulis dengan bentuk tahun-bulan-hari, misalnya 2019-08-17.",
     tanggalLahirMasaDepan: "Tanggal lahir tidak boleh setelah hari ini.",
-    nisnPanjang: "NISN paling panjang 20 angka.",
+    nisnPanjang: "NISN paling panjang 10 angka.",
+    /* Butir tinjauan T-034b: NISN yang sah selalu 10 angka, tanpa huruf atau tanda hubung. */
+    nisnTidakSah: "NISN harus 10 angka. Tulis angkanya saja, tanpa spasi atau tanda hubung.",
     anakKeTidakSah: "Anak ke- harus bilangan bulat 1 sampai 20.",
     teleponTidakSah: "Nomor telepon hanya boleh angka, spasi, tanda hubung, dan tanda tambah.",
     statusAnakTidakSah: "Keadaan anak hanya aktif, keluar, atau lulus.",
@@ -204,7 +206,7 @@ export const TEKS = {
     anakKosongKet: "Impor dari Excel atau tambah satu per satu. Setiap anak memakai satu kuota.",
     catatanIdentitas:
       "Identitas yang belum lengkap tidak menahan rapor, tetapi halaman 3 cetak akan kosong di bagian itu.",
-    hpCatatan: "Menambah anak banyak sekaligus dirancang untuk laptop. Di HP, tambah satu per satu.",
+    hpCatatan: "Menyiapkan berkas Excel lebih nyaman di laptop. Impor dari HP tetap bisa lewat tombol Impor di kelas ini.",
   },
   /* Layar A3 Identitas murid (resep DESIGN.md 7.9) */
   identitasAnak: {
@@ -274,6 +276,7 @@ export const TEKS = {
     bantuanWali: "Satu kelas satu guru kelas. Pilih satu dari anggota lembaga yang berperan guru.",
     labelPendamping: "Guru pendamping",
     bantuanPendamping: "Boleh lebih dari satu. Hak isinya sama dengan guru kelas.",
+    waliBukanPendamping: "Guru kelas tidak muncul di daftar ini karena tidak bisa menjadi pendamping sekaligus.",
     memuat: "Membaca daftar guru…",
     kosong:
       "Belum ada anggota lembaga yang berperan guru. Undang guru dulu lewat tombol Undang guru pendamping, lalu atur di sini.",
@@ -518,10 +521,17 @@ export const TEKS = {
     judul: "Impor anak dari Excel",
     langkahUnggah: "Langkah 1 dari 3: unggah berkas",
     langkahPeriksa: "Langkah 2 dari 3: periksa",
+    /** sub kepala layar di langkah 2, menyebut berkas yang sedang diperiksa */
+    langkahPeriksaBerkas: (namaBerkas: string) =>
+      namaBerkas ? `Langkah 2 dari 3: periksa · ${namaBerkas}` : "Langkah 2 dari 3: periksa",
     langkahSelesai: "Langkah 3 dari 3: selesai",
+    remahPeriksa: "Periksa",
     labelKelas: "Masukkan ke kelas",
     kelasBantuan: "Semua anak di berkas masuk ke kelas ini pada tahun ajaran kelas itu.",
     tanpaKelas: "Belum ada kelas. Buat kelas dulu di menu Kelas dan anak.",
+    tanpaKelasKet:
+      "Impor selalu menulis ke satu kelas, jadi kelasnya harus ada lebih dulu. Buat tahun ajaran dan kelasnya, lalu kembali ke halaman ini.",
+    keKelasAnak: "Buka Kelas dan anak",
     tarikBerkas: "Tarik berkas Excel ke sini",
     bantuanBerkas: (batas: number) => `Format .xlsx sesuai templat. Satu baris satu anak, sampai ${batas} baris.`,
     pilihBerkas: "Pilih berkas Excel",
@@ -529,6 +539,20 @@ export const TEKS = {
     catatanTemplat: "Belum punya templat? Unduh templat, isi kolom yang bertanda wajib, lalu unggah lagi.",
     unduhTemplat: "Unduh templat",
     periksaBaris: (jumlah: number) => (jumlah === 1 ? "Periksa 1 baris" : `Periksa ${jumlah} baris`),
+    /** tombol langkah 1: jumlah baris baru diketahui setelah berkasnya diperiksa */
+    periksaBerkas: "Periksa berkas",
+    berkasBelumDipilih: "Pilih berkas Excel dulu, lalu periksa.",
+    /** pilihan kelas tujuan: "Kelompok B (14 anak)" */
+    jumlahAnakPilihan: (jumlah: number) => (jumlah === 1 ? "1 anak" : `${jumlah} anak`),
+    /** satu baris daftar pratinjau di HP: "Baris 7 · Bima Saputra" */
+    barisKe: (baris: number) => `Baris ${baris}`,
+    judulDaftar: "Baris berkas yang diperiksa",
+    /** dipakai bila nama kelas tujuannya tidak lagi terbaca sesudah impor */
+    kelasTujuan: "kelas tujuan",
+    bukaKelas: (kelas: string) => `Buka ${kelas}`,
+    /** baris siap yang tidak tertampung sisa kuota tidak dikirim; jumlahnya disebut apa adanya */
+    sisaTertahan: (diimpor: number, siap: number) =>
+      `${diimpor} dari ${siap} baris siap diimpor sekarang karena sisa kuota. Sisanya bisa diimpor setelah kuota bertambah.`,
     kembali: "Kembali",
     imporAnak: (jumlah: number) => (jumlah === 1 ? "Impor 1 anak" : `Impor ${jumlah} anak`),
     imporSelesai: (jumlah: number, kelas: string) =>
@@ -554,7 +578,12 @@ export const TEKS = {
     keadaanSiap: "Siap",
     keadaanBermasalah: "Perlu diperbaiki",
     galat: {
-      wajib: "Kolom ini wajib diisi.",
+      /**
+       * Alasan baris bermasalah menyebut NAMA kolomnya (gambar A4-P menulis "Nama panggilan
+       * kosong"): admin memperbaiki berkas di Excel, jadi ia harus tahu kolom mana yang salah.
+       * Kalimat lama "Kolom ini wajib diisi." tidak menyebut kolomnya, jadi diganti.
+       */
+      wajibDi: (kolom: string) => `Kolom ${kolom} wajib diisi. Isi di Excel lalu periksa lagi.`,
       namaTerlaluPendek: "Nama paling sedikit 2 huruf.",
       tanggalTidakAda: "Tanggal ini tidak ada di kalender. Tulis hari/bulan/tahun yang benar.",
       jenisKelamin: "Jenis kelamin hanya L atau P. Tulis Laki-laki atau Perempuan.",

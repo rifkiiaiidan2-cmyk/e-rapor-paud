@@ -22,6 +22,10 @@ import { aturWaliKelasAction, daftarAnggotaLembagaAction } from "@/server/action
  * Susunan: satu pilihan radio guru kelas (boleh dikosongkan), kotak centang guru pendamping,
  * lalu [Batal] [Tetapkan ... sebagai guru kelas]. Daftar anggotanya dibaca saat dialog dibuka,
  * jadi guru yang baru diundang langsung muncul setelah undangannya diterima.
+ *
+ * Satu orang hanya memegang SATU peran di kelas ini (butir tinjauan T-033): guru yang dipilih
+ * sebagai guru kelas hilang dari daftar pendamping dan centangnya terlepas sendiri, jadi isian
+ * yang dikirim ke server tidak memuat orang yang sama dua kali.
  */
 export function DialogAturGuru({ kelas }: { kelas: KelasTampil }) {
   const router = useRouter();
@@ -62,6 +66,16 @@ export function DialogAturGuru({ kelas }: { kelas: KelasTampil }) {
 
   function alihkanPendamping(userId: string, dicentang: boolean) {
     setPendamping((lama) => (dicentang ? [...new Set([...lama, userId])] : lama.filter((id) => id !== userId)));
+  }
+
+  /**
+   * Memilih guru kelas. Centang pendamping orang itu IKUT TERLEPAS (butir tinjauan T-033):
+   * satu orang tidak boleh guru kelas sekaligus pendamping. Tanpa ini centangnya tetap tersimpan
+   * di isian dan dikirim ke server, yang diam-diam membuangnya — layar dan data jadi berbeda.
+   */
+  function pilihWali(userId: string) {
+    setWali(userId);
+    if (userId) setPendamping((lama) => lama.filter((id) => id !== userId));
   }
 
   async function simpan() {
@@ -131,7 +145,7 @@ export function DialogAturGuru({ kelas }: { kelas: KelasTampil }) {
               name="wali"
               label={TEKS.aturGuru.tanpaWali}
               checked={wali === ""}
-              onChange={() => setWali("")}
+              onChange={() => pilihWali("")}
             />
             {(anggota ?? []).map((a) => (
               <BidangCentang
@@ -141,7 +155,7 @@ export function DialogAturGuru({ kelas }: { kelas: KelasTampil }) {
                 label={a.nama}
                 bantuan={a.email}
                 checked={wali === a.userId}
-                onChange={() => setWali(a.userId)}
+                onChange={() => pilihWali(a.userId)}
               />
             ))}
             {galat.wali && (
@@ -154,6 +168,8 @@ export function DialogAturGuru({ kelas }: { kelas: KelasTampil }) {
           <fieldset className="flex flex-col gap-2">
             <legend className="font-semibold">{TEKS.aturGuru.labelPendamping}</legend>
             <p className="text-kecil text-tinta-redup">{TEKS.aturGuru.bantuanPendamping}</p>
+            {/* Guru kelas tidak bisa pendamping sekaligus, jadi ia tidak didaftar di sini (T-033). */}
+            {wali !== "" && <p className="text-kecil text-tinta-redup">{TEKS.aturGuru.waliBukanPendamping}</p>}
             {(anggota ?? [])
               .filter((a) => a.userId !== wali)
               .map((a) => (

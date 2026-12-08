@@ -180,8 +180,9 @@ describe("bacaBerkasImporAnak: baris", () => {
     expect(siap.map((b) => b.fullName)).toEqual(["Arka Wijaya", "Muhammad Dimas Pratama"]);
     expect(bermasalah.map((b) => b.baris)).toEqual([3, 4, 5]);
 
-    /* alasan menyebut sebabnya, bukan sekadar "salah" */
+    /* alasan menyebut sebabnya, bukan sekadar "salah", dan menyebut kolom yang harus diperbaiki */
     expect(bermasalah[0]?.galat[0]?.pesan).toMatch(/wajib/i);
+    expect(bermasalah[0]?.galat[0]?.pesan).toMatch(/Nama panggilan/);
     expect(bermasalah[1]?.galat[0]?.pesan).toMatch(/kalender/i);
     expect(bermasalah[2]?.galat[0]?.pesan).toMatch(/L atau P/i);
   });

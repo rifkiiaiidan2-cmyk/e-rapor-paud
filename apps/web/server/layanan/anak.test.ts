@@ -428,6 +428,40 @@ describe.skipIf(!dbSiap)("layanan anak: kuota dan aturan hapus", () => {
     expect(SkemaTambahAnak.safeParse({ ...dasar, fullName: "X".repeat(BATAS.namaAnak) }).success).toBe(true);
   });
 
+  /**
+   * T-034b: NISN harus tepat 10 angka. Sebelum perbaikan ini NISN hanya dibatasi panjangnya,
+   * sehingga "12345" tersimpan dan tercetak di halaman 3 rapor.
+   */
+  it("T-034b: NISN bukan 10 angka ditolak, kosong tetap boleh", async () => {
+    const { kelas, admin } = await siapkanLembaga(3);
+
+    for (const nisn of ["12345", "00123456789"]) {
+      const hasil = await tambahAnak(admin, { ...ANAK, classId: kelas, nisn });
+      expect(hasil.ok, `NISN "${nisn}" seharusnya ditolak`).toBe(false);
+      if (!hasil.ok) {
+        expect(hasil.code).toBe("VALIDATION");
+        /* Dua sebab: kurang dari 10 angka (pola) dan lebih dari 10 angka (batas panjang). */
+        expect(hasil.message).toContain("NISN");
+      }
+    }
+
+    /* 10 angka dengan nol di depan: bentuk NISN yang benar */
+    const pas = await tambahAnak(admin, { ...ANAK, classId: kelas, nisn: "0012345678" });
+    expect(pas.ok).toBe(true);
+    if (!pas.ok) return;
+    expect(pas.data.nisn).toBe("0012345678");
+
+    /* bidang boleh dikosongkan: teks kosong berarti "belum diisi", bukan NISN salah */
+    const kosong = await ubahAnak(admin, { studentId: pas.data.id, nisn: "" });
+    expect(kosong.ok).toBe(true);
+    if (kosong.ok) expect(kosong.data.nisn).toBeNull();
+
+    /* aturan yang sama berlaku saat mengubah, bukan hanya saat menambah */
+    const salah = await ubahAnak(admin, { studentId: pas.data.id, nisn: "12345" });
+    expect(salah.ok).toBe(false);
+    if (!salah.ok) expect(salah.code).toBe("VALIDATION");
+  });
+
   /* ------------------------------------------------------------------ *
    * A3 identitas murid (layar /kelas-anak/<kelasId>/anak/<anakId>)
    * ------------------------------------------------------------------ */

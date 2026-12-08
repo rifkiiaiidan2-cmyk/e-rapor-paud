@@ -20,6 +20,17 @@ export const KOTAK_KONTROL =
 export const SISA_KARAKTER_MULAI = 20;
 
 /**
+ * Penghitung sisa HANYA untuk bidang yang benar-benar panjang (butir tinjauan T-034a).
+ *
+ * T-031 meminta penghitung muncul saat sisa < 20 karakter, tetapi pada bidang pendek (NISN 10,
+ * NPSN 20, nama tahun ajaran 20) angka itu menyala terus dan bertabrakan dengan bantuannya
+ * sendiri: A3 menulis "Sisa 10 karakter." di bawah NISN yang bantuannya "10 angka". Jadi
+ * penghitung dibatasi pada batas panjang 120 ke atas — di situlah pengguna benar-benar bisa
+ * kehilangan isi yang sudah diketik.
+ */
+export const SISA_KARAKTER_MIN_BATAS = 120;
+
+/**
  * Bingkai label + bantuan + galat untuk satu bidang. Diekspor untuk komponen bidang lain di kit
  * (mis. BidangTanggal), supaya label, tanda wajib, dan letak galatnya selalu sama.
  *
@@ -52,9 +63,13 @@ function terangkan(id: string, bantuan?: string, galat?: string, tampilkanSisa?:
   return [bantuan && `${id}-bantuan`, tampilkanSisa && `${id}-sisa`, galat && `${id}-galat`].filter(Boolean).join(" ") || undefined;
 }
 
-/** Sisa karakter dari nilai terkini sebuah bidang ber-`maxLength`. */
+/**
+ * Sisa karakter dari nilai terkini sebuah bidang ber-`maxLength`.
+ * null = bidang ini tidak menampilkan penghitung, karena tanpa batas atau batasnya pendek
+ * (SISA_KARAKTER_MIN_BATAS, butir tinjauan T-034a).
+ */
 function hitungSisa(nilai: unknown, maks?: number): number | null {
-  if (maks === undefined) return null;
+  if (maks === undefined || maks < SISA_KARAKTER_MIN_BATAS) return null;
   return maks - String(nilai ?? "").length;
 }
 

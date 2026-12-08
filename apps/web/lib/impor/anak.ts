@@ -15,6 +15,7 @@
  * dengan pesan yang menyebut cara memperbaikinya.
  */
 import { utils, read as bacaXlsx, write as tulisXlsx, type WorkBook } from "xlsx";
+import { BATAS, POLA_NISN } from "@/lib/batas";
 import { TEKS } from "@/messages/id";
 
 /* ------------------------------------------------------------------ *
@@ -112,7 +113,7 @@ export const KOLOM_IMPOR: readonly KolomImpor[] = [
     judul: "NISN",
     alias: ["nisn"],
     wajib: false,
-    bantuan: "Boleh kosong. Angka NISN, paling panjang 20.",
+    bantuan: "Boleh kosong. NISN tepat 10 angka.",
     contoh: "0091234567",
   },
   {
@@ -543,18 +544,20 @@ function periksaPanjang(
 export function validasiBaris(nilai: Record<KunciKolomImpor, unknown>, baris: number, hariIni: string): BarisImpor {
   const galat: GalatBaris[] = [];
   const G = TEKS.imporAnak.galat;
+  /* Judul kolom untuk pesan "wajib diisi": admin memperbaikinya di Excel, jadi harus disebut. */
+  const judul = (kunci: KunciKolomImpor) => KOLOM_IMPOR.find((k) => k.kunci === kunci)?.judul ?? kunci;
 
   const nama = periksaPanjang(selTeks(nilai.fullName), "fullName", 120, galat);
   const fullName = nama.nilai;
-  if (fullName === null && !nama.ditolak) galat.push({ kolom: "fullName", pesan: G.wajib });
+  if (fullName === null && !nama.ditolak) galat.push({ kolom: "fullName", pesan: G.wajibDi(judul("fullName")) });
   else if (fullName !== null && fullName.length < 2) galat.push({ kolom: "fullName", pesan: G.namaTerlaluPendek });
 
   const panggilan = periksaPanjang(selTeks(nilai.nickname), "nickname", 40, galat);
   const nickname = panggilan.nilai;
-  if (nickname === null && !panggilan.ditolak) galat.push({ kolom: "nickname", pesan: G.wajib });
+  if (nickname === null && !panggilan.ditolak) galat.push({ kolom: "nickname", pesan: G.wajibDi(judul("nickname")) });
 
   const tanggalLahir = bacaTanggal(nilai.birthDate);
-  if (tanggalLahir.sebab === "kosong") galat.push({ kolom: "birthDate", pesan: G.wajib });
+  if (tanggalLahir.sebab === "kosong") galat.push({ kolom: "birthDate", pesan: G.wajibDi(judul("birthDate")) });
   else if (tanggalLahir.sebab === "bukanTanggal") galat.push({ kolom: "birthDate", pesan: G.tanggalTidakAda });
   else if (tanggalLahir.nilai !== null && tanggalLahir.nilai > hariIni) {
     galat.push({ kolom: "birthDate", pesan: TEKS.galat.tanggalLahirMasaDepan });
@@ -562,10 +565,18 @@ export function validasiBaris(nilai: Record<KunciKolomImpor, unknown>, baris: nu
 
   const sex = bacaJenisKelamin(nilai.sex);
   if (sex === null) {
-    galat.push({ kolom: "sex", pesan: selTeks(nilai.sex) === null ? G.wajib : G.jenisKelamin });
+    galat.push({ kolom: "sex", pesan: selTeks(nilai.sex) === null ? G.wajibDi(judul("sex")) : G.jenisKelamin });
   }
 
-  const nisn = periksaPanjang(selTeks(nilai.nisn), "nisn", 20, galat).nilai;
+  const nisn = periksaPanjang(selTeks(nilai.nisn), "nisn", BATAS.nisn, galat).nilai;
+  /*
+   * NISN harus tepat 10 angka (butir tinjauan T-034b). Baris yang NISN-nya salah ditandai di
+   * pratinjau, bukan baru ditolak saat menyimpan: admin memperbaikinya di Excel, bukan menebak.
+   */
+  if (nisn !== null && !POLA_NISN.test(nisn)) {
+    const kehilanganNol = typeof nilai.nisn === "number" && /^\d+$/.test(nisn) && nisn.length < 10;
+    galat.push({ kolom: "nisn", pesan: kehilanganNol ? G.nisnHilangNolDepan : TEKS.galat.nisnTidakSah });
+  }
   const nis = periksaPanjang(selTeks(nilai.nis), "nis", 30, galat).nilai;
   const birthPlace = periksaPanjang(selTeks(nilai.birthPlace), "birthPlace", 80, galat).nilai;
   const religion = periksaPanjang(selTeks(nilai.religion), "religion", 40, galat).nilai;
@@ -596,12 +607,6 @@ export function validasiBaris(nilai: Record<KunciKolomImpor, unknown>, baris: nu
   const keSel = selTeks(nilai.childOrder);
   const childOrder = bacaAnakKe(nilai.childOrder);
   if (keSel !== null && childOrder === null) galat.push({ kolom: "childOrder", pesan: TEKS.galat.anakKeTidakSah });
-
-  /* NISN/telepon yang diketik sebagai ANGKA di Excel kehilangan angka nol di depan; beri tahu. */
-  if (nisn !== null && /^\d+$/.test(nisn) && typeof nilai.nisn === "number" && !String(nilai.nisn).startsWith("0")) {
-    /* Hanya peringatan bila panjangnya kurang dari 10: NISN Indonesia 10 angka. */
-    if (nisn.length < 10) galat.push({ kolom: "nisn", pesan: G.nisnHilangNolDepan });
-  }
 
   return {
     baris,
