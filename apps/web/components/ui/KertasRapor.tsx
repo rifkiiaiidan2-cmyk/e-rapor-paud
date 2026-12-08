@@ -36,6 +36,43 @@ export function KertasRapor({
   );
 }
 
+/**
+ * Satu kotak KEMAJUAN elemen di dalam KertasRapor: bingkai dan kepalanya sama dengan
+ * KotakNarasi, tetapi isinya kalimat kemajuan, bukan paragraf, jadi tidak ada penghitung
+ * karakter.
+ *
+ * Kapan dipakai: kolom kanan layar G2 selama narasi belum disusun (Rancangan L05-5 keputusan 2),
+ * yaitu sampai bank kalimat disetujui di langkah 7. Sesudah itu kotak ini diganti KotakNarasi.
+ * Teksnya datang dari pemanggil (messages/id.ts), sama seperti KotakNarasi.
+ */
+export function KotakKemajuan({
+  nomor,
+  elemen,
+  kemajuan,
+  keterangan,
+}: {
+  nomor: number;
+  elemen: string;
+  /** mis. "4 dari 8 TP terisi" */
+  kemajuan: string;
+  /** mis. "Narasi tersusun otomatis setelah bank kalimat disetujui." */
+  keterangan: string;
+}) {
+  return (
+    <section className="border border-map">
+      <div className="flex justify-between gap-3 border-b border-map bg-pita-muda px-2.5 py-1.5 font-ui text-keterangan font-semibold">
+        <h3>
+          {nomor}. {elemen}
+        </h3>
+      </div>
+      <div className="flex flex-col gap-1 px-3 py-2.5">
+        <p className="text-narasi">{kemajuan}</p>
+        <p className="font-ui text-keterangan text-tinta-redup">{keterangan}</p>
+      </div>
+    </section>
+  );
+}
+
 type Tanda = "kembar" | "mirip" | null;
 
 /**

@@ -127,6 +127,7 @@ Di HP, tabel lebar digulir menyamping di dalam kotaknya (`TabelData` sudah begit
 | `ButirCeklisHP` | Ceklis.tsx | Ceklis TP di HP, segmen Kadang/Sering/Konsisten | Tabel kolom di HP |
 | `BarisCeklisAnak`, `ButirCeklisAnakHP` | Ceklis.tsx | Ceklis PER TP untuk seluruh kelas (G3): satu baris per anak, nama anak di kolom teks (laptop) atau di atas segmen (HP); radio berlabel nama anak | Ceklis satu anak (itu `BarisCeklis`/`ButirCeklisHP`); menambahkan kolom lain ke barisnya |
 | `KertasRapor`, `KotakNarasi` | KertasRapor.tsx | Pratinjau rapor (isi rapor, cek dan ajukan, persetujuan, orang tua). `tanda="kembar"` / `"mirip"` | Menampilkan narasi di luar kertas |
+| `KotakKemajuan` | KertasRapor.tsx | Satu kotak per ELEMEN di kertas rapor layar G2 selama narasi belum disusun: kemajuan ceklis elemen itu ("4 dari 8 TP terisi") + catatan bahwa narasi menyusul. Bingkai dan kepalanya sama dengan `KotakNarasi`, tanpa penghitung karakter | Menaruh paragraf narasi atau penghitung karakter di dalamnya (itu `KotakNarasi`); dipakai sesudah langkah 7 |
 | `Catatan` | Umpan.tsx | Komentar kepala sekolah (`komentar`), peringatan, galat halaman, info, hasil pemeriksaan baik (`berhasil`, mis. "Token berlaku" di M0) | Notifikasi sementara (pakai Toast Radix, bagian 8) |
 | `StatusSimpan` | Umpan.tsx | Wajib di setiap layar isian: tersimpan, menyimpan, luring, gagal | Tombol "Simpan" untuk ceklis (ceklis tersimpan otomatis) |
 | `RingkasKelas`, `GrupAnak`, `BarisAnak` | Kelas.tsx | Beranda kelas, daftar anak menurut keadaan | Kartu per anak dalam grid |

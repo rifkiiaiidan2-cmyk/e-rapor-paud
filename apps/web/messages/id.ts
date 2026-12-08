@@ -368,6 +368,33 @@ export const TEKS = {
     bantuanPapanKetik:
       "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah anak, Backspace menghapus.",
   },
+  /* Layar G2 Ceklis satu anak (resep DESIGN.md 7.2, Rancangan L05-5 misi 2) */
+  ceklisAnak: {
+    /** sub kepala layar: kelas · semester yang sedang dibuka */
+    sub: (kelas: string, semester: string) => `${kelas} · ${semester}`,
+    /** sub kepala HP: kelas, nomor anak di antara anak aktif, jumlahnya */
+    subHp: (kelas: string, posisi: number, jumlah: number) => `${kelas}, anak ${posisi} dari ${jumlah}`,
+    /** label tombol kembali di kepala HP dan remah */
+    kembaliCeklis: "Kembali ke ceklis kelas",
+    /** baris di atas kertas rapor: halaman rapor yang sedang dipratinjau */
+    kertas: "Halaman 6, seperti yang dicetak",
+    /**
+     * Judul kertas rapor di kolom kanan. Sampai bank kalimat disetujui (langkah 7) kertas ini
+     * berisi kemajuan ceklis, bukan narasi.
+     */
+    judulKertas: "Narasi semester",
+    /** isi satu kotak elemen: berapa TP elemen itu yang sudah berisi, dihitung dari layar */
+    kemajuan: (terisi: number, total: number) => `${terisi} dari ${total} TP terisi`,
+    kemajuanKet: "Narasi tersusun otomatis setelah bank kalimat disetujui.",
+    /**
+     * Catatan untuk anak yang sudah keluar atau lulus (keputusan 6): isian lamanya tetap terbaca,
+     * tetapi radio tidak bisa diklik dan pindah anak disembunyikan.
+     */
+    tidakAktif: "Ananda sudah tidak aktif di kelas ini. Ceklis hanya bisa dilihat.",
+    lihatRapor: "Lihat rapor",
+    anakBerikutnya: "Anak berikutnya",
+    kembaliKeCeklis: "Kembali ke ceklis kelas",
+  },
   aturGuru: {
     judul: (kelas: string) => `Atur guru ${kelas}`,
     keterangan: "Guru kelas tercetak namanya di rapor; guru pendamping hak isinya sama.",
