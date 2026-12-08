@@ -110,6 +110,32 @@ export interface CeklisAnak {
   }[];
 }
 
+/**
+ * Ceklis satu anak dilihat dari dalam kelasnya (layar G2, Rancangan L05-5 misi 1): isi ceklisnya
+ * sama dengan bacaCeklisAnak, ditambah identitas anak dan urutannya di kelas untuk tombol
+ * sebelumnya/berikutnya.
+ */
+export interface CeklisAnakDiKelas {
+  enrollmentId: string;
+  nama: string;
+  panggilan: string;
+  bisaDiubah: boolean;
+  elemen: CeklisAnak["elemen"];
+  urutan: {
+    /**
+     * Nomor anak di antara anak AKTIF kelas itu, urut nama lengkap (1 = pertama). NULL bila anak
+     * tidak termasuk urutan, yaitu anak berstatus keluar atau lulus: isiannya tetap terbaca, tetapi
+     * ia tidak punya tetangga untuk dituju.
+     */
+    posisi: number | null;
+    /** jumlah anak AKTIF di kelas itu; anak keluar tidak dihitung */
+    jumlah: number;
+    /** students.id anak sebelumnya/berikutnya dalam urutan; null di ujung atau di luar urutan */
+    sebelumnya: string | null;
+    berikutnya: string | null;
+  };
+}
+
 /* ------------------------------------------------------------------ *
  * Skema masukan
  * ------------------------------------------------------------------ */
@@ -154,10 +180,22 @@ export const SkemaBacaCeklisAnak = z.object({
   semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
 });
 
+/**
+ * G2 memakai studentId (students.id, sama dengan rute A3), BUKAN enrollmentId: alamat layar
+ * menyebut anak, bukan baris pendaftarannya. Enrollment-nya dicari layanan dari kelas + tahun
+ * ajaran kelas itu.
+ */
+export const SkemaBacaCeklisAnakDiKelas = z.object({
+  classId: z.string().uuid(TEKS.galat.kelasTidakAda),
+  studentId: z.string().uuid(TEKS.galat.anakTidakAda),
+  semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
+});
+
 export type InputSimpanSelCeklis = z.infer<typeof SkemaSimpanSelCeklis>;
 export type InputBacaMatriks = z.infer<typeof SkemaBacaMatriks>;
 export type InputBacaPeta = z.infer<typeof SkemaBacaPeta>;
 export type InputBacaCeklisAnak = z.infer<typeof SkemaBacaCeklisAnak>;
+export type InputBacaCeklisAnakDiKelas = z.infer<typeof SkemaBacaCeklisAnakDiKelas>;
 
 /* ------------------------------------------------------------------ *
  * Bantu
@@ -774,5 +812,116 @@ export async function bacaCeklisAnak(
       },
       db,
     );
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Baca ceklis satu anak DI DALAM kelasnya (G2)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Ceklis satu anak beserta urutannya di kelas (layar G2, Rancangan L05-5 misi 1).
+ *
+ * Kenapa ada fungsi kedua padahal bacaCeklisAnak sudah ada: layar G2 dibuka dari kelas
+ * (/kelas/[kelasId]/anak/[anakId]), jadi hak dan kepemilikan yang diperiksa adalah KELAS dulu,
+ * baru anaknya. Isi ceklisnya sendiri TIDAK disalin: sesudah enrollment ditemukan, fungsi ini
+ * memanggil bacaCeklisAnak, sehingga susunan elemen, persen, dan aturan semester tetap satu
+ * sumber. Jangan menyalin isi bacaCeklisAnak ke sini.
+ *
+ * Urutan hak: authorize (ceklis.isi untuk kelas ini) LEBIH DULU, lalu penjaga kelas
+ * (wajibKelasTerlihat, yang membuka transaksinya sendiri dengan konteks lembaga), lalu pencarian
+ * enrollment di dalam denganLembaga. Urutan ini sama dengan layanan lain: hak diperiksa sebelum
+ * ada yang menyentuh basis data.
+ *
+ * Enrollment dicari dari classId + studentId + TAHUN AJARAN KELAS itu, tanpa melihat status:
+ * anak keluar atau lulus tetap terbaca (keputusan 5), hanya bisaDiubah-nya false. Anak kelas lain,
+ * anak lembaga lain, dan id acak dijawab FORBIDDEN yang SAMA (TEKS.galat.anakTidakAda), supaya
+ * keberadaan anak di kelas lain tidak bisa ditebak dari beda pesan galat.
+ *
+ * Koneksi aplikasi (erapor_app) di dalam denganLembaga; dbPlatform tidak dipakai.
+ */
+export async function bacaCeklisAnakDiKelas(
+  ctx: Konteks,
+  input: InputBacaCeklisAnakDiKelas,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<CeklisAnakDiKelas>> {
+  return bungkus(async () => {
+    const isi = SkemaBacaCeklisAnakDiKelas.parse(input);
+    wajibBoleh(ctx, "ceklis.isi", { classId: isi.classId });
+    const institutionId = lembagaAktif(ctx);
+    await wajibKelasTerlihat(ctx, isi.classId, db);
+
+    const { enrollmentId, nama, panggilan, urutan } = await denganLembaga(
+      institutionId,
+      async (tx) => {
+        /* Tahun ajaran kelas ini yang menentukan enrollment mana yang dimaksud. */
+        const kelas = await kelasDanVersi(tx, institutionId, isi.classId);
+
+        const [enrollment] = await tx
+          .select({
+            id: enrollments.id,
+            nama: students.fullName,
+            panggilan: students.nickname,
+          })
+          .from(enrollments)
+          .innerJoin(students, eq(students.id, enrollments.studentId))
+          .where(
+            and(
+              milikLembaga(institutionId, enrollments.institutionId),
+              eq(enrollments.classId, isi.classId),
+              eq(enrollments.studentId, isi.studentId),
+              eq(enrollments.academicYearId, kelas.academicYearId),
+            ),
+          );
+        if (!enrollment) lempar(galat("FORBIDDEN", TEKS.galat.anakTidakAda));
+
+        /*
+         * Urutan tombol sebelumnya/berikutnya = anak AKTIF kelas itu, urut nama lengkap (sama
+         * dengan urutan matriks G3 dan peta ceklis). Anak keluar tidak masuk urutan, jadi posisinya
+         * null dan kedua tetangganya null.
+         */
+        const aktif = await tx
+          .select({ studentId: enrollments.studentId })
+          .from(enrollments)
+          .innerJoin(students, eq(students.id, enrollments.studentId))
+          .where(
+            and(
+              milikLembaga(institutionId, enrollments.institutionId),
+              eq(enrollments.classId, isi.classId),
+              eq(enrollments.academicYearId, kelas.academicYearId),
+              eq(enrollments.status, "aktif"),
+              isNull(students.deletedAt),
+            ),
+          )
+          .orderBy(asc(students.fullName));
+
+        const indeks = aktif.findIndex((a) => a.studentId === isi.studentId);
+        return {
+          enrollmentId: enrollment.id,
+          nama: enrollment.nama,
+          panggilan: enrollment.panggilan,
+          urutan: {
+            posisi: indeks < 0 ? null : indeks + 1,
+            jumlah: aktif.length,
+            sebelumnya: indeks > 0 ? (aktif[indeks - 1]?.studentId ?? null) : null,
+            berikutnya: indeks < 0 ? null : (aktif[indeks + 1]?.studentId ?? null),
+          },
+        };
+      },
+      db,
+    );
+
+    /* Isi ceklis: dipakai ulang apa adanya dari bacaCeklisAnak (galatnya diteruskan apa adanya). */
+    const anak = await bacaCeklisAnak(ctx, { enrollmentId, semesterId: isi.semesterId }, db);
+    if (!anak.ok) lempar(anak);
+
+    return {
+      enrollmentId,
+      nama,
+      panggilan,
+      bisaDiubah: anak.data.bisaDiubah,
+      elemen: anak.data.elemen,
+      urutan,
+    };
   });
 }
