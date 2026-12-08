@@ -102,14 +102,24 @@ interface AnakProps {
   disabled?: boolean;
 }
 
+/** BarisCeklisAnak saja: penanda baris yang sedang difokus papan ketik laptop. */
+interface BarisAnakProps extends AnakProps {
+  /** true = baris ini yang sedang difokus, disorot bg-pita-muda seperti gambar G3 */
+  sorot?: boolean;
+}
+
 /**
  * Satu baris ANAK di tabel ceklis per TP (laptop, G3): nama di kolom teks, tiga radio KM/SM/K.
  * Varian dari BarisCeklis dengan nama anak sebagai isi barisnya (DESIGN.md bagian 5). Baris yang
- * sedang difokus papan ketik disorot bg-pita-muda (papan ketiknya menyusul di L05-3 sesi B).
+ * sedang difokus papan ketik disorot bg-pita-muda (papan ketik 1/2/3, panah, Backspace di layar).
  */
-export function BarisCeklisAnak({ nama, name, nilai, onPilih, disabled }: AnakProps) {
+export function BarisCeklisAnak({ nama, name, nilai, onPilih, disabled, sorot }: BarisAnakProps) {
   return (
-    <div role="radiogroup" aria-label={nama} className={cn(KOLOM_ANAK, "min-h-sentuh border-b border-garis-muda py-1")}>
+    <div
+      role="radiogroup"
+      aria-label={nama}
+      className={cn(KOLOM_ANAK, "min-h-sentuh border-b border-garis-muda py-1", sorot && "bg-pita-muda")}
+    >
       <span className="pr-2 font-semibold">{nama}</span>
       {TINGKAT.map((t) => (
         <label key={t} className="mx-auto grid h-10 w-11 place-items-center">

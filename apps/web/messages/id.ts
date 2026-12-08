@@ -347,6 +347,9 @@ export const TEKS = {
       tp_tidak_dikenal: "TP ini bukan bagian kurikulum tahun ajaran kelas ini.",
     } as Record<string, string>,
     galatBaca: "Ceklis tidak bisa dibuka. Muat ulang halaman ini; bila tetap gagal, keluar lalu masuk lagi.",
+    /** teks bantuan papan ketik di bawah tabel laptop (Rancangan L05-3 keputusan 7) */
+    bantuanPapanKetik:
+      "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah anak, Backspace menghapus.",
   },
   aturGuru: {
     judul: (kelas: string) => `Atur guru ${kelas}`,

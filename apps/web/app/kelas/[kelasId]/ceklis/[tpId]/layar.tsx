@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BarisCeklisAnak, ButirCeklisAnakHP, KOLOM_ANAK, NAMA_TINGKAT, TINGKAT, type Tingkat } from "@/components/ui/Ceklis";
 import { BidangPilih, Kosong } from "@/components/ui/Formulir";
@@ -15,7 +15,7 @@ import { usePengirimCeklis } from "../pengirim";
 /**
  * Layar G3 Ceklis per TP (DESIGN.md 7.3, Rancangan L05-3): satu TP untuk SELURUH kelas, seperti
  * mengisi absen. Tidak ada tombol Simpan: setiap klik langsung tampil lalu dikirim sendiri
- * (pengirim.ts). Laptop = tabel nama anak x KM/SM/K; HP = satu anak satu segmen.
+ * (pengirim.ts). Laptop = tabel nama anak x KM/SM/K dengan papan ketik; HP = satu anak satu segmen.
  *
  * Layar ini KLIEN karena nilai sel berubah tanpa memuat ulang halaman. Semua data awal datang
  * dari halaman server (layanan di server/layanan/ceklis.ts); layar tidak membaca basis data.
@@ -49,6 +49,13 @@ export interface PropsLayarCeklis {
   tautan: { sebelumnya: string | null; berikutnya: string | null; selesai: string };
 }
 
+/**
+ * Tombol angka papan ketik laptop: 1 = KM, 2 = SM, 3 = K (Rancangan L05-3 keputusan 7).
+ * Nilainya urutan tingkat di TINGKAT, bukan nilai ceklisnya, supaya urutan kolom dan tombol
+ * tidak bisa berbeda diam-diam.
+ */
+const TOMBOL_TINGKAT: Record<string, number> = { "1": 0, "2": 1, "3": 2 };
+
 export function LayarCeklis({
   classId,
   semesterId,
@@ -67,7 +74,7 @@ export function LayarCeklis({
   const router = useRouter();
   const { nilai, ubah, keadaan, ditolak, selesaikan } = usePengirimCeklis({ classId, semesterId, awal });
 
-  /*
+  /**
    * Penanda "layar sudah hidup" untuk tes ujung ke ujung. Halaman ini dirender server lebih dulu,
    * lalu dihidupkan React; pilihan dan tombol yang diketuk SEBELUM itu tidak sampai ke penangan
    * React-nya, sehingga tes bisa gagal acak saat delapan pekerja berjalan bersamaan. Atribut ini
@@ -82,8 +89,77 @@ export function LayarCeklis({
     if (penanda.current) penanda.current.dataset.ceklisHidup = "ya";
   }, []);
 
+  /* Baris anak di tabel laptop, untuk memindahkan fokus papan ketik. */
+  const barisRef = useRef<(HTMLDivElement | null)[]>([]);
+  /** Baris yang sedang difokus, disorot bg-pita-muda seperti gambar G3. */
+  const [barisFokus, setBarisFokus] = useState<number | null>(null);
+
+  const indeksBaris = (sasaran: EventTarget | null): number => {
+    if (!(sasaran instanceof Node)) return -1;
+    return barisRef.current.findIndex((el) => el?.contains(sasaran) ?? false);
+  };
+
+  /** Radio tingkat ke-`tingkat` di satu baris; null bila barisnya tidak ada (ujung tabel). */
+  const radioBaris = (baris: number, tingkat: number): HTMLInputElement | null => {
+    const el = barisRef.current[baris];
+    if (!el) return null;
+    const semua = el.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    return semua[tingkat] ?? semua[0] ?? null;
+  };
+
+  /** Urutan tingkat dari radio yang sedang difokus; 0 (KM) bila fokus bukan di radio. */
+  const indeksTingkat = (sasaran: EventTarget | null): number => {
+    if (!(sasaran instanceof HTMLInputElement)) return 0;
+    return Math.max(0, TINGKAT.indexOf(sasaran.value as Tingkat));
+  };
+
+  /**
+   * Papan ketik laptop (rancangan keputusan 7), hanya berlaku selama fokus di dalam tabel:
+   * 1/2/3 mengisi KM/SM/K lalu pindah ke anak berikutnya, 0 atau Backspace mengosongkan, panah
+   * atas/bawah pindah anak. Panah atas/bawah di-preventDefault karena radio asli memakainya untuk
+   * berpindah NILAI, sedangkan di layar ini yang berpindah adalah ANAKNYA. Panah kiri/kanan
+   * dibiarkan seperti bawaan radio.
+   */
+  const papanKetik = (e: KeyboardEvent<HTMLDivElement>) => {
+    const baris = indeksBaris(e.target);
+    const ini = anak[baris];
+    if (!ini) return;
+
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const tujuan = e.key === "ArrowUp" ? baris - 1 : baris + 1;
+      if (tujuan < 0 || tujuan >= anak.length) return;
+      radioBaris(tujuan, indeksTingkat(e.target))?.focus();
+      return;
+    }
+
+    if (e.key === "0" || e.key === "Backspace") {
+      e.preventDefault();
+      ubah(ini.enrollmentId, tpId, null);
+      return;
+    }
+
+    const urutan = TOMBOL_TINGKAT[e.key];
+    const tingkat = urutan === undefined ? undefined : TINGKAT[urutan];
+    if (tingkat === undefined || urutan === undefined) return;
+    e.preventDefault();
+    ubah(ini.enrollmentId, tpId, tingkat);
+    /* Fokus pindah ke anak berikutnya supaya guru bisa mengetik terus seperti mengisi absen. */
+    radioBaris(baris + 1, urutan)?.focus();
+  };
+
+  const sorotBaris = (e: FocusEvent<HTMLDivElement>) => setBarisFokus(indeksBaris(e.target));
+  const lepasSorot = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setBarisFokus(null);
+  };
+
   /**
    * Kirim dulu yang tertunda, baru berpindah: klik terakhir tidak boleh hilang.
+   *
+   * Bila MASIH ada yang tertunda sesudah selesaikan() (jaringan putus atau server menolak),
+   * layar TIDAK berpindah (T-045c): antrean hanya ada di memori, jadi berpindah TP atau semester
+   * membuang isian guru tanpa jejak. Keadaan "gagal" sudah tampil di StatusSimpan, dan pengirim
+   * memasang peringatan sebelum halaman ditutup selama antrean masih berisi.
    *
    * Pindah dari PILIHAN (select) memakai router.replace, bukan push: pilihan memang langsung
    * diterapkan, dan pada select di peramban sungguhan perubahan pilihan sesudah navigasi push
@@ -100,7 +176,11 @@ export function LayarCeklis({
      * Dicopot di sini supaya penanda hanya berarti "layar baru sudah hidup".
      */
     if (penanda.current) delete penanda.current.dataset.ceklisHidup;
-    await selesaikan();
+    const beres = await selesaikan();
+    if (!beres) {
+      if (penanda.current) penanda.current.dataset.ceklisHidup = "ya";
+      return;
+    }
     if (cara === "replace") router.replace(href);
     else router.push(href);
   };
@@ -175,7 +255,7 @@ export function LayarCeklis({
           <Kosong judul={TEKS.ceklisPerTp.anakKosong} keterangan={TEKS.ceklisPerTp.anakKosongKet} />
         ) : (
           <>
-            <div className="hidden lg:block">
+            <div className="hidden lg:block" onKeyDown={papanKetik} onFocusCapture={sorotBaris} onBlurCapture={lepasSorot}>
               <section aria-label={judulTp} className="overflow-hidden rounded-sedang border border-garis bg-kertas">
                 <div className={cn(KOLOM_ANAK, "bg-map py-2 text-keterangan font-semibold text-putih")} aria-hidden="true">
                   <span>{TEKS.ceklisPerTp.kolom.anak}</span>
@@ -185,22 +265,30 @@ export function LayarCeklis({
                     </span>
                   ))}
                 </div>
-                {anak.map((a) => (
-                  <BarisCeklisAnak
+                {anak.map((a, i) => (
+                  <div
                     key={a.enrollmentId}
-                    nama={a.nama}
-                    /*
-                     * Nama grup diberi akhiran "laptop"/"hp": kedua tata letak hidup bersamaan di
-                     * DOM (yang satu disembunyikan CSS), dan radio bergrup nama sama hanya boleh
-                     * punya SATU yang terpilih. Tanpa akhiran, baris HP yang dirender belakangan
-                     * mematikan pilihan di baris laptop, sehingga laptop tampak tidak tersimpan.
-                     */
-                    name={`${a.enrollmentId}-${tpId}-laptop`}
-                    nilai={nilai(a.enrollmentId, tpId)}
-                    onPilih={(t) => ubah(a.enrollmentId, tpId, t)}
-                  />
+                    ref={(el) => {
+                      barisRef.current[i] = el;
+                    }}
+                  >
+                    <BarisCeklisAnak
+                      nama={a.nama}
+                      /*
+                       * Nama grup diberi akhiran "laptop"/"hp": kedua tata letak hidup bersamaan di
+                       * DOM (yang satu disembunyikan CSS), dan radio bergrup nama sama hanya boleh
+                       * punya SATU yang terpilih. Tanpa akhiran, baris HP yang dirender belakangan
+                       * mematikan pilihan di baris laptop, sehingga laptop tampak tidak tersimpan.
+                       */
+                      name={`${a.enrollmentId}-${tpId}-laptop`}
+                      nilai={nilai(a.enrollmentId, tpId)}
+                      onPilih={(t) => ubah(a.enrollmentId, tpId, t)}
+                      sorot={barisFokus === i}
+                    />
+                  </div>
                 ))}
               </section>
+              <p className="mt-2 text-keterangan text-tinta-redup">{TEKS.ceklisPerTp.bantuanPapanKetik}</p>
             </div>
 
             <div className="border-t border-garis bg-kertas lg:hidden">

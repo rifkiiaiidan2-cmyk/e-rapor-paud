@@ -7,16 +7,22 @@ import { Client } from "pg";
 import { tekanPindahTp, tungguCeklisHidup } from "./bantu";
 
 /**
- * Rancangan L05-3 BAGIAN A: layar G3 Ceklis per TP.
+ * Rancangan L05-3 BAGIAN A dan B: layar G3 Ceklis per TP.
  *
  * Yang dibuktikan di sini (nomor mengikuti daftar "Tes" rancangan):
  * 1. /kelas/ceklis mengalihkan guru ke TP pertama kelasnya, dan anak yang sudah keluar tidak tampil.
  * 2. Klik K tersimpan sendiri tanpa tombol Simpan: sesudah "Tersimpan otomatis" dan muat ulang,
  *    K tetap terpilih.
+ * 3. Papan ketik laptop: 3 mengisi K lalu fokus pindah ke anak berikutnya, 1 mengisi KM, panah
+ *    atas kembali ke anak sebelumnya tanpa mengubah nilai, Backspace mengosongkan.
+ * 4. "TP berikutnya" membuka TP kedua dan nomornya ikut berubah.
  * 5. Nilai ceklis terpisah per semester: Semester II kosong, Semester I tetap berisi.
+ * 6. Lebar 375: segmen Kadang/Sering/Konsisten bisa diketuk dan tersimpan.
  * 7. Guru kelas lain membuka URL kelas ini: yang tampil pesan penolakan, bukan isi kelasnya.
  *
- * Papan ketik (3) dan lebar 375 (6) menyusul di sesi B bersama papan ketiknya.
+ * Butir 3 hanya berjalan di proyek laptop dan butir 6 hanya di proyek HP: tata letak yang diuji
+ * memang disembunyikan CSS di lebar yang lain, jadi mengetuknya di proyek yang salah berarti
+ * mengetuk elemen tersembunyi.
  *
  * Data uji hanya data palsu, dibuat langsung di PostgreSQL lalu dihapus lagi.
  */
@@ -26,7 +32,7 @@ nextEnv.loadEnvConfig(resolve(AKAR_APLIKASI, "../.."));
 const URL_DB = process.env.DATABASE_URL ?? "postgres://erapor:erapor@localhost:5432/erapor";
 const SANDI = "ceklis-per-tp-2026";
 
-test.describe("Ceklis per TP (L05-3 bagian A)", () => {
+test.describe("Ceklis per TP (L05-3 bagian A dan B)", () => {
   /*
    * Batas waktu lebih longgar dari bawaan 30 detik: tes ini membuka enam halaman penuh dan
    * memuat ulang dua kali. Server dev menyusun rute dan menjalankan server action saat itu juga,
@@ -191,12 +197,17 @@ test.describe("Ceklis per TP (L05-3 bagian A)", () => {
     ]);
     await db.query("insert into class_teachers (class_id, user_id, role) values ($1, $2, 'wali')", [kelasId, guruId]);
 
-    /* Tiga anak aktif dan satu anak keluar: anak keluar tidak boleh tampil di ceklis. */
-    const anakUji: { nama: string; panggilan: string; status: "aktif" | "keluar" }[] = [
-      { nama: "Arka Wijaya", panggilan: "Arka", status: "aktif" },
-      { nama: "Aulia Rahma", panggilan: "Aulia", status: "aktif" },
-      { nama: "Bima Saputra", panggilan: "Bima", status: "aktif" },
-      { nama: "Citra Lestari", panggilan: "Citra", status: "keluar" },
+    /*
+     * Tiga anak aktif dan satu anak keluar: anak keluar tidak boleh tampil di ceklis.
+     * Enrollment id disimpan per anak karena butir 3 dan 6 memeriksa baris ceklis anak tertentu.
+     */
+    const enrollmentArka = randomUUID();
+    const enrollmentAulia = randomUUID();
+    const anakUji: { nama: string; panggilan: string; status: "aktif" | "keluar"; enrollmentId: string }[] = [
+      { nama: "Arka Wijaya", panggilan: "Arka", status: "aktif", enrollmentId: enrollmentArka },
+      { nama: "Aulia Rahma", panggilan: "Aulia", status: "aktif", enrollmentId: enrollmentAulia },
+      { nama: "Bima Saputra", panggilan: "Bima", status: "aktif", enrollmentId: randomUUID() },
+      { nama: "Citra Lestari", panggilan: "Citra", status: "keluar", enrollmentId: randomUUID() },
     ];
     for (const a of anakUji) {
       const anakId = randomUUID();
@@ -208,7 +219,7 @@ test.describe("Ceklis per TP (L05-3 bagian A)", () => {
       ]);
       await db.query(
         "insert into enrollments (id, institution_id, student_id, class_id, academic_year_id, status) values ($1, $2, $3, $4, $5, $6)",
-        [randomUUID(), lembagaId, anakId, kelasId, tahunId, a.status],
+        [a.enrollmentId, lembagaId, anakId, kelasId, tahunId, a.status],
       );
     }
 
@@ -234,7 +245,10 @@ test.describe("Ceklis per TP (L05-3 bagian A)", () => {
     const grupArka = page.getByRole("radiogroup", { name: new RegExp(`^${namaTampil[0]}`) });
     await ketukTingkat(grupArka, 2);
     await expect(page.getByRole("status").first()).toHaveText(/Tersimpan otomatis/);
-    const tersimpan = await db.query("select level from checklist_entries where semester_id = $1 and node_id = $2", [semester1, tp1]);
+    const tersimpan = await db.query(
+      "select level from checklist_entries where semester_id = $1 and node_id = $2 and enrollment_id = $3",
+      [semester1, tp1, enrollmentArka],
+    );
     expect(tersimpan.rows).toEqual([{ level: "K" }]);
 
     await page.reload({ waitUntil: "networkidle" });
@@ -242,6 +256,40 @@ test.describe("Ceklis per TP (L05-3 bagian A)", () => {
     await expect(
       page.getByRole("radiogroup", { name: new RegExp(`^${namaTampil[0]}`) }).getByRole("radio", { name: "Konsisten" }),
     ).toBeChecked();
+
+    /*
+     * 3. Papan ketik laptop (rancangan keputusan 7). Urutannya: 3 mengisi K untuk anak pertama
+     *    dan fokus pindah ke anak kedua; 1 mengisi KM untuk anak kedua dan fokus pindah ke anak
+     *    ketiga; panah atas kembali ke anak kedua TANPA mengubah nilainya; Backspace
+     *    mengosongkan sel anak kedua.
+     */
+    if (diLaptop) {
+      const grupAulia = page.getByRole("radiogroup", { name: /^Aulia Rahma/ });
+      const grupBima = page.getByRole("radiogroup", { name: /^Bima Saputra/ });
+
+      await grupArka.getByRole("radio", { name: "Konsisten" }).focus();
+      await page.keyboard.press("3");
+      await expect(grupArka.getByRole("radio", { name: "Konsisten" })).toBeChecked();
+      await expect(grupAulia.getByRole("radio", { name: "Konsisten" })).toBeFocused();
+
+      await page.keyboard.press("1");
+      await expect(grupAulia.getByRole("radio", { name: "Kadang Muncul" })).toBeChecked();
+      await expect(grupBima.getByRole("radio", { name: "Kadang Muncul" })).toBeFocused();
+
+      await page.keyboard.press("ArrowUp");
+      await expect(grupAulia.getByRole("radio", { name: "Kadang Muncul" })).toBeFocused();
+      await expect(grupAulia.getByRole("radio", { name: "Kadang Muncul" })).toBeChecked();
+
+      await page.keyboard.press("Backspace");
+      await expect(grupAulia.getByRole("radio", { name: "Kadang Muncul" })).not.toBeChecked();
+
+      await expect(page.getByRole("status").first()).toHaveText(/Tersimpan otomatis/);
+      const kosong = await db.query(
+        "select level from checklist_entries where semester_id = $1 and node_id = $2 and enrollment_id = $3",
+        [semester1, tp1, enrollmentAulia],
+      );
+      expect(kosong.rows).toEqual([{ level: null }]);
+    }
 
     /* 4. "TP berikutnya" membuka TP kedua dan nomornya ikut berubah. */
     await tekanPindahTp(page, "TP berikutnya", new RegExp(`/kelas/${kelasId}/ceklis/${tp2}`));
@@ -270,6 +318,26 @@ test.describe("Ceklis per TP (L05-3 bagian A)", () => {
     await expect(
       page.getByRole("radiogroup", { name: new RegExp(`^${namaTampil[0]}`) }).getByRole("radio", { name: "Konsisten" }),
     ).toBeChecked();
+
+    /*
+     * 6. Lebar 375: segmen Kadang/Sering/Konsisten di HP bisa diketuk dan tersimpan.
+     *    ButirCeklisAnakHP memberi nama radiogroup dengan nama panggilan anak ("Aulia").
+     */
+    if (!diLaptop) {
+      const grupAuliaHp = page.getByRole("radiogroup", { name: /^Aulia/ });
+      await expect(grupAuliaHp).toBeVisible();
+      await ketukTingkat(grupAuliaHp, 1);
+      await expect(page.getByRole("status").first()).toHaveText(/Tersimpan otomatis/);
+      const tersimpanHp = await db.query(
+        "select level from checklist_entries where semester_id = $1 and node_id = $2 and enrollment_id = $3",
+        [semester1, tp1, enrollmentAulia],
+      );
+      expect(tersimpanHp.rows).toEqual([{ level: "SM" }]);
+
+      await page.reload({ waitUntil: "networkidle" });
+      await tungguCeklisHidup(page);
+      await expect(page.getByRole("radiogroup", { name: /^Aulia/ }).getByRole("radio", { name: "Sering" })).toBeChecked();
+    }
 
     /* 7. Guru kelas lain membuka URL kelas ini: ditolak, bukan isi kelasnya. */
     await masuk(page, emailGuruLain);

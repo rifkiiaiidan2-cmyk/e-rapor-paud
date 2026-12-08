@@ -239,7 +239,7 @@ HP
 
 - Laptop: KepalaLaptop (judul = teks TP, sub = "Jati Diri, D.I ... TP 4 dari 11"), lalu `TabelData` berkolom Anak | Tingkat, isi tiap baris memakai tiga radio seperti `BarisCeklis` (buat varian `BarisCeklisAnak` di components/ui bila diperlukan: kolom kiri nama anak, bukan teks TP). Bilah bawah: [TP sebelumnya] (kedua) dan [TP berikutnya] (utama).
 - HP: KepalaHP (judul = "TP 4 dari 11", sub = sub-elemen), teks TP sebagai `<h2>` di atas daftar, lalu daftar anak dengan segmen yang sama seperti `ButirCeklisHP` (teks = nama anak). Tautan teks "Isi yang kosong dengan SM" di bawah daftar, dengan Toast "Urungkan".
-- Papan ketik di laptop: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah anak (lihat PRD bagian Ceklis).
+- Papan ketik di laptop: 1 = KM, 2 = SM, 3 = K (lalu fokus pindah ke anak berikutnya), 0 atau Backspace mengosongkan sel, panah atas/bawah pindah anak, panah kiri/kanan seperti bawaan radio. Baris yang sedang difokus disorot `bg-pita-muda`; teks bantuannya di bawah tabel (lihat PRD bagian Ceklis).
 
 ### 7.4 G4 Cek dan ajukan (guru)
 
