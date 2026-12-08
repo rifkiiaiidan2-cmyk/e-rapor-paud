@@ -19,9 +19,9 @@ import { FormTahunAjaran } from "./formulir";
  * Kedua semester dikirim eksplisit ke buatTahunAjaran (layanan menerima rentang semester
  * pilihan layar); bila dikosongkan, layanan membagi dua tahun ajaran sama panjang.
  *
- * "Batas guru mengajukan rapor" ditampilkan sesuai gambar A6, tetapi pilihannya BELUM dikirim ke
- * server: skema academic_years belum punya kolomnya. Alasan itu ditulis di catatan bawah formulir
- * (batasBelumDipakai) dan di laporan, bukan disembunyikan.
+ * Layar ini SENGAJA berbeda dari gambar A6: bidang "Batas guru mengajukan rapor" dibuang pemilik
+ * produk (keputusan 2026-12-08, butir tinjauan T-030). Tidak ada tenggat pengajuan rapor di
+ * aplikasi, jadi gambar acuan yang masih memuatnya kalah oleh keputusan itu.
  */
 export default async function HalamanTahunAjaranBaru() {
   const ctx = await konteksSesi();

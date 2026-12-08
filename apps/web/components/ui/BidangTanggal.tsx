@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { FieldLabelBingkai, KOTAK_KONTROL } from "./Formulir";
+import { BingkaiBidang, KOTAK_KONTROL } from "./Formulir";
 import { cn } from "@/lib/cn";
 
 /**
@@ -48,7 +48,7 @@ export function BidangTanggal({
   }
 
   return (
-    <FieldLabelBingkai id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+    <BingkaiBidang id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
       <div className="flex items-center gap-2">
         <input
           id={id}
@@ -86,7 +86,7 @@ export function BidangTanggal({
           className="sr-only"
         />
       </div>
-    </FieldLabelBingkai>
+    </BingkaiBidang>
   );
 }
 

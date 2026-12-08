@@ -1,7 +1,17 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { auditLogs, account, invitation, member, organization, user } from "@/db/schema";
-import { buatPengguna, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
+import { auditLogs, account, classTeachers, classes, invitation, invitationClasses, member, organization, user } from "@/db/schema";
+import {
+  buatKelasUji,
+  buatLembagaUji,
+  buatPengguna,
+  buatTahunAjaranUji,
+  dbSiap,
+  jadikanAnggotaUji,
+  konteksUji,
+  kosongkanDb,
+  siapkanDb,
+} from "@/db/uji";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
@@ -348,6 +358,159 @@ describe.skipIf(!dbSiap)("pendaftaran lewat undangan", () => {
     const undanganId = await siapkanUndangan();
     await daftarLewatUndangan({ undanganId, nama: "Guru Baru", kataSandi: SANDI });
     expect((await bacaUndanganUntukLayar(undanganId)).status).toBe("sudahDipakai");
+  });
+});
+
+/**
+ * T-025: undangan membawa kelas + peran, dan guru yang menerimanya langsung masuk kelas itu.
+ *
+ * Sebelum perbaikan ini dialog A5 meminta admin memilih "Peran di kelas ini", tetapi pilihannya
+ * tidak pernah sampai ke server: guru masuk lembaga tanpa kelas.
+ */
+describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () => {
+  const SANDI = "sandi-guru-2026";
+  let lembaga: string;
+  let adminId: string;
+  let kelasId: string;
+
+  beforeAll(async () => {
+    await siapkanDb();
+  });
+
+  beforeEach(async () => {
+    await kosongkanDb();
+    lembaga = await buatLembagaUji("KB Tunas Melati");
+    adminId = await buatPengguna("admin@contoh.invalid", "Admin Uji");
+    await jadikanAnggotaUji(lembaga, adminId, "admin,kepala_satuan");
+    const tahun = await buatTahunAjaranUji(lembaga);
+    kelasId = await buatKelasUji(lembaga, tahun.id, "Kelompok B");
+  });
+
+  function konteksAdminLembaga(): Konteks {
+    return konteksUji({
+      pengguna: { id: adminId, email: "admin@contoh.invalid", nama: "Admin Uji" },
+      peran: ["admin", "kepala_satuan"],
+      institutionId: lembaga,
+    });
+  }
+
+  /** Guru lain yang sudah menjadi wali kelas itu (untuk keadaan "wali sudah terisi"). */
+  async function isiWaliKelas(): Promise<string> {
+    const waliLama = await buatPengguna(undefined, "Wali Lama");
+    await jadikanAnggotaUji(lembaga, waliLama, "guru");
+    await db.insert(classTeachers).values({ classId: kelasId, userId: waliLama, role: "wali" });
+    return waliLama;
+  }
+
+  it("undangan sebagai guru kelas membuat guru menjadi wali kelas itu setelah diterima", async () => {
+    const dibuat = await undangGuru(konteksAdminLembaga(), {
+      email: "guru@contoh.invalid",
+      classId: kelasId,
+      peran: "wali",
+    });
+    expect(dibuat.ok).toBe(true);
+    if (!dibuat.ok) return;
+    expect(dibuat.data.kelas).toBe("Kelompok B");
+    expect(dibuat.data.peran).toBe("wali");
+
+    /* Penunjukannya tersimpan di tabel pendamping, bukan di tabel invitation milik Better Auth. */
+    const [penunjukan] = await db
+      .select()
+      .from(invitationClasses)
+      .where(eq(invitationClasses.invitationId, dibuat.data.id));
+    expect(penunjukan?.classId).toBe(kelasId);
+    expect(penunjukan?.role).toBe("wali");
+
+    const hasil = await daftarLewatUndangan({ undanganId: dibuat.data.id, nama: "Guru Baru", kataSandi: SANDI });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+    expect(hasil.data.kelas).toEqual({ classId: kelasId, peran: "wali", diturunkan: false });
+
+    const [penugasan] = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
+    expect(penugasan?.userId).toBe(hasil.data.userId);
+    expect(penugasan?.role).toBe("wali");
+
+    const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
+    expect(audit?.data).toMatchObject({ kelasId, peranKelas: "wali", peranKelasDiturunkan: false });
+  });
+
+  it("mengundang guru kelas ke kelas yang sudah berwali ditolak, tanpa membuat undangan", async () => {
+    await isiWaliKelas();
+
+    const hasil = await undangGuru(konteksAdminLembaga(), {
+      email: "guru@contoh.invalid",
+      classId: kelasId,
+      peran: "wali",
+    });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) {
+      expect(hasil.code).toBe("CONFLICT");
+      expect(hasil.message).toContain("sudah punya guru kelas");
+    }
+    expect(await db.select().from(invitation)).toHaveLength(0);
+
+    /* Guru pendamping tetap boleh diundang ke kelas yang sudah berwali. */
+    const pendamping = await undangGuru(konteksAdminLembaga(), {
+      email: "pendamping@contoh.invalid",
+      classId: kelasId,
+      peran: "pendamping",
+    });
+    expect(pendamping.ok).toBe(true);
+  });
+
+  it("kelas lembaga lain ditolak FORBIDDEN", async () => {
+    const lembagaLain = await buatLembagaUji("KB B");
+    const tahunLain = await buatTahunAjaranUji(lembagaLain);
+    const kelasLain = await buatKelasUji(lembagaLain, tahunLain.id, "Kelompok A");
+
+    const hasil = await undangGuru(konteksAdminLembaga(), {
+      email: "guru@contoh.invalid",
+      classId: kelasLain,
+      peran: "pendamping",
+    });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
+    expect(await db.select().from(invitation)).toHaveLength(0);
+    expect(await db.select().from(invitationClasses)).toHaveLength(0);
+    expect(await db.select().from(classTeachers)).toHaveLength(0);
+    /* Kelas lembaga lain tetap ada, tidak tersentuh. */
+    expect((await db.select().from(classes)).map((c) => c.id)).toContain(kelasLain);
+  });
+
+  it("kelas keburu berwali selama undangan berlaku: guru masuk sebagai pendamping dan dicatat", async () => {
+    const dibuat = await undangGuru(konteksAdminLembaga(), {
+      email: "guru@contoh.invalid",
+      classId: kelasId,
+      peran: "wali",
+    });
+    if (!dibuat.ok) throw new Error(dibuat.message);
+
+    /* Tujuh hari undangan berlaku: kelasnya mendapat wali lain sebelum tautannya dibuka. */
+    await isiWaliKelas();
+
+    const hasil = await daftarLewatUndangan({ undanganId: dibuat.data.id, nama: "Guru Baru", kataSandi: SANDI });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+    expect(hasil.data.kelas).toEqual({ classId: kelasId, peran: "pendamping", diturunkan: true });
+
+    const baris = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
+    expect(baris.filter((b) => b.role === "wali")).toHaveLength(1);
+    expect(baris.find((b) => b.userId === hasil.data.userId)?.role).toBe("pendamping");
+
+    const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
+    expect(audit?.data).toMatchObject({ peranKelas: "pendamping", peranKelasDiturunkan: true });
+  });
+
+  it("undangan tanpa kelas tidak membuat penugasan apa pun", async () => {
+    const dibuat = await undangGuru(konteksAdminLembaga(), { email: "guru@contoh.invalid" });
+    if (!dibuat.ok) throw new Error(dibuat.message);
+    expect(dibuat.data.kelas).toBeNull();
+    expect(dibuat.data.peran).toBeNull();
+
+    const hasil = await daftarLewatUndangan({ undanganId: dibuat.data.id, nama: "Guru Baru", kataSandi: SANDI });
+    expect(hasil.ok).toBe(true);
+    if (hasil.ok) expect(hasil.data.kelas).toBeNull();
+    expect(await db.select().from(classTeachers)).toHaveLength(0);
   });
 });
 

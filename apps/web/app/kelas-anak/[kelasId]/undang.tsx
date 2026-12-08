@@ -16,16 +16,17 @@ import { undangGuruAction } from "@/server/actions/undangan";
  * Email guru (wajib) → Nama guru (boleh kosong) → Peran di kelas ini (dua pilihan),
  * lalu [Batal] [Kirim undangan].
  *
- * Alur server sesudah undangan dibuat:
- * 1. undangGuruAction membuat undangan 7 hari dan mengembalikan tautannya (email belum aktif,
- *    lihat catatan di dalam dialog: tautan disalin dan dikirim sendiri).
- * 2. Bila guru itu sudah anggota lembaga, undangan tidak dibuat (CONFLICT). Undangan yang baru
- *    dibuat menunjuk akun BARU, jadi penugasan wali/pendamping baru berlaku setelah guru menerima
- *    undangannya. Sampai langkah itu ada, dialog hanya mengirim undangan; penugasan wali kelas
- *    diatur aturWaliKelas (waliUserId + pendampingUserIds) begitu guru sudah menjadi anggota.
+ * Alur server sesudah undangan dibuat (butir tinjauan T-025):
+ * 1. undangGuruAction membuat undangan 7 hari, MENYIMPAN kelas + peran pilihannya, dan
+ *    mengembalikan tautannya (email belum aktif, lihat catatan di dalam dialog: tautan disalin
+ *    dan dikirim sendiri).
+ * 2. Saat guru menerima tautannya, akun, keanggotaan, dan baris class_teachers ditulis dalam satu
+ *    transaksi: guru itu langsung menjadi wali atau pendamping kelas ini.
+ * 3. Bila guru sudah anggota lembaga, undangan tidak dibuat (CONFLICT); penugasannya diatur
+ *    lewat dialog "Atur guru kelas" di A2, bukan lewat undangan.
  *
- * Peran "Guru kelas" hanya ditampilkan sebagai pilihan saat kelas belum punya wali: satu kelas
- * tepat satu wali (T-020), jadi pilihan itu dinonaktifkan bila wali sudah ada.
+ * Peran "Guru kelas" hanya bisa dipilih saat kelas belum punya wali: satu kelas tepat satu wali
+ * (T-020). Pilihan itu dinonaktifkan bila wali sudah ada, dan server menolaknya juga (CONFLICT).
  */
 export function DialogUndangGuru({
   kelasId,
@@ -41,7 +42,7 @@ export function DialogUndangGuru({
   const [email, setEmail] = useState("");
   const [nama, setNama] = useState("");
   const [peran, setPeran] = useState<"wali" | "pendamping">(waliTerisi ? "pendamping" : "wali");
-  const [galat, setGalat] = useState<{ email?: string; umum?: string }>({});
+  const [galat, setGalat] = useState<{ email?: string; peran?: string; umum?: string }>({});
   const [memuat, setMemuat] = useState(false);
   const [selesai, setSelesai] = useState<HasilUndangan | null>(null);
   const [tersalin, setTersalin] = useState(false);
@@ -66,12 +67,20 @@ export function DialogUndangGuru({
     }
     setGalat({});
     setMemuat(true);
-    const hasil = await undangGuruAction({ email: isiEmail, nama: nama.trim() || undefined });
+    /* T-025: kelas dan peran ikut dikirim, supaya guru langsung masuk kelas ini. */
+    const hasil = await undangGuruAction({
+      email: isiEmail,
+      nama: nama.trim() || undefined,
+      classId: kelasId,
+      peran,
+    });
     setMemuat(false);
 
     if (!hasil.ok) {
-      /* Galat per bidang (Zod) masuk ke bidang email; sisanya jadi catatan bahaya. */
-      setGalat({ email: hasil.fields?.email, umum: hasil.fields?.email ? undefined : hasil.message });
+      /* Galat per bidang (Zod) masuk ke bidangnya; sisanya jadi catatan bahaya. */
+      const bidang = { email: hasil.fields?.email, peran: hasil.fields?.peran };
+      const adaBidang = Boolean(bidang.email || bidang.peran);
+      setGalat({ ...bidang, umum: adaBidang ? undefined : hasil.message });
       return;
     }
     setSelesai(hasil.data);
@@ -119,7 +128,8 @@ export function DialogUndangGuru({
     >
       {selesai ? (
         <div className="flex flex-col gap-3">
-          <Catatan ragam="berhasil">{TEKS.undangGuru.berhasil(selesai.email)}</Catatan>
+          <Catatan ragam="berhasil">{TEKS.undangGuru.berhasil(selesai.email, selesai.kelas, selesai.peran)}</Catatan>
+          {selesai.kelas && <p className="text-kecil text-tinta-redup">{TEKS.undangGuru.berhasilKelas(selesai.kelas)}</p>}
           <div className="flex flex-col gap-1">
             <p className="font-semibold">{TEKS.undangGuru.labelTautan}</p>
             <p className="break-all rounded-sedang border border-garis-kontrol bg-latar px-3 py-2 text-kecil">{selesai.tautan}</p>
@@ -185,6 +195,11 @@ export function DialogUndangGuru({
               })}
             </div>
             <p className="text-kecil text-tinta-redup">{TEKS.undangGuru.bantuanPeran}</p>
+            {galat.peran && (
+              <p role="alert" className="text-kecil font-semibold text-bahaya">
+                {galat.peran}
+              </p>
+            )}
           </fieldset>
           <p className="text-kecil text-tinta-redup">{TEKS.undangGuru.catatanEmail}</p>
         </form>

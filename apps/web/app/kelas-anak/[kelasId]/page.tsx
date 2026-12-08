@@ -15,6 +15,7 @@ import { konteksSesi } from "@/server/sesi";
 import { menuPeran } from "@/lib/menu";
 import { semesterBerjalan } from "@/lib/semester";
 import { TEKS } from "@/messages/id";
+import { DialogAturGuru } from "./atur-guru";
 import { DialogUndangGuru } from "./undang";
 
 /**
@@ -118,7 +119,11 @@ export default async function HalamanDetailKelas({ params }: { params: Promise<{
               : undefined
           }
           kanan={
-            <DialogUndangGuru kelasId={kelas.data.id} namaKelas={kelas.data.nama} waliTerisi={kelas.data.wali !== null} />
+            <div className="flex flex-wrap gap-2.5">
+              {/* T-026: menugaskan guru yang sudah menjadi anggota lembaga. */}
+              <DialogAturGuru kelas={kelas.data} />
+              <DialogUndangGuru kelasId={kelas.data.id} namaKelas={kelas.data.nama} waliTerisi={kelas.data.wali !== null} />
+            </div>
           }
         />
 

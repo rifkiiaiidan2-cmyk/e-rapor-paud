@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowUpNarrowWide, CalendarPlus, ChevronRight } from "lucide-react";
 import { BarisDaftar } from "@/components/ui/BarisDaftar";
 import { BilahKuota } from "@/components/ui/BilahKuota";
 import { Kosong, TabelData } from "@/components/ui/Formulir";
@@ -12,9 +13,12 @@ import { DialogBuatKelas } from "./buat-kelas";
 /**
  * Bagian tampilan layar A1 Kelas dan anak (DESIGN.md 7.8).
  *
- * KepalaA1 memuat tiga hal yang berdiri sendiri: baris remah + dua tombol kanan (Tahun ajaran
- * baru, Naik kelompok), pemilih tahun ajaran, dan bilah kuota. Judul halaman memakai KepalaLaptop
- * di page.tsx, jadi komponen ini hanya mengisi baris alat di bawahnya.
+ * Susunan kepala mengikuti gambar A1 (butir tinjauan T-027): baris remah dengan SATU tombol
+ * utama "Tambah kelas" di kanan, lalu judul, lalu baris saring berisi pemilih tahun ajaran,
+ * bilah kuota, dan di ujung kanan tombol "Tahun ajaran baru" + "Naik kelompok". Sebelumnya kedua
+ * tombol itu menempel di baris remah dan "Tambah kelas" bukan tombol utama.
+ *
+ * Judul halaman memakai KepalaLaptop di page.tsx, jadi komponen ini hanya mengisi baris alat.
  *
  * DaftarKelas: di laptop TabelData (kolom Kelas, Kelompok usia, Guru, Anak, Kemajuan rapor);
  * di HP satu baris per kelas, karena kolom terakhir tabel selalu terpotong di 375px.
@@ -51,22 +55,18 @@ export function KepalaA1({
     <div className="hidden lg:block">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-garis bg-kertas px-7 py-3.5">
         <Remah item={[{ label: TEKS.menu.kelasDanAnak }]} />
+        {/*
+          Satu tombol utama layar ini: Tambah kelas (satu dialog dua bidang, tahun ajarannya yang
+          sedang dibuka). Tahun ajaran baru dan Naik kelompok pindah ke baris saring di bawah.
+        */}
         <div className="ml-auto flex flex-wrap gap-2.5">
-          {/* Tambah kelas: satu dialog dua bidang, tahun ajarannya yang sedang dibuka. */}
-          <DialogBuatKelas academicYearId={terpilih?.id ?? null} namaTahun={terpilih?.nama ?? ""} />
-          <TautanTombol href="/kelas-anak/tahun-ajaran/baru" ragam="kedua">
-            {TEKS.kelasAnak.tombolTahunAjaranBaru}
-          </TautanTombol>
           {/*
-            Naik kelompok (A8) belum dibangun; tombolnya ditampilkan nonaktif dengan alasan
-            di catatan bawah daftar (DESIGN.md 8: sebut apa yang bisa dilakukan).
+            Saat belum ada kelas sama sekali, tombol utamanya ada di keadaan kosong di bawah
+            ("Buat kelas"), jadi kepala layar tidak mengulanginya: satu layar satu tombol utama.
           */}
-          <span
-            aria-disabled="true"
-            className="inline-flex min-h-sentuh cursor-not-allowed items-center justify-center gap-2 rounded-sedang border border-garis-kontrol bg-kertas px-4 font-semibold text-tinta opacity-45"
-          >
-            {TEKS.kelasAnak.tombolNaikKelompok}
-          </span>
+          {kelas.length > 0 && (
+            <DialogBuatKelas academicYearId={terpilih?.id ?? null} namaTahun={terpilih?.nama ?? ""} ragam="utama" />
+          )}
         </div>
       </div>
 
@@ -85,6 +85,23 @@ export function KepalaA1({
       <div className="flex flex-wrap items-start gap-x-6 gap-y-4 px-7 pb-5">
         <PilihTahun tahun={tahun} terpilih={terpilih} />
         <KuotaKelas kuota={kuota} jumlahAnak={jumlahAnak} />
+        <div className="ml-auto flex flex-wrap gap-2.5">
+          <TautanTombol href="/kelas-anak/tahun-ajaran/baru" ragam="kedua">
+            <CalendarPlus aria-hidden="true" className="size-4" />
+            {TEKS.kelasAnak.tombolTahunAjaranBaru}
+          </TautanTombol>
+          {/*
+            Naik kelompok (A8) belum dibangun; tombolnya ditampilkan nonaktif dengan alasan
+            di catatan bawah daftar (DESIGN.md 8: sebut apa yang bisa dilakukan).
+          */}
+          <span
+            aria-disabled="true"
+            className="inline-flex min-h-sentuh cursor-not-allowed items-center justify-center gap-2 rounded-sedang border border-garis-kontrol bg-kertas px-4 font-semibold text-tinta opacity-45"
+          >
+            <ArrowUpNarrowWide aria-hidden="true" className="size-4" />
+            {TEKS.kelasAnak.tombolNaikKelompok}
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -177,7 +194,11 @@ export function DaftarKelas({
   if (kelas.length === 0) {
     return (
       <div className="px-4 pb-8 lg:px-7">
-        {/* Keadaan kosong wajib punya satu aksi (DESIGN.md 8): buat kelas pertama di tahun ini. */}
+        {/*
+          Keadaan kosong wajib punya satu aksi (DESIGN.md 8): buat kelas pertama di tahun ini.
+          Inilah tombol utama layar saat belum ada kelas; di HP kepala layar memang tidak tampil,
+          jadi aksi ini yang terlihat.
+        */}
         <Kosong
           judul={TEKS.kelasAnak.kelasKosong}
           keterangan={TEKS.kelasAnak.kelasKosongKet}
@@ -192,10 +213,11 @@ export function DaftarKelas({
       {/* Laptop: tabel. Kemajuan rapor belum punya angka sampai tabel reports ada (langkah 5). */}
       <div className="hidden px-7 pb-6 lg:block">
         {/*
-          Nama kelas sendiri yang menjadi tautan ke A2, jadi tidak ada kolom panah terpisah:
-          kolom tabel persis lima seperti gambar A1 (Kelas, Kelompok usia, Guru, Anak, Kemajuan).
+          Kolom isi persis lima seperti gambar A1 (Kelas, Kelompok usia, Guru, Anak, Kemajuan),
+          ditambah kolom tanda panah di ujung kanan: kepala kolomnya kosong karena panah itu
+          penanda "baris bisa dibuka", bukan data (butir tinjauan T-027d).
         */}
-        <TabelData judul={TEKS.kelasAnak.judul} kolom={Object.values(TEKS.kelasAnak.kolom)}>
+        <TabelData judul={TEKS.kelasAnak.judul} kolom={[...Object.values(TEKS.kelasAnak.kolom), ""]}>
           {kelas.map((k) => {
             const guru = namaGuru(k);
             return (
@@ -209,6 +231,9 @@ export function DaftarKelas({
                 <td className={guru.kosong ? "text-perhatian" : undefined}>{guru.teks}</td>
                 <td className="angka">{k.jumlahAnak}</td>
                 <td className="text-kecil text-tinta-redup">{TEKS.kelasAnak.belumAdaRapor}</td>
+                <td className="w-10 text-tinta-redup">
+                  <ChevronRight aria-hidden="true" className="ml-auto size-4" />
+                </td>
               </tr>
             );
           })}

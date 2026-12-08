@@ -17,8 +17,9 @@ import { buatTahunAjaranAction } from "@/server/actions/akademik";
  * Tanggal memakai BidangTanggal (ketikan dd/mm/yyyy + pemilih kalender), bukan masukan tanggal
  * bawaan, supaya bentuknya bahasa Indonesia dan tidak melebar di HP.
  *
- * "Batas guru mengajukan rapor" DITAMPILKAN NONAKTIF: skema academic_years belum punya kolomnya,
- * jadi bidang itu tidak seolah-olah tersimpan. Alasannya terbaca di bantuan bidang.
+ * Bidang "Batas guru mengajukan rapor" yang ada di gambar A6 SENGAJA TIDAK ADA di sini: pemilik
+ * produk membuangnya (keputusan 2026-12-08, butir tinjauan T-030). Aplikasi tidak punya tenggat
+ * pengajuan rapor, jadi jangan menambah kolom batas pengajuan di academic_years atau semesters.
  *
  * Galat per bidang muncul di bawah bidangnya; galat dari server yang tidak menyebut bidang
  * ditampilkan sebagai Catatan ragam="bahaya" di atas formulir (DESIGN.md 9).
@@ -84,9 +85,6 @@ export function FormTahunAjaran({ kurikulum }: { kurikulum: VersiUntukLembaga[] 
     router.push(`/kelas-anak?tahun=${hasil.data.id}`);
   }
 
-  /** Pilihan batas pengajuan; dinonaktifkan karena belum disimpan server. */
-  const pilihanBatas = TEKS.tahunAjaranBaru.batasAjukan.map((b) => ({ nilai: b.minggu, label: b.label }));
-
   return (
     <form onSubmit={kirim} className="flex max-w-3xl flex-col gap-4" noValidate>
       {galatServer && <Catatan ragam="bahaya">{galatServer}</Catatan>}
@@ -121,13 +119,6 @@ export function FormTahunAjaran({ kurikulum }: { kurikulum: VersiUntukLembaga[] 
             galat={galat.selesai1}
           />
         </div>
-        <BidangPilih
-          label={TEKS.tahunAjaranBaru.labelBatasAjukan}
-          bantuan={TEKS.tahunAjaranBaru.batasBelumDipakai}
-          defaultValue="2"
-          disabled
-          pilihan={pilihanBatas}
-        />
       </KelompokBidang>
 
       <KelompokBidang judul={TEKS.tahunAjaranBaru.kelompokSemesterII}>
@@ -147,13 +138,6 @@ export function FormTahunAjaran({ kurikulum }: { kurikulum: VersiUntukLembaga[] 
             galat={galat.selesai2}
           />
         </div>
-        <BidangPilih
-          label={TEKS.tahunAjaranBaru.labelBatasAjukan}
-          bantuan={TEKS.tahunAjaranBaru.batasBelumDipakai}
-          defaultValue="2"
-          disabled
-          pilihan={pilihanBatas}
-        />
       </KelompokBidang>
 
       <KelompokBidang judul={TEKS.tahunAjaranBaru.kelompokKerangka}>

@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
-import { account, invitation, member, organization, user } from "@/db/schema";
+import { account, classTeachers, classes, invitation, invitationClasses, member, organization, user } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
-import { db as dbBawaan, type BasisData } from "@/server/db";
+import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
 import { bacaPeran, tulisPeran } from "@/server/peran";
-import { lembagaAktif } from "@/server/scoped";
+import { lembagaAktif, milikLembaga, wajibKelasTerlihat } from "@/server/scoped";
 import { TEKS } from "@/messages/id";
 
 /**
@@ -25,6 +25,10 @@ export const MASA_BERLAKU_UNDANGAN_HARI = 7;
 export const SkemaUndangGuru = z.object({
   email: z.string().trim().toLowerCase().email(),
   nama: z.string().trim().min(2).max(120).optional(),
+  /** Kelas tempat guru langsung ditempatkan (T-025). Kosong = undangan tanpa kelas. */
+  classId: z.string().uuid().optional(),
+  /** Peran guru DI KELAS itu; bawaan "pendamping" bila tidak disebut. */
+  peran: z.enum(["wali", "pendamping"]).optional(),
 });
 
 export const SkemaTerimaUndangan = z.object({
@@ -36,9 +40,21 @@ export interface HasilUndangan {
   email: string;
   tautan: string;
   kedaluwarsa: Date;
+  /** Nama kelas yang ditunjuk undangan, null bila undangan tanpa kelas (T-025). */
+  kelas: string | null;
+  /** Peran guru di kelas itu, null bila undangan tanpa kelas. */
+  peran: "wali" | "pendamping" | null;
 }
 
-/** Membuat undangan guru. Hanya admin lembaga dan kepala satuan. */
+/**
+ * Membuat undangan guru. Hanya admin lembaga dan kepala satuan.
+ *
+ * Sejak T-025 undangan boleh MENUNJUK KELAS sekaligus: kelasnya diperiksa milik lembaga di sesi
+ * (wajibKelasTerlihat) dan peran "wali" ditolak bila kelas itu sudah punya wali, karena satu
+ * kelas tepat satu wali (T-020). Penunjukannya disimpan di tabel pendamping invitation_classes
+ * dan baru berlaku saat undangan diterima (daftarLewatUndangan / terimaUndangan), sebab akun
+ * gurunya belum ada sebelum itu.
+ */
 export async function undangGuru(
   ctx: Konteks,
   input: z.infer<typeof SkemaUndangGuru>,
@@ -49,6 +65,31 @@ export async function undangGuru(
     const institutionId = lembagaAktif(ctx);
     const penggunaId = ctx.pengguna?.id ?? lempar(galat("FORBIDDEN", TEKS.galat.belumMasuk));
     const isi = SkemaUndangGuru.parse(input);
+    const peranKelas: "wali" | "pendamping" = isi.peran ?? "pendamping";
+
+    /* Kelas yang ditunjuk harus milik lembaga di sesi; kelas lembaga lain dijawab FORBIDDEN. */
+    let namaKelas: string | null = null;
+    if (isi.classId) {
+      await wajibKelasTerlihat(ctx, isi.classId, db);
+      const [kelas] = await db
+        .select({ nama: classes.name })
+        .from(classes)
+        .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
+      if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+      namaKelas = kelas.nama;
+
+      if (peranKelas === "wali") {
+        const [waliAda] = await db
+          .select({ userId: classTeachers.userId })
+          .from(classTeachers)
+          .where(and(eq(classTeachers.classId, isi.classId), eq(classTeachers.role, "wali")));
+        if (waliAda) {
+          lempar(
+            galat("CONFLICT", TEKS.galat.waliKelasSudahAda(namaKelas), { peran: TEKS.galat.waliKelasSudahAda(namaKelas) }),
+          );
+        }
+      }
+    }
 
     /* Sudah menjadi anggota? Jangan kirim undangan kedua. */
     const [anggota] = await db
@@ -75,17 +116,30 @@ export async function undangGuru(
     const id = randomUUID();
     const kedaluwarsa = new Date(Date.now() + MASA_BERLAKU_UNDANGAN_HARI * 24 * 60 * 60 * 1000);
 
-    await db.insert(invitation).values({
-      id,
-      organizationId: institutionId,
-      email: isi.email,
-      role: "guru",
-      status: "pending",
-      expiresAt: kedaluwarsa,
-      inviterId: penggunaId,
+    await db.transaction(async (tx) => {
+      await tx.insert(invitation).values({
+        id,
+        organizationId: institutionId,
+        email: isi.email,
+        role: "guru",
+        status: "pending",
+        expiresAt: kedaluwarsa,
+        inviterId: penggunaId,
+      });
+      /* Penunjukan kelas disimpan terpisah dari tabel Better Auth (lihat invitation_classes). */
+      if (isi.classId) {
+        await tx.insert(invitationClasses).values({ invitationId: id, classId: isi.classId, role: peranKelas });
+      }
     });
 
-    return { id, email: isi.email, tautan: `/undangan/${id}`, kedaluwarsa };
+    return {
+      id,
+      email: isi.email,
+      tautan: `/undangan/${id}`,
+      kedaluwarsa,
+      kelas: namaKelas,
+      peran: isi.classId ? peranKelas : null,
+    };
   });
 }
 
@@ -148,6 +202,55 @@ export async function bacaUndanganUntukLayar(token: string, db: BasisData = dbBa
 }
 
 /* ------------------------------------------------------------------ *
+ * T-025: guru yang menerima undangan langsung masuk kelas yang ditunjuk
+ * ------------------------------------------------------------------ */
+
+export interface PenempatanKelas {
+  classId: string;
+  /** peran yang akhirnya dipakai: bisa turun dari wali menjadi pendamping */
+  peran: "wali" | "pendamping";
+  /** true bila undangan meminta wali tetapi kelasnya sudah berwali saat diterima */
+  diturunkan: boolean;
+}
+
+/**
+ * Menautkan guru yang baru diterima ke kelas pada undangannya (T-025), di transaksi yang sama
+ * dengan pembuatan akun/keanggotaan.
+ *
+ * Aturan yang dijaga: satu kelas tepat satu wali (T-020). Undangan berlaku 7 hari, jadi kelasnya
+ * bisa keburu mendapat wali lain. Bila itu terjadi, guru tetap masuk sebagai pendamping (hak
+ * isinya sama) dan penurunannya dicatat di audit oleh pemanggil — bukan gagal, karena menolak
+ * keanggotaan hanya gara-gara wali sudah terisi akan membingungkan guru yang sudah menerima
+ * tautan.
+ */
+async function tautkanGuruKeKelas(
+  tx: PangkalanData,
+  undanganId: string,
+  userId: string,
+): Promise<PenempatanKelas | null> {
+  const [penunjukan] = await tx
+    .select({ classId: invitationClasses.classId, role: invitationClasses.role })
+    .from(invitationClasses)
+    .where(eq(invitationClasses.invitationId, undanganId));
+  if (!penunjukan) return null;
+
+  const [waliAda] = await tx
+    .select({ userId: classTeachers.userId })
+    .from(classTeachers)
+    .where(and(eq(classTeachers.classId, penunjukan.classId), eq(classTeachers.role, "wali")));
+  const diminta: "wali" | "pendamping" = penunjukan.role === "wali" ? "wali" : "pendamping";
+  const peran: "wali" | "pendamping" = diminta === "wali" && waliAda && waliAda.userId !== userId ? "pendamping" : diminta;
+
+  await tx
+    .insert(classTeachers)
+    .values({ classId: penunjukan.classId, userId, role: peran })
+    /* Sudah ditugaskan sebelumnya (mis. undangan diulang): jangan gandakan barisnya. */
+    .onConflictDoUpdate({ target: [classTeachers.classId, classTeachers.userId], set: { role: peran } });
+
+  return { classId: penunjukan.classId, peran, diturunkan: diminta !== peran };
+}
+
+/* ------------------------------------------------------------------ *
  * T-016: akun guru lahir dari tautan undangan, bukan pendaftaran bebas
  * ------------------------------------------------------------------ */
 
@@ -162,6 +265,8 @@ export interface HasilDaftarUndangan {
   userId: string;
   email: string;
   peran: string;
+  /** Kelas yang langsung ditautkan dari undangan (T-025), null bila undangan tanpa kelas. */
+  kelas: PenempatanKelas | null;
 }
 
 /**
@@ -210,6 +315,8 @@ export async function daftarLewatUndangan(
         userId,
         role: peran,
       });
+      /* T-025: guru langsung masuk kelas yang ditunjuk undangan, dalam transaksi yang sama. */
+      const kelas = await tautkanGuruKeKelas(tx, undangan.id, userId);
       await tx.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, undangan.id));
 
       await catatAudit(tx, {
@@ -219,10 +326,16 @@ export async function daftarLewatUndangan(
         action: "invitation.accept",
         entity: "invitation",
         entityId: undangan.id,
-        data: { peran },
+        data: {
+          peran,
+          kelasId: kelas?.classId ?? null,
+          peranKelas: kelas?.peran ?? null,
+          /* Wali yang sudah terisi saat undangan diterima: guru turun jadi pendamping. */
+          peranKelasDiturunkan: kelas?.diturunkan ?? false,
+        },
       });
 
-      return { institutionId: undangan.organizationId, userId, email, peran };
+      return { institutionId: undangan.organizationId, userId, email, peran, kelas };
     });
   });
 }
@@ -235,7 +348,7 @@ export async function terimaUndangan(
   ctx: Konteks,
   input: z.infer<typeof SkemaTerimaUndangan>,
   db: BasisData = dbBawaan,
-): Promise<Hasil<{ institutionId: string; peran: string }>> {
+): Promise<Hasil<{ institutionId: string; peran: string; kelas: PenempatanKelas | null }>> {
   return bungkus(async () => {
     const pengguna = ctx.pengguna;
     if (!pengguna) lempar(galat("FORBIDDEN", TEKS.galat.belumMasuk));
@@ -267,8 +380,13 @@ export async function terimaUndangan(
         });
       }
 
+      /*
+       * T-025: undangan untuk guru yang SUDAH punya akun (mis. guru lembaga lain) juga menautkan
+       * kelasnya. Tanpa ini, jalur ini diam-diam kehilangan penunjukan yang sama.
+       */
+      const kelas = await tautkanGuruKeKelas(tx, isi.invitationId, pengguna.id);
       await tx.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, isi.invitationId));
-      return { institutionId: undangan.organizationId, peran: peranBaru };
+      return { institutionId: undangan.organizationId, peran: peranBaru, kelas };
     });
   });
 }

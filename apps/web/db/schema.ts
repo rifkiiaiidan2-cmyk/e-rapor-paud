@@ -472,6 +472,40 @@ export const classTeachers = pgTable(
 );
 
 /**
+ * Kelas yang ditunjuk sebuah undangan guru (butir tinjauan T-025), satu baris per undangan.
+ *
+ * Ditaruh di tabel pendamping, BUKAN sebagai kolom tambahan di tabel invitation: Better Auth
+ * memetakan tabel invitation dengan daftar kolom yang tetap, dan db/skema-better-auth.test.ts
+ * menjaga kolomnya persis sama dengan getSchema(auth.options). Kolom tambahan di sana akan
+ * ditolak tes itu (dan berisiko ditolak adapter). Tabel ini menempel ke invitation.id, jadi
+ * undangan tetap satu baris seperti yang dikenal Better Auth.
+ *
+ * role = peran guru DI KELAS itu saat undangan diterima: 'wali' (tepat satu per kelas, namanya
+ * di rapor) atau 'pendamping'. Aturan "tepat satu wali" tetap dijaga indeks unik parsial
+ * class_teachers_satu_wali_idx; bila kelasnya sudah berwali saat undangan diterima, guru masuk
+ * sebagai pendamping dan penurunannya dicatat di audit.
+ *
+ * Kunci asing invitation memakai cascade (undangan dihapus bersama penunjukannya); kunci asing
+ * kelas memakai restrict (kelas yang masih punya undangan menunggu tidak boleh hilang).
+ */
+export const invitationClasses = pgTable(
+  "invitation_classes",
+  {
+    invitationId: text("invitation_id")
+      .primaryKey()
+      .references(() => invitation.id, { onDelete: "cascade" }),
+    classId: uuid("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "restrict" }),
+    role: text("role").notNull().default("pendamping"),
+  },
+  (t) => [
+    check("invitation_classes_role_check", sql`${t.role} in ('wali','pendamping')`),
+    index("invitation_classes_class_idx").on(t.classId),
+  ],
+);
+
+/**
  * Anak (murid). Satu anak memakai SATU kuota sampai lulus; kuota terpakai = jumlah baris di sini
  * dengan deleted_at is null (PRD bagian Model bisnis). Karena itu:
  *

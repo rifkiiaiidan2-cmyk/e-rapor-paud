@@ -11,10 +11,11 @@ export const KOTAK_KONTROL =
   "min-h-sentuh w-full rounded-sedang border border-garis-kontrol bg-kertas px-3 text-isi-hp text-tinta lg:text-isi " +
   "aria-invalid:border-bahaya aria-invalid:border-2 disabled:bg-latar disabled:text-tinta-redup read-only:bg-latar";
 
-const KOTAK = KOTAK_KONTROL;
-
-/** Bingkai label + bantuan + galat untuk satu bidang. Diekspor untuk komponen bidang lain di kit. */
-export function FieldLabelBingkai({ id, label, wajib, bantuan, galat, children }: { id: string; label: string; wajib?: boolean; bantuan?: string; galat?: string; children: ReactNode }) {
+/**
+ * Bingkai label + bantuan + galat untuk satu bidang. Diekspor untuk komponen bidang lain di kit
+ * (mis. BidangTanggal), supaya label, tanda wajib, dan letak galatnya selalu sama.
+ */
+export function BingkaiBidang({ id, label, wajib, bantuan, galat, children }: { id: string; label: string; wajib?: boolean; bantuan?: string; galat?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="font-semibold">
@@ -27,8 +28,6 @@ export function FieldLabelBingkai({ id, label, wajib, bantuan, galat, children }
     </div>
   );
 }
-
-const Bingkai = FieldLabelBingkai;
 
 function terangkan(id: string, bantuan?: string, galat?: string) {
   return [bantuan && `${id}-bantuan`, galat && `${id}-galat`].filter(Boolean).join(" ") || undefined;
@@ -53,7 +52,7 @@ export function Bidang({ label, bantuan, galat, satuan, aksi, required, classNam
   const idBawaan = useId();
   const id = idLuar ?? idBawaan;
   return (
-    <Bingkai id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+    <BingkaiBidang id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
       <div className="flex items-center gap-2">
         <div className="relative w-full">
           <input
@@ -61,14 +60,14 @@ export function Bidang({ label, bantuan, galat, satuan, aksi, required, classNam
             required={required}
             aria-invalid={galat ? true : undefined}
             aria-describedby={terangkan(id, bantuan, galat)}
-            className={cn(KOTAK, aksi ? "pr-12" : undefined, className)}
+            className={cn(KOTAK_KONTROL, aksi ? "pr-12" : undefined, className)}
             {...rest}
           />
           {aksi && <div className="absolute inset-y-0 right-0 flex items-center pr-1">{aksi}</div>}
         </div>
         {satuan && <span className="shrink-0 text-tinta-redup">{satuan}</span>}
       </div>
-    </Bingkai>
+    </BingkaiBidang>
   );
 }
 
@@ -83,20 +82,20 @@ export function BidangPilih({ label, bantuan, galat, pilihan, required, classNam
   const idBawaan = useId();
   const id = idLuar ?? idBawaan;
   return (
-    <Bingkai id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+    <BingkaiBidang id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
       <select
         id={id}
         required={required}
         aria-invalid={galat ? true : undefined}
         aria-describedby={terangkan(id, bantuan, galat)}
-        className={cn(KOTAK, className)}
+        className={cn(KOTAK_KONTROL, className)}
         {...rest}
       >
         {pilihan.map((p) => (
           <option key={p.nilai} value={p.nilai}>{p.label}</option>
         ))}
       </select>
-    </Bingkai>
+    </BingkaiBidang>
   );
 }
 
@@ -115,17 +114,17 @@ export function BidangPanjang({ label, bantuan, galat, required, className, id: 
   const idBawaan = useId();
   const id = idLuar ?? idBawaan;
   return (
-    <Bingkai id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
+    <BingkaiBidang id={id} label={label} wajib={required} bantuan={bantuan} galat={galat}>
       <textarea
         id={id}
         rows={rows}
         required={required}
         aria-invalid={galat ? true : undefined}
         aria-describedby={terangkan(id, bantuan, galat)}
-        className={cn(KOTAK, "py-2", className)}
+        className={cn(KOTAK_KONTROL, "py-2", className)}
         {...rest}
       />
-    </Bingkai>
+    </BingkaiBidang>
   );
 }
 

@@ -511,7 +511,12 @@ export async function daftarKelas(
       .select({ id: classes.id })
       .from(classes)
       .where(and(eq(classes.academicYearId, academicYearId), milikLembaga(institutionId, classes.institutionId)))
-      .orderBy(asc(classes.name));
+      /*
+       * Urut kelompok usia lalu nama (butir tinjauan T-027): TPA (2-3) lebih dulu, lalu 3-4, 4-5,
+       * dan 5-6, masing-masing urut nama. Kolom age_group bertipe teks dan nilainya hanya empat
+       * di atas, jadi urutan abjadnya sama dengan urutan usianya.
+       */
+      .orderBy(asc(classes.ageGroup), asc(classes.name));
 
     const menjangkauSemua = ctx.peran.some((p) => p === "kepala_satuan" || p === "admin");
     const bolehDibuka = menjangkauSemua ? baris : baris.filter((b) => ctx.kelasGuru.includes(b.id));

@@ -56,7 +56,7 @@ export async function siapkanDb(): Promise<void> {
  */
 export async function kosongkanDb(): Promise<void> {
   await db.execute(
-    sql`truncate table audit_logs, enrollments, class_teachers, students, semesters, classes, academic_years, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
+    sql`truncate table audit_logs, enrollments, class_teachers, invitation_classes, students, semesters, classes, academic_years, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
   );
 }
 

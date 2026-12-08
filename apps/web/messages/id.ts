@@ -60,6 +60,8 @@ export const TEKS = {
     kelasGanda: (nama: string) => `Kelas ${nama} sudah ada di tahun ajaran ini. Pakai nama lain, misalnya Kelompok B 2.`,
     kelasTidakAda: "Kelas tidak ditemukan di tahun ajaran ini.",
     waliKelasBukanAnggota: "Guru yang dipilih bukan anggota lembaga ini. Undang guru itu dulu lewat menu Kelas dan anak.",
+    waliKelasSudahAda: (kelas: string) =>
+      `Kelas ${kelas} sudah punya guru kelas. Pilih "Guru pendamping" untuk guru ini, atau ganti guru kelasnya lewat tombol Atur guru kelas di kelas itu.`,
     anakTidakAda: "Data anak tidak ditemukan di lembaga Anda.",
     anakSudahDihapus: "Anak ini sudah dihapus sebelumnya. Muat ulang daftar anak.",
     raporSudahDicetak:
@@ -143,15 +145,6 @@ export const TEKS = {
     kelompokKerangka: "Kerangka rapor",
     labelMulai: "Mulai",
     labelSelesai: "Selesai",
-    labelBatasAjukan: "Batas guru mengajukan rapor",
-    batasAjukan: [
-      { minggu: "1", label: "1 minggu sebelum selesai" },
-      { minggu: "2", label: "2 minggu sebelum selesai" },
-      { minggu: "3", label: "3 minggu sebelum selesai" },
-      { minggu: "4", label: "4 minggu sebelum selesai" },
-    ],
-    batasBelumDipakai:
-      "Batas pengajuan belum disimpan server: rapor dikunci pada tanggal selesai semester. Pilihannya ditampilkan sesuai gambar A6.",
     labelTemplate: "Template kurikulum",
     bantuanTemplate: "Ditetapkan tim e-Rapor. Rapor yang sudah terbit tetap memakai versi lamanya.",
     tanpaTemplate: "Belum ada template kurikulum. Hubungi pengelola platform sebelum membuat tahun ajaran.",
@@ -184,6 +177,8 @@ export const TEKS = {
     tombolUbah: "Ubah",
     kembaliKeKelasAnak: "Kembali ke Kelas dan anak",
     tombolUndang: "Undang guru pendamping",
+    /* T-026: menugaskan guru yang SUDAH anggota lembaga, tanpa lewat undangan. */
+    tombolAturGuru: "Atur guru kelas",
     tombolImpor: "Impor dari Excel",
     tombolTambahAnak: "Tambah anak",
     kolom: {
@@ -203,6 +198,25 @@ export const TEKS = {
       "Identitas yang belum lengkap tidak menahan rapor, tetapi halaman 3 cetak akan kosong di bagian itu.",
     hpCatatan: "Menambah anak banyak sekaligus dirancang untuk laptop. Di HP, tambah satu per satu.",
   },
+  aturGuru: {
+    judul: (kelas: string) => `Atur guru ${kelas}`,
+    keterangan: "Guru kelas tercetak namanya di rapor; guru pendamping hak isinya sama.",
+    labelWali: "Guru kelas",
+    bantuanWali: "Satu kelas satu guru kelas. Pilih satu dari anggota lembaga yang berperan guru.",
+    labelPendamping: "Guru pendamping",
+    bantuanPendamping: "Boleh lebih dari satu. Hak isinya sama dengan guru kelas.",
+    memuat: "Membaca daftar guru…",
+    kosong:
+      "Belum ada anggota lembaga yang berperan guru. Undang guru dulu lewat tombol Undang guru pendamping, lalu atur di sini.",
+    tanpaWali: "Belum ada guru kelas",
+    tanpaPendamping: "Belum ada guru pendamping",
+    tombolSimpan: (nama: string | null) => (nama ? `Tetapkan ${nama} sebagai guru kelas` : "Simpan penugasan guru"),
+    berhasil: (nama: string) => `${nama} ditetapkan sebagai guru kelas.`,
+    tersimpanTanpaWali: "Penugasan guru disimpan. Kelas ini belum punya guru kelas, jadi namanya belum tercetak di rapor.",
+    galat: {
+      daftarGagal: "Daftar guru gagal dibaca. Tutup dialog lalu buka lagi.",
+    },
+  },
   undangGuru: {
     judul: (kelas: string) => `Undang guru ke ${kelas}`,
     keterangan: "Tautan undangan berlaku 7 hari.",
@@ -216,8 +230,14 @@ export const TEKS = {
     bantuanPeran: "Guru kelas namanya tercetak di rapor dan hanya satu per kelas. Guru pendamping hak isinya sama.",
     tombolBatal: "Batal",
     tombolKirim: "Kirim undangan",
-    berhasil: (email: string) => `Undangan dikirim ke ${email}`,
+    berhasil: (email: string, kelas?: string | null, peran?: "wali" | "pendamping" | null) =>
+      kelas && peran
+        ? `Undangan sebagai ${peran === "wali" ? "guru kelas" : "guru pendamping"} ${kelas} dikirim ke ${email}`
+        : `Undangan dikirim ke ${email}`,
     berhasilKeterangan: "Kirim tautannya sendiri bila email belum masuk.",
+    /* T-025: penempatan kelas baru berlaku sesudah guru menerima undangan. */
+    berhasilKelas: (kelas: string) =>
+      `Guru masuk ke ${kelas} begitu undangannya diterima. Bila kelas itu sudah punya guru kelas, ia masuk sebagai guru pendamping.`,
     labelTautan: "Tautan undangan",
     tombolSalin: "Salin tautan",
     tersalin: "Tautan disalin",

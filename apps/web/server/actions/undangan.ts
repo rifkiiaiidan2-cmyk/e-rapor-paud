@@ -17,7 +17,16 @@ import { konteksSesi } from "@/server/sesi";
  * `terimaUndanganAction` dipakai pengguna yang sudah punya akun.
  */
 
-export async function undangGuruAction(input: { email: string; nama?: string }): Promise<Hasil<HasilUndangan>> {
+/**
+ * Membuat undangan guru (layar A5). Sejak T-025 kelasnya ikut dikirim: guru langsung masuk
+ * kelas itu begitu undangannya diterima, dengan peran wali atau pendamping di kelas tersebut.
+ */
+export async function undangGuruAction(input: {
+  email: string;
+  nama?: string;
+  classId?: string;
+  peran?: "wali" | "pendamping";
+}): Promise<Hasil<HasilUndangan>> {
   return undangGuru(await konteksSesi(), input);
 }
 
