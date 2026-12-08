@@ -14,7 +14,7 @@ import {
   siapkanDb,
 } from "@/db/uji";
 import { auth } from "@/server/auth";
-import { db } from "@/server/db";
+import { db, dbApp } from "@/server/db";
 import type { Konteks } from "@/server/konteks";
 import {
   MASA_BERLAKU_UNDANGAN_HARI,
@@ -560,6 +560,134 @@ describe.skipIf(!dbSiap)("penempatan guru ke kelas dari undangan (T-025)", () =>
   });
 });
 
+/**
+ * T-041: modul undangan memakai koneksi aplikasi (erapor_app) di dalam konteks lembaga undangannya,
+ * bukan koneksi platform. Selama koneksi bawaan server/db.ts masih koneksi pemilik, RLS belum
+ * berlaku; karena itu tes ini memanggil layanan dengan koneksi erapor_app secara eksplisit. Sesudah
+ * L04-2 bagian C koneksi bawaannya adalah koneksi yang sama.
+ *
+ * Yang dijaga: tabel ber-RLS yang disentuh alur undangan (invitation_classes, class_teachers,
+ * audit_logs) hanya bisa ditulis bila konteks lembaganya benar-benar terpasang, dan konteks itu
+ * diambil dari lembaga pada undangannya.
+ */
+describe.skipIf(!dbSiap)("undangan lewat koneksi erapor_app (T-041)", () => {
+  const SANDI = "sandi-guru-2026";
+  let lembaga: string;
+  let adminId: string;
+  let kelasId: string;
+
+  beforeAll(async () => {
+    await siapkanDb();
+  });
+
+  beforeEach(async () => {
+    await kosongkanDb();
+    lembaga = await buatLembagaUji("KB Tunas Melati");
+    adminId = await buatPengguna("admin@contoh.invalid", "Admin Uji");
+    await jadikanAnggotaUji(lembaga, adminId, "admin,kepala_satuan");
+    const tahun = await buatTahunAjaranUji(lembaga);
+    kelasId = await buatKelasUji(lembaga, tahun.id, "Kelompok B");
+  });
+
+  function konteksAdmin(institutionId = lembaga, id = adminId): Konteks {
+    return konteksUji({
+      pengguna: { id, email: "admin@contoh.invalid", nama: "Admin Uji" },
+      peran: ["admin", "kepala_satuan"],
+      institutionId,
+    });
+  }
+
+  it("admin mengundang guru ke kelas: undangan dan penunjukan kelas tertulis di koneksi aplikasi", async () => {
+    const hasil = await undangGuru(
+      konteksAdmin(),
+      { email: "guru@contoh.invalid", classId: kelasId, peran: "wali" },
+      dbApp,
+    );
+    expect(hasil.ok, hasil.ok ? "" : hasil.message).toBe(true);
+    if (!hasil.ok) return;
+    expect(hasil.data.kelas).toBe("Kelompok B");
+
+    /* invitation_classes ber-RLS: barisnya hanya lahir bila konteks lembaganya terpasang. */
+    const [penunjukan] = await db
+      .select()
+      .from(invitationClasses)
+      .where(eq(invitationClasses.invitationId, hasil.data.id));
+    expect(penunjukan?.classId).toBe(kelasId);
+    expect(penunjukan?.role).toBe("wali");
+  });
+
+  it("pendaftaran lewat undangan menulis akun, penugasan kelas, dan audit di koneksi aplikasi", async () => {
+    const dibuat = await undangGuru(
+      konteksAdmin(),
+      { email: "guru@contoh.invalid", classId: kelasId, peran: "wali" },
+      dbApp,
+    );
+    if (!dibuat.ok) throw new Error(dibuat.message);
+
+    const hasil = await daftarLewatUndangan(
+      { undanganId: dibuat.data.id, nama: "Guru Baru", kataSandi: SANDI },
+      dbApp,
+    );
+    expect(hasil.ok, hasil.ok ? "" : hasil.message).toBe(true);
+    if (!hasil.ok) return;
+    expect(hasil.data.kelas).toEqual({ classId: kelasId, peran: "wali", diturunkan: false });
+
+    /* class_teachers dan audit_logs ber-RLS: keduanya hanya bisa ditulis di konteks lembaga. */
+    const [penugasan] = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId));
+    expect(penugasan?.userId).toBe(hasil.data.userId);
+    const [audit] = await db.select().from(auditLogs).where(eq(auditLogs.action, "invitation.accept"));
+    expect(audit?.institutionId).toBe(lembaga);
+  });
+
+  it("undangan lembaga B menempatkan guru di kelas lembaga B, bukan di lembaga lain", async () => {
+    const lembagaB = await buatLembagaUji("TK Bunga Bangsa");
+    const adminB = await buatPengguna("admin-b@contoh.invalid", "Admin B");
+    await jadikanAnggotaUji(lembagaB, adminB, "admin,kepala_satuan");
+    const tahunB = await buatTahunAjaranUji(lembagaB, "2027/2028");
+    const kelasB = await buatKelasUji(lembagaB, tahunB.id, "Kelompok A", "4-5");
+
+    const dibuat = await undangGuru(
+      konteksAdmin(lembagaB, adminB),
+      { email: "guru@contoh.invalid", classId: kelasB, peran: "wali" },
+      dbApp,
+    );
+    if (!dibuat.ok) throw new Error(dibuat.message);
+
+    const hasil = await daftarLewatUndangan(
+      { undanganId: dibuat.data.id, nama: "Guru Baru", kataSandi: SANDI },
+      dbApp,
+    );
+    expect(hasil.ok, hasil.ok ? "" : hasil.message).toBe(true);
+    if (!hasil.ok) return;
+
+    /* Konteks mengikuti undangannya: penugasan lahir di kelas B, kelas lembaga A tidak tersentuh. */
+    const diB = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasB));
+    expect(diB.map((b) => b.userId)).toEqual([hasil.data.userId]);
+    expect(await db.select().from(classTeachers).where(eq(classTeachers.classId, kelasId))).toHaveLength(0);
+  });
+
+  it("bacaUndanganUntukLayar dan terimaUndangan berjalan lewat koneksi aplikasi", async () => {
+    const dibuat = await undangGuru(konteksAdmin(), { email: "guru@contoh.invalid" }, dbApp);
+    if (!dibuat.ok) throw new Error(dibuat.message);
+
+    const layar = await bacaUndanganUntukLayar(dibuat.data.id, dbApp);
+    expect(layar.status).toBe("berlaku");
+    if (layar.status === "berlaku") {
+      expect(layar.lembaga).toBe("KB Tunas Melati");
+      expect(layar.pengundang).toBe("Admin Uji");
+    }
+
+    const guruId = await buatPengguna("guru@contoh.invalid", "Guru Baru");
+    const guru = konteksUji({
+      pengguna: { id: guruId, email: "guru@contoh.invalid", nama: "Guru Baru" },
+      peran: [],
+      institutionId: null,
+    });
+    const terima = await terimaUndangan(guru, { invitationId: dibuat.data.id }, dbApp);
+    expect(terima.ok, terima.ok ? "" : terima.message).toBe(true);
+    if (terima.ok) expect(terima.data.institutionId).toBe(lembaga);
+  });
+});
 describe("peran: baca, tulis, dan super admin dari variabel lingkungan", () => {
   it("membaca peran berkoma dan membuang yang tidak dikenal", () => {
     expect(bacaPeran("admin,kepala_satuan")).toEqual(["admin", "kepala_satuan"]);

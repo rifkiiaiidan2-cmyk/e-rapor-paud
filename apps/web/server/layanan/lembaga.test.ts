@@ -2,9 +2,10 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { accessTokens, auditLogs, institutionProfiles, organization, quotaChanges } from "@/db/schema";
-import { buatPengguna, dbSiap, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
-import { db } from "@/server/db";
+import { buatPengguna, dbSiap, jadikanAnggotaUji, konteksUji, kosongkanDb, siapkanDb } from "@/db/uji";
+import { db, dbApp } from "@/server/db";
 import {
+  bacaKeanggotaan,
   bacaNamaLembaga,
   bacaPengaturanLembaga,
   bacaRingkasLembaga,
@@ -375,5 +376,48 @@ describe.skipIf(!dbSiap)("pengaturan lembaga (A7)", () => {
       if (sebelumnya === undefined) delete process.env.KONTAK_PENJUAL_WA;
       else process.env.KONTAK_PENJUAL_WA = sebelumnya;
     }
+  });
+});
+
+/**
+ * T-040: layar M4 (pilih peran) membaca keanggotaan lewat layanan bacaKeanggotaan, bukan lewat
+ * kueri di halaman (aturan laporan 006) dan bukan lewat koneksi platform.
+ *
+ * Selama koneksi bawaan server/db.ts masih koneksi pemilik, RLS belum berlaku; karena itu tes ini
+ * memanggil layanan dengan koneksi erapor_app secara eksplisit. Sesudah L04-2 bagian C koneksi
+ * bawaannya adalah koneksi yang sama, jadi tes ini tetap menguji hal yang sama tanpa diubah.
+ */
+describe.skipIf(!dbSiap)("keanggotaan lintas lembaga untuk layar pilih peran (T-040)", () => {
+  beforeAll(async () => {
+    await siapkanDb();
+  });
+
+  beforeEach(async () => {
+    await kosongkanDb();
+  });
+
+  it("membaca SEMUA keanggotaan satu pengguna dari koneksi aplikasi tanpa konteks lembaga", async () => {
+    const a = await buatLembaga("KB Tunas Melati");
+    const b = await buatLembaga("TK Bunga Bangsa");
+    const c = await buatLembaga("KB Lain");
+    const pengguna = await buatPengguna("guru@contoh.invalid", "Guru Dua Lembaga");
+    await jadikanAnggotaUji(a, pengguna, "guru");
+    await jadikanAnggotaUji(b, pengguna, "admin,kepala_satuan");
+    const orangLain = await buatPengguna("lain@contoh.invalid", "Orang Lain");
+    await jadikanAnggotaUji(c, orangLain, "guru");
+
+    const baris = await bacaKeanggotaan(pengguna, dbApp);
+
+    /* Dua lembaga terbaca walau konteks lembaga belum ada: member dan organization tanpa RLS. */
+    expect(baris.map((k) => k.lembagaId).sort()).toEqual([a, b].sort());
+    expect(baris.find((k) => k.lembagaId === a)?.lembaga).toBe("KB Tunas Melati");
+    expect(baris.find((k) => k.lembagaId === b)?.role).toBe("admin,kepala_satuan");
+    /* Penyaringnya user id dari sesi: keanggotaan orang lain tidak ikut terbaca. */
+    expect(baris.some((k) => k.lembagaId === c)).toBe(false);
+  });
+
+  it("pengguna tanpa keanggotaan mendapat daftar kosong, bukan galat", async () => {
+    await buatLembaga("KB Tunas Melati");
+    expect(await bacaKeanggotaan(await buatPengguna(), dbApp)).toEqual([]);
   });
 });

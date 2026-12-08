@@ -18,7 +18,7 @@ import { galat, lempar } from "./galat";
  *
  * Transaksi bersarang di dalam `fn` (db.transaction lagi) menjadi SAVEPOINT pada transaksi yang
  * sama, jadi konteksnya tetap terbawa; yang TIDAK membawa konteks adalah transaksi baru di koneksi
- * lain (mis. dbPlatform), dan itu memang harus dipilih sadar-sadar.
+ * lain (mis. koneksi platform), dan itu memang harus dipilih sadar-sadar.
  */
 export async function denganLembaga<T>(
   institutionId: string,

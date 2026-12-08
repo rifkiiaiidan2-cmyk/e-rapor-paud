@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { Kosong } from "@/components/ui/Formulir";
 import { Panel } from "@/components/ui/Panel";
 import { TautanTombol } from "@/components/ui/Tombol";
-import { member, organization } from "@/db/schema";
-import { db } from "@/server/db";
+import { bacaKeanggotaan } from "@/server/layanan/lembaga";
 import { NAMA_PERAN, bacaPeran } from "@/server/peran";
 import { konteksSesi } from "@/server/sesi";
 import { berandaPeran } from "@/lib/beranda";
@@ -23,11 +21,12 @@ export default async function HalamanPilihPeran() {
   const pengguna = ctx.pengguna;
   if (!pengguna) redirect("/masuk");
 
-  const baris = await db
-    .select({ lembagaId: organization.id, lembaga: organization.name, role: member.role })
-    .from(member)
-    .innerJoin(organization, eq(organization.id, member.organizationId))
-    .where(eq(member.userId, pengguna.id));
+  /*
+   * Keanggotaan lintas lembaga dibaca lewat layanan, bukan tabel (aturan laporan 006). Layanan itu
+   * menyaringnya ke user id dari sesi; tabel Better Auth tidak ber-RLS, jadi koneksi aplikasi
+   * membacanya tanpa konteks lembaga (T-040).
+   */
+  const baris = await bacaKeanggotaan(pengguna.id);
 
   const pilihan: PilihanPeran[] = baris.flatMap((satu) =>
     bacaPeran(satu.role).map((peran) => ({

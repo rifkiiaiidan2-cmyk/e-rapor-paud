@@ -14,7 +14,7 @@ import {
   user,
 } from "@/db/schema";
 import { wajibBoleh } from "@/server/authorize";
-import { dbApp as dbBawaan, dbPlatform, type BasisData, type PangkalanData } from "@/server/db";
+import { db, dbApp as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
 import { denganLembaga } from "@/server/rls";
@@ -180,8 +180,12 @@ export async function buatTahunAjaran(
     const institutionId = lembagaAktif(ctx);
     const isi = SkemaBuatTahunAjaran.parse(input);
 
-    /* Kurikulum global: tabel tanpa RLS, dibaca lewat dbPlatform (lihat daftarKurikulumUntukLembaga). */
-    const [versi] = await dbPlatform
+    /*
+     * Kurikulum global: tabel tanpa institution_id dan tanpa RLS, dan erapor_app memang boleh
+     * membacanya (migrasi 0006), jadi cukup koneksi aplikasi tanpa konteks. T-040: koneksi platform
+     * tidak perlu di sini; memakainya hanya memperluas jalan pintas RLS.
+     */
+    const [versi] = await db
       .select({ id: curriculumVersions.id })
       .from(curriculumVersions)
       .where(eq(curriculumVersions.id, isi.curriculumVersionId));
@@ -514,11 +518,12 @@ export async function aturWaliKelas(
       async (tx) => {
         /*
          * Kelas kosong tanpa wali dan tanpa pendamping tetap boleh: seluruh penugasan dicabut.
-         * Tabel member tidak ber-RLS (milik Better Auth), jadi keanggotaan dibaca lewat dbPlatform;
-         * yang dijaga di sini adalah organizationId-nya = lembaga di sesi.
+         * Tabel member tidak ber-RLS (milik Better Auth), jadi terbaca di transaksi berkonteks ini
+         * apa adanya; yang dijaga adalah organizationId-nya = lembaga di sesi (T-040: dulu dibaca
+         * lewat koneksi platform, padahal tx ini sudah benar dan lebih sempit).
          */
         if (semua.length > 0) {
-          const anggota = await dbPlatform
+          const anggota = await tx
             .select({ userId: member.userId })
             .from(member)
             .where(and(milikLembaga(institutionId, member.organizationId), inArray(member.userId, semua)));
@@ -608,8 +613,11 @@ export async function daftarAnggotaLembaga(ctx: Konteks): Promise<Hasil<AnggotaL
     wajibBoleh(ctx, "kelas.kelola");
     const institutionId = lembagaAktif(ctx);
 
-    /* Tabel member dan user milik Better Auth tidak ber-RLS; penyaringnya organizationId di sini. */
-    const baris = await dbPlatform
+    /*
+     * Tabel member dan user milik Better Auth tidak ber-RLS, jadi koneksi aplikasi membacanya tanpa
+     * konteks lembaga; penyaringnya organizationId di sini (T-040).
+     */
+    const baris = await db
       .select({ userId: member.userId, nama: user.name, email: user.email, peran: member.role })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
@@ -647,10 +655,11 @@ export async function daftarKurikulumUntukLembaga(ctx: Konteks): Promise<Hasil<V
     wajibBoleh(ctx, "tahunAjaran.kelola");
 
     /*
-     * Kurikulum adalah data GLOBAL tanpa institution_id, dan erapor_app hanya boleh membacanya
-     * (migrasi 0006). Dibaca lewat dbPlatform supaya pemilih template di layar A6 tidak kosong.
+     * Kurikulum adalah data GLOBAL tanpa institution_id dan tanpa RLS, dan erapor_app hanya boleh
+     * MEMBACANYA (migrasi 0006). Koneksi aplikasi tanpa konteks sudah cukup, jadi pemilih template di
+     * layar A6 tidak kosong dan tidak perlu jalan pintas koneksi platform (T-040).
      */
-    const baris = await dbPlatform
+    const baris = await db
       .select({
         id: curriculumVersions.id,
         nama: curriculumVersions.name,

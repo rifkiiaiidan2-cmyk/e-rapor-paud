@@ -13,7 +13,7 @@ import {
   kosongkanDb,
   siapkanDb,
 } from "@/db/uji";
-import { db } from "@/server/db";
+import { db, dbApp } from "@/server/db";
 import {
   aturWaliKelas,
   buatKelas,
@@ -439,5 +439,63 @@ describe.skipIf(!dbSiap)("layanan akademik: tahun ajaran dan kelas", () => {
     const hasil = await daftarKurikulumUntukLembaga(guru);
     expect(hasil.ok).toBe(false);
     if (!hasil.ok) expect(hasil.code).toBe("FORBIDDEN");
+  });
+});
+
+/**
+ * T-040: fungsi yang dulu membaca lewat koneksi platform kini cukup koneksi aplikasi, tanpa
+ * memperluas jalan pintas RLS. Selama koneksi bawaan server/db.ts masih koneksi pemilik, RLS belum
+ * berlaku; karena itu tes ini memanggil layanan dengan koneksi erapor_app secara eksplisit. Sesudah
+ * L04-2 bagian C koneksi bawaannya adalah koneksi yang sama.
+ */
+describe.skipIf(!dbSiap)("akademik lewat koneksi erapor_app (T-040)", () => {
+  beforeAll(async () => {
+    await siapkanDb();
+  });
+
+  beforeEach(async () => {
+    await kosongkanDb();
+  });
+
+  it("buatTahunAjaran membaca kurikulum global dan menulis tahun ajaran + semester dalam konteks lembaga", async () => {
+    const lembaga = await buatLembagaUji("KB Tunas Melati");
+    const versi = await buatVersiKurikulumUji();
+
+    const hasil = await buatTahunAjaran(
+      konteksUji({ peran: ["admin"], institutionId: lembaga }),
+      { nama: "2026/2027", mulai: "2026-07-01", selesai: "2027-06-30", curriculumVersionId: versi },
+      dbApp,
+    );
+
+    expect(hasil.ok, hasil.ok ? "" : hasil.message).toBe(true);
+    if (!hasil.ok) return;
+    expect(hasil.data.kurikulum.id).toBe(versi);
+    expect(hasil.data.semester).toHaveLength(2);
+    expect(hasil.data.jumlahKelas).toBe(0);
+    /* Dua semester benar-benar tertulis, bukan hanya terbaca dari hasil fungsi. */
+    const tersimpan = await db.select({ id: semesters.id }).from(semesters).where(eq(semesters.academicYearId, hasil.data.id));
+    expect(tersimpan).toHaveLength(2);
+  });
+
+  it("aturWaliKelas memeriksa keanggotaan di transaksi berkonteks dan menolak guru lembaga lain", async () => {
+    const lembaga = await buatLembagaUji("KB Tunas Melati");
+    const tahun = await buatTahunAjaranUji(lembaga);
+    const kelas = await buatKelasUji(lembaga, tahun.id, "Kelompok B");
+    const guruId = await buatPengguna("guru@contoh.invalid", "Guru Kelas");
+    await jadikanAnggotaUji(lembaga, guruId, "guru");
+    const admin = konteksUji({ peran: ["admin"], institutionId: lembaga });
+
+    const hasil = await aturWaliKelas(admin, { classId: kelas, waliUserId: guruId, pendampingUserIds: [] }, dbApp);
+    expect(hasil.ok, hasil.ok ? "" : hasil.message).toBe(true);
+    if (hasil.ok) expect(hasil.data.wali?.userId).toBe(guruId);
+
+    /* Bukan anggota lembaga ini: ditolak, dan penugasan lama tidak ikut terhapus. */
+    const orangLuar = await buatPengguna();
+    const asing = await aturWaliKelas(admin, { classId: kelas, waliUserId: orangLuar, pendampingUserIds: [] }, dbApp);
+    expect(asing.ok).toBe(false);
+    if (!asing.ok) expect(asing.code).toBe("VALIDATION");
+    const baris = await db.select().from(classTeachers).where(eq(classTeachers.classId, kelas));
+    expect(baris).toHaveLength(1);
+    expect(baris[0]?.userId).toBe(guruId);
   });
 });

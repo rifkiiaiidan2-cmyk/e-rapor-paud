@@ -6,7 +6,7 @@ import { PROGRAM_PAUD, UKURAN_KERTAS, type ProgramPaud, type UkuranKertas } from
 
 export type { ProgramPaud, UkuranKertas };
 import { samarkanKode } from "@/lib/tokens/kode";
-import { accessTokens, institutionProfiles, organization } from "@/db/schema";
+import { accessTokens, institutionProfiles, member, organization } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
 import { dbApp as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
@@ -57,6 +57,32 @@ export async function bacaNamaLembaga(ctx: Konteks, db: BasisData = dbBawaan): P
     const institutionId = lembagaAktif(ctx);
     return denganLembaga(institutionId, async (tx) => ({ institutionId, nama: await namaLembaga(tx, institutionId) }), db);
   });
+}
+
+/** Satu keanggotaan seorang pengguna di sebuah lembaga, apa adanya dari tabel Better Auth. */
+export interface Keanggotaan {
+  lembagaId: string;
+  /** organization.name */
+  lembaga: string;
+  /** member.role: peran lembaga berkoma, dibaca lewat bacaPeran() oleh pemanggil */
+  role: string;
+}
+
+/**
+ * Semua keanggotaan seorang pengguna, lintas lembaga (layar M4 pilih peran).
+ *
+ * Tanpa aksi authorize dan TANPA konteks lembaga, dan itu memang tujuannya: layar M4 justru
+ * menanyakan lembaga mana yang mau dipakai, jadi belum ada lembaga aktif untuk dipasang. Tabel
+ * member dan organization milik Better Auth tidak ber-RLS, sehingga erapor_app membacanya tanpa
+ * konteks (T-040). Satu-satunya penyaring adalah user id dari sesi, tidak pernah dari input klien;
+ * halaman tidak boleh menulis kueri ini sendiri (aturan laporan 006).
+ */
+export async function bacaKeanggotaan(userId: string, db: BasisData = dbBawaan): Promise<Keanggotaan[]> {
+  return db
+    .select({ lembagaId: organization.id, lembaga: organization.name, role: member.role })
+    .from(member)
+    .innerJoin(organization, eq(organization.id, member.organizationId))
+    .where(eq(member.userId, userId));
 }
 
 /**

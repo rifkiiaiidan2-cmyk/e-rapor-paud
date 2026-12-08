@@ -6,7 +6,7 @@ import { BATAS } from "@/lib/batas";
 import { account, classTeachers, classes, invitation, invitationClasses, member, organization, user } from "@/db/schema";
 import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
-import { dbPlatform as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
+import { db as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
 import type { Konteks } from "@/server/konteks";
 import { bacaPeran, tulisPeran } from "@/server/peran";
@@ -21,9 +21,19 @@ import { TEKS } from "@/messages/id";
  * pengiriman email menyusul di langkah 12. Tautan memakai id undangan dari tabel invitation
  * milik Better Auth, sehingga endpoint acceptInvitation Better Auth tetap bisa dipakai.
  *
- * Koneksi: seluruh modul ini berjalan lewat erapor_platform (dbPlatform). Alasannya, penerimaan
- * undangan terjadi SEBELUM pengguna punya lembaga aktif, jadi belum ada konteks lembaga untuk RLS;
- * yang menjaga adalah aksi authorize "undangan.buat" dan pemeriksaan kepemilikan kelas.
+ * Koneksi (T-041): modul ini memakai koneksi aplikasi (erapor_app), BUKAN koneksi platform. Dulu
+ * seluruh modul berjalan lewat erapor_platform karena "penerimaan undangan terjadi sebelum pengguna
+ * punya lembaga aktif". Itu keliru: lembaga yang dipakai sudah pasti — lembaga pada undangannya —
+ * sehingga RLS bisa dan harus menjaga modul ini.
+ *
+ *   - undangGuru: admin lembaga, jadi lembaganya dari sesi (lembagaAktif).
+ *   - bacaUndanganUntukLayar, daftarLewatUndangan, terimaUndangan: lembaganya dibaca DULU dari
+ *     invitation.organization_id (tabel Better Auth, tanpa RLS), lalu seluruh sisa logika berjalan
+ *     di dalam denganLembaga(organizationId, ...). Lembaga undangan tidak pernah berubah, jadi
+ *     bacaan awal tanpa kunci itu aman (Alur 2 rancangan L04-2).
+ *
+ * Yang tetap menjaga, selain RLS: aksi authorize "undangan.buat", pemeriksaan kepemilikan kelas
+ * (wajibKelasTerlihat), dan email undangan sebagai satu-satunya sumber alamat akun.
  */
 
 export const MASA_BERLAKU_UNDANGAN_HARI = 7;
@@ -74,57 +84,58 @@ export async function undangGuru(
     const peranKelas: "wali" | "pendamping" = isi.peran ?? "pendamping";
 
     /* Kelas yang ditunjuk harus milik lembaga di sesi; kelas lembaga lain dijawab FORBIDDEN. */
-    let namaKelas: string | null = null;
-    if (isi.classId) {
-      await wajibKelasTerlihat(ctx, isi.classId, db);
-      const [kelas] = await db
-        .select({ nama: classes.name })
-        .from(classes)
-        .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
-      if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
-      namaKelas = kelas.nama;
-
-      if (peranKelas === "wali") {
-        const [waliAda] = await db
-          .select({ userId: classTeachers.userId })
-          .from(classTeachers)
-          .where(and(eq(classTeachers.classId, isi.classId), eq(classTeachers.role, "wali")));
-        if (waliAda) {
-          lempar(
-            galat("CONFLICT", TEKS.galat.waliKelasSudahAda(namaKelas), { peran: TEKS.galat.waliKelasSudahAda(namaKelas) }),
-          );
-        }
-      }
-    }
-
-    /* Sudah menjadi anggota? Jangan kirim undangan kedua. */
-    const [anggota] = await db
-      .select({ id: member.id })
-      .from(member)
-      .innerJoin(user, eq(user.id, member.userId))
-      .where(and(eq(member.organizationId, institutionId), eq(user.email, isi.email)));
-    if (anggota) lempar(galat("CONFLICT", TEKS.galat.undanganSudahAda, { email: TEKS.galat.undanganSudahAda }));
-
-    /* Undangan aktif yang belum kedaluwarsa untuk email yang sama? */
-    const [menunggu] = await db
-      .select({ id: invitation.id })
-      .from(invitation)
-      .where(
-        and(
-          eq(invitation.organizationId, institutionId),
-          eq(invitation.email, isi.email),
-          eq(invitation.status, "pending"),
-          gt(invitation.expiresAt, new Date()),
-        ),
-      );
-    if (menunggu) lempar(galat("CONFLICT", TEKS.galat.undanganSudahAda, { email: TEKS.galat.undanganSudahAda }));
+    if (isi.classId) await wajibKelasTerlihat(ctx, isi.classId, db);
 
     const id = randomUUID();
     const kedaluwarsa = new Date(Date.now() + MASA_BERLAKU_UNDANGAN_HARI * 24 * 60 * 60 * 1000);
+    let namaKelas: string | null = null;
 
     await denganLembaga(
       institutionId,
       async (tx) => {
+        if (isi.classId) {
+          const [kelas] = await tx
+            .select({ nama: classes.name })
+            .from(classes)
+            .where(and(eq(classes.id, isi.classId), milikLembaga(institutionId, classes.institutionId)));
+          if (!kelas) lempar(galat("FORBIDDEN", TEKS.galat.kelasLembagaLain));
+          namaKelas = kelas.nama;
+
+          if (peranKelas === "wali") {
+            const [waliAda] = await tx
+              .select({ userId: classTeachers.userId })
+              .from(classTeachers)
+              .where(and(eq(classTeachers.classId, isi.classId), eq(classTeachers.role, "wali")));
+            if (waliAda) {
+              lempar(
+                galat("CONFLICT", TEKS.galat.waliKelasSudahAda(kelas.nama), { peran: TEKS.galat.waliKelasSudahAda(kelas.nama) }),
+              );
+            }
+          }
+        }
+
+        /* Sudah menjadi anggota? Jangan kirim undangan kedua. */
+        const [anggota] = await tx
+          .select({ id: member.id })
+          .from(member)
+          .innerJoin(user, eq(user.id, member.userId))
+          .where(and(eq(member.organizationId, institutionId), eq(user.email, isi.email)));
+        if (anggota) lempar(galat("CONFLICT", TEKS.galat.undanganSudahAda, { email: TEKS.galat.undanganSudahAda }));
+
+        /* Undangan aktif yang belum kedaluwarsa untuk email yang sama? */
+        const [menunggu] = await tx
+          .select({ id: invitation.id })
+          .from(invitation)
+          .where(
+            and(
+              eq(invitation.organizationId, institutionId),
+              eq(invitation.email, isi.email),
+              eq(invitation.status, "pending"),
+              gt(invitation.expiresAt, new Date()),
+            ),
+          );
+        if (menunggu) lempar(galat("CONFLICT", TEKS.galat.undanganSudahAda, { email: TEKS.galat.undanganSudahAda }));
+
         await tx.insert(invitation).values({
           id,
           organizationId: institutionId,
@@ -180,35 +191,53 @@ export type KeadaanUndanganLayar =
 export async function bacaUndanganUntukLayar(token: string, db: BasisData = dbBawaan): Promise<KeadaanUndanganLayar> {
   if (token.trim().length === 0) return { status: "tidakDitemukan" };
 
-  const [undangan] = await db
-    .select({
-      id: invitation.id,
-      email: invitation.email,
-      status: invitation.status,
-      expiresAt: invitation.expiresAt,
-      organizationId: invitation.organizationId,
-      inviterId: invitation.inviterId,
-    })
+  /*
+   * Alur 2: lembaga undangan dibaca lebih dulu dari tabel invitation (Better Auth, tanpa RLS),
+   * sebab hanya tautannya yang kita pegang dan konteks lembaga belum terpasang. Lembaga undangan
+   * tidak pernah berubah, jadi bacaan awal tanpa kunci ini aman.
+   */
+  const [awal] = await db
+    .select({ organizationId: invitation.organizationId })
     .from(invitation)
     .where(eq(invitation.id, token));
+  if (!awal) return { status: "tidakDitemukan" };
 
-  if (!undangan) return { status: "tidakDitemukan" };
-  if (undangan.status !== "pending") return { status: "sudahDipakai" };
-  if (undangan.expiresAt.getTime() < Date.now()) return { status: "kedaluwarsa" };
+  return denganLembaga(
+    awal.organizationId,
+    async (tx) => {
+      /* Dibaca ulang di dalam konteks: status bisa berubah antara dua bacaan ini. */
+      const [undangan] = await tx
+        .select({
+          id: invitation.id,
+          email: invitation.email,
+          status: invitation.status,
+          expiresAt: invitation.expiresAt,
+          organizationId: invitation.organizationId,
+          inviterId: invitation.inviterId,
+        })
+        .from(invitation)
+        .where(and(eq(invitation.id, token), eq(invitation.organizationId, awal.organizationId)));
 
-  const [lembaga] = await db
-    .select({ nama: organization.name })
-    .from(organization)
-    .where(eq(organization.id, undangan.organizationId));
-  const [pengundang] = await db.select({ nama: user.name }).from(user).where(eq(user.id, undangan.inviterId));
+      if (!undangan) return { status: "tidakDitemukan" } as const;
+      if (undangan.status !== "pending") return { status: "sudahDipakai" } as const;
+      if (undangan.expiresAt.getTime() < Date.now()) return { status: "kedaluwarsa" } as const;
 
-  return {
-    status: "berlaku",
-    undanganId: undangan.id,
-    email: undangan.email,
-    pengundang: pengundang?.nama ?? "",
-    lembaga: lembaga?.nama ?? "",
-  };
+      const [lembaga] = await tx
+        .select({ nama: organization.name })
+        .from(organization)
+        .where(eq(organization.id, undangan.organizationId));
+      const [pengundang] = await tx.select({ nama: user.name }).from(user).where(eq(user.id, undangan.inviterId));
+
+      return {
+        status: "berlaku",
+        undanganId: undangan.id,
+        email: undangan.email,
+        pengundang: pengundang?.nama ?? "",
+        lembaga: lembaga?.nama ?? "",
+      } as const;
+    },
+    db,
+  );
 }
 
 /* ------------------------------------------------------------------ *
@@ -330,57 +359,77 @@ export async function daftarLewatUndangan(
 ): Promise<Hasil<HasilDaftarUndangan>> {
   return bungkus(async () => {
     const isi = SkemaDaftarLewatUndangan.parse(input);
+
+    /* Alur 2: lembaga undangan dibaca lebih dulu (tabel tanpa RLS), lalu sisanya berkonteks. */
+    const [awal] = await db
+      .select({ organizationId: invitation.organizationId })
+      .from(invitation)
+      .where(eq(invitation.id, isi.undanganId));
+    if (!awal) lempar(galat("NOT_FOUND", TEKS.galat.undanganTidakAda));
+
     /* Hash di luar transaksi: scrypt memakan waktu, kunci baris tidak perlu ditahan selama itu. */
     const kataSandiHash = await hashPassword(isi.kataSandi);
 
-    return await db.transaction(async (tx) => {
-      const [undangan] = await tx.select().from(invitation).where(eq(invitation.id, isi.undanganId)).for("update");
-      if (!undangan || undangan.status !== "pending") lempar(galat("NOT_FOUND", TEKS.galat.undanganTidakAda));
-      if (undangan.expiresAt.getTime() < Date.now()) lempar(galat("LOCKED", TEKS.galat.undanganKedaluwarsa));
+    return await denganLembaga(
+      awal.organizationId,
+      async (tx) => {
+        /*
+         * FOR UPDATE dengan syarat id DAN organization_id: yang dikunci hanya undangan lembaga ini,
+         * dan baris yang berpindah lembaga (tidak pernah terjadi) tidak ikut terbaca.
+         */
+        const [undangan] = await tx
+          .select()
+          .from(invitation)
+          .where(and(eq(invitation.id, isi.undanganId), eq(invitation.organizationId, awal.organizationId)))
+          .for("update");
+        if (!undangan || undangan.status !== "pending") lempar(galat("NOT_FOUND", TEKS.galat.undanganTidakAda));
+        if (undangan.expiresAt.getTime() < Date.now()) lempar(galat("LOCKED", TEKS.galat.undanganKedaluwarsa));
 
-      const email = undangan.email.trim().toLowerCase();
-      const [sudahAda] = await tx.select({ id: user.id }).from(user).where(eq(user.email, email));
-      if (sudahAda) lempar(galat("CONFLICT", TEKS.galat.akunSudahAda));
+        const email = undangan.email.trim().toLowerCase();
+        const [sudahAda] = await tx.select({ id: user.id }).from(user).where(eq(user.email, email));
+        if (sudahAda) lempar(galat("CONFLICT", TEKS.galat.akunSudahAda));
 
-      const userId = randomUUID();
-      const peran = tulisPeran(bacaPeran(undangan.role ?? "guru")) || "guru";
+        const userId = randomUUID();
+        const peran = tulisPeran(bacaPeran(undangan.role ?? "guru")) || "guru";
 
-      await tx.insert(user).values({ id: userId, name: isi.nama, email });
-      await tx.insert(account).values({
-        id: randomUUID(),
-        accountId: userId,
-        providerId: "credential",
-        userId,
-        password: kataSandiHash,
-      });
-      await tx.insert(member).values({
-        id: randomUUID(),
-        organizationId: undangan.organizationId,
-        userId,
-        role: peran,
-      });
-      /* T-025: guru langsung masuk kelas yang ditunjuk undangan, dalam transaksi yang sama. */
-      const kelas = await tautkanGuruKeKelas(tx, undangan.id, userId);
-      await tx.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, undangan.id));
+        await tx.insert(user).values({ id: userId, name: isi.nama, email });
+        await tx.insert(account).values({
+          id: randomUUID(),
+          accountId: userId,
+          providerId: "credential",
+          userId,
+          password: kataSandiHash,
+        });
+        await tx.insert(member).values({
+          id: randomUUID(),
+          organizationId: undangan.organizationId,
+          userId,
+          role: peran,
+        });
+        /* T-025: guru langsung masuk kelas yang ditunjuk undangan, dalam transaksi yang sama. */
+        const kelas = await tautkanGuruKeKelas(tx, undangan.id, userId);
+        await tx.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, undangan.id));
 
-      await catatAudit(tx, {
-        institutionId: undangan.organizationId,
-        actorUserId: userId,
-        actorKind: "pengguna",
-        action: "invitation.accept",
-        entity: "invitation",
-        entityId: undangan.id,
-        data: {
-          peran,
-          kelasId: kelas?.classId ?? null,
-          peranKelas: kelas?.peran ?? null,
-          /* Wali yang sudah terisi saat undangan diterima: guru turun jadi pendamping. */
-          peranKelasDiturunkan: kelas?.diturunkan ?? false,
-        },
-      });
+        await catatAudit(tx, {
+          institutionId: undangan.organizationId,
+          actorUserId: userId,
+          actorKind: "pengguna",
+          action: "invitation.accept",
+          entity: "invitation",
+          entityId: undangan.id,
+          data: {
+            peran,
+            kelasId: kelas?.classId ?? null,
+            peranKelas: kelas?.peran ?? null,
+            /* Wali yang sudah terisi saat undangan diterima: guru turun jadi pendamping. */
+            peranKelasDiturunkan: kelas?.diturunkan ?? false,
+          },
+        });
 
-      return { institutionId: undangan.organizationId, userId, email, peran, kelas };
-    });
+        return { institutionId: undangan.organizationId, userId, email, peran, kelas };
+      },
+      db,
+    );
   });
 }
 
@@ -398,39 +447,54 @@ export async function terimaUndangan(
     if (!pengguna) lempar(galat("FORBIDDEN", TEKS.galat.belumMasuk));
     const isi = SkemaTerimaUndangan.parse(input);
 
-    const [undangan] = await db.select().from(invitation).where(eq(invitation.id, isi.invitationId));
-    if (!undangan || undangan.status !== "pending") lempar(galat("NOT_FOUND", TEKS.galat.undanganTidakAda));
-    if (undangan.expiresAt.getTime() < Date.now()) lempar(galat("LOCKED", TEKS.galat.undanganKedaluwarsa));
-    if (undangan.email.toLowerCase() !== pengguna.email.toLowerCase()) {
-      lempar(galat("FORBIDDEN", TEKS.galat.undanganEmailLain));
-    }
+    /* Alur 2: lembaga undangan dibaca lebih dulu (tabel tanpa RLS), lalu sisanya berkonteks. */
+    const [awal] = await db
+      .select({ organizationId: invitation.organizationId })
+      .from(invitation)
+      .where(eq(invitation.id, isi.invitationId));
+    if (!awal) lempar(galat("NOT_FOUND", TEKS.galat.undanganTidakAda));
 
-    return await db.transaction(async (tx) => {
-      const [sudah] = await tx
-        .select({ id: member.id, role: member.role })
-        .from(member)
-        .where(and(eq(member.organizationId, undangan.organizationId), eq(member.userId, pengguna.id)));
+    return await denganLembaga(
+      awal.organizationId,
+      async (tx) => {
+        const [undangan] = await tx
+          .select()
+          .from(invitation)
+          .where(and(eq(invitation.id, isi.invitationId), eq(invitation.organizationId, awal.organizationId)))
+          .for("update");
+        if (!undangan || undangan.status !== "pending") lempar(galat("NOT_FOUND", TEKS.galat.undanganTidakAda));
+        if (undangan.expiresAt.getTime() < Date.now()) lempar(galat("LOCKED", TEKS.galat.undanganKedaluwarsa));
+        if (undangan.email.toLowerCase() !== pengguna.email.toLowerCase()) {
+          lempar(galat("FORBIDDEN", TEKS.galat.undanganEmailLain));
+        }
 
-      const peranBaru = tulisPeran([...bacaPeran(sudah?.role), ...bacaPeran(undangan.role ?? "guru")]);
+        const [sudah] = await tx
+          .select({ id: member.id, role: member.role })
+          .from(member)
+          .where(and(eq(member.organizationId, undangan.organizationId), eq(member.userId, pengguna.id)));
 
-      if (sudah) {
-        await tx.update(member).set({ role: peranBaru }).where(eq(member.id, sudah.id));
-      } else {
-        await tx.insert(member).values({
-          id: randomUUID(),
-          organizationId: undangan.organizationId,
-          userId: pengguna.id,
-          role: peranBaru,
-        });
-      }
+        const peranBaru = tulisPeran([...bacaPeran(sudah?.role), ...bacaPeran(undangan.role ?? "guru")]);
 
-      /*
-       * T-025: undangan untuk guru yang SUDAH punya akun (mis. guru lembaga lain) juga menautkan
-       * kelasnya. Tanpa ini, jalur ini diam-diam kehilangan penunjukan yang sama.
-       */
-      const kelas = await tautkanGuruKeKelas(tx, isi.invitationId, pengguna.id);
-      await tx.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, isi.invitationId));
-      return { institutionId: undangan.organizationId, peran: peranBaru, kelas };
-    });
+        if (sudah) {
+          await tx.update(member).set({ role: peranBaru }).where(eq(member.id, sudah.id));
+        } else {
+          await tx.insert(member).values({
+            id: randomUUID(),
+            organizationId: undangan.organizationId,
+            userId: pengguna.id,
+            role: peranBaru,
+          });
+        }
+
+        /*
+         * T-025: undangan untuk guru yang SUDAH punya akun (mis. guru lembaga lain) juga menautkan
+         * kelasnya. Tanpa ini, jalur ini diam-diam kehilangan penunjukan yang sama.
+         */
+        const kelas = await tautkanGuruKeKelas(tx, isi.invitationId, pengguna.id);
+        await tx.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, isi.invitationId));
+        return { institutionId: undangan.organizationId, peran: peranBaru, kelas };
+      },
+      db,
+    );
   });
 }

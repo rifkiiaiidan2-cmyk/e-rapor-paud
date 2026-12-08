@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
 import { classes, classTeachers, member } from "@/db/schema";
 import { auth } from "./auth";
-import { dbApp, dbPlatform } from "./db";
+import { db, dbApp } from "./db";
 import { KONTEKS_TAMU, type Konteks } from "./konteks";
 import { apakahSuperAdmin, bacaPeran } from "./peran";
 import { denganLembaga } from "./rls";
@@ -15,18 +15,19 @@ import { denganLembaga } from "./rls";
  * lembaga, dipakai keanggotaan pertama supaya guru yang baru menerima undangan tetap bisa bekerja.
  *
  * Sejak L04-2 rantai ini menentukan lembaga aktif yang dipakai SELURUH kueri sesudahnya:
- *   1. Keanggotaan dibaca lewat dbPlatform. Ini satu-satunya jalan: tabel member tidak ber-RLS dan
- *      kita belum tahu lembaga mana yang sedang dipakai, jadi dengan erapor_app jawabannya selalu
- *      kosong dan seluruh pemakaian aplikasi ikut kosong. Kueri ini disempitkan ke satu user id
- *      dari Better Auth, tidak pernah ke input klien.
- *   2. Setelah lembaganya diketahui, semua bacaan lain lewat dbApp di dalam denganLembaga().
+ *   1. Keanggotaan dibaca lewat koneksi aplikasi TANPA konteks lembaga. Tabel member dan
+ *      organization milik Better Auth tidak ber-RLS, jadi erapor_app membacanya walau konteksnya
+ *      belum ada — dan memang belum bisa ada, sebab lembaga aktif justru hasil bacaan ini (T-040;
+ *      dulu keliru memakai koneksi platform, yang memperluas jalan pintas RLS tanpa alasan).
+ *      Kuerinya disempitkan ke satu user id dari Better Auth, tidak pernah ke input klien.
+ *   2. Setelah lembaganya diketahui, semua bacaan berlembaga lewat dbApp di dalam denganLembaga().
  */
 export async function konteksSesi(): Promise<Konteks> {
   const sesi = await auth.api.getSession({ headers: await headers() });
   if (!sesi?.user) return KONTEKS_TAMU;
 
   const email = sesi.user.email;
-  const keanggotaan = await dbPlatform
+  const keanggotaan = await db
     .select({ organizationId: member.organizationId, role: member.role })
     .from(member)
     .where(eq(member.userId, sesi.user.id));
