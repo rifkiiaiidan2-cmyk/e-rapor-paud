@@ -13,6 +13,7 @@ import {
   students,
   user,
 } from "@/db/schema";
+import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
 import { db, dbApp as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
@@ -123,6 +124,12 @@ export interface TahunAjaranTampil {
   semester: SemesterTampil[];
   /** jumlah kelas di tahun ajaran ini, untuk ringkasan layar A6/A1 */
   jumlahKelas: number;
+  /**
+   * Semester yang sedang dibuka layar ceklis (Rancangan L05-2). PAUD tidak punya tanggal pasti
+   * semester, jadi nilai ini DIPILIH admin atau kepala satuan di A1, bukan dihitung dari tanggal.
+   * Ini hanya bawaan tampilan: kedua semester tetap boleh diisi.
+   */
+  semesterAktif: 1 | 2;
 }
 
 /** Membaca satu tahun ajaran milik lembaga (dipakai internal sesudah hak akses diperiksa). */
@@ -136,6 +143,7 @@ async function bacaTahunAjaran(db: PangkalanData, institutionId: string, id: str
       kurikulumId: curriculumVersions.id,
       kurikulumNama: curriculumVersions.name,
       kurikulumVersi: curriculumVersions.versionNumber,
+      semesterAktif: academicYears.activeSemester,
     })
     .from(academicYears)
     .innerJoin(curriculumVersions, eq(curriculumVersions.id, academicYears.curriculumVersionId))
@@ -163,6 +171,8 @@ async function bacaTahunAjaran(db: PangkalanData, institutionId: string, id: str
       .filter((s) => s.number === 1 || s.number === 2)
       .map((s) => ({ id: s.id, number: s.number === 1 ? 1 : 2, mulai: s.mulai, selesai: s.selesai })),
     jumlahKelas: semuaKelas.length,
+    /* check di database menjamin 1 atau 2; nilai lain tidak mungkin tersimpan. */
+    semesterAktif: tahun.semesterAktif === 2 ? 2 : 1,
   };
 }
 
@@ -258,6 +268,81 @@ export async function daftarTahunAjaran(ctx: Konteks, db: BasisData = dbBawaan):
           .orderBy(asc(academicYears.startsOn));
 
         return Promise.all(baris.map((b) => bacaTahunAjaran(tx, institutionId, b.id)));
+      },
+      db,
+    );
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Semester aktif (A1, Rancangan L05-2)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Masukan pemilihan semester aktif. Nomor sengaja literal 1 atau 2: nilai lain ditolak
+ * VALIDATION, bukan diteruskan ke check database.
+ */
+export const SkemaAturSemesterAktif = z.object({
+  academicYearId: z.string().uuid(TEKS.galat.tahunAjaranTidakAda),
+  nomor: z.union([z.literal(1), z.literal(2)], TEKS.galat.semesterAktifTidakSah),
+});
+
+export type InputAturSemesterAktif = z.infer<typeof SkemaAturSemesterAktif>;
+
+/**
+ * Memilih semester yang dibuka layar ceklis untuk satu tahun ajaran.
+ *
+ * PAUD tidak punya tanggal pasti untuk semester (keputusan pemilik produk 2026-12-08), jadi
+ * semester TIDAK dihitung dari tanggal: admin atau kepala satuan menekan satu tombol di A1 saat
+ * pindah semester. Ini hanya BAWAAN tampilan, bukan kunci: kedua semester tahun ajaran tetap boleh
+ * diisi (L05-3 menampilkan pilihan semester dengan nilai ini sebagai bawaan).
+ *
+ * Hak: tahunAjaran.kelola (admin dan kepala satuan), aksi authorize yang sudah ada.
+ * Bila nilainya sama dengan yang tersimpan, tidak ada update dan TIDAK ada baris audit.
+ * Selain itu update dan audit ditulis dalam satu transaksi yang sama.
+ */
+export async function aturSemesterAktif(
+  ctx: Konteks,
+  input: InputAturSemesterAktif,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<TahunAjaranTampil>> {
+  return bungkus(async () => {
+    wajibBoleh(ctx, "tahunAjaran.kelola");
+    const institutionId = lembagaAktif(ctx);
+    const penggunaId = ctx.pengguna?.id ?? lempar(galat("FORBIDDEN", TEKS.galat.belumMasuk));
+    const isi = SkemaAturSemesterAktif.parse(input);
+
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const [tahun] = await tx
+          .select({ id: academicYears.id, semesterAktif: academicYears.activeSemester })
+          .from(academicYears)
+          .where(and(eq(academicYears.id, isi.academicYearId), milikLembaga(institutionId, academicYears.institutionId)));
+        if (!tahun) {
+          lempar(galat("NOT_FOUND", TEKS.galat.tahunAjaranTidakAda, { academicYearId: TEKS.galat.tahunAjaranTidakAda }));
+        }
+
+        /* Sudah semester itu: tidak ada yang berubah, jadi tidak ada audit dan tidak ada update. */
+        const dari = tahun.semesterAktif === 2 ? 2 : 1;
+        if (dari !== isi.nomor) {
+          await tx
+            .update(academicYears)
+            .set({ activeSemester: isi.nomor })
+            .where(and(eq(academicYears.id, isi.academicYearId), milikLembaga(institutionId, academicYears.institutionId)));
+
+          await catatAudit(tx, {
+            institutionId,
+            actorUserId: penggunaId,
+            actorKind: "pengguna",
+            action: "academic_year.set_active_semester",
+            entity: "academic_year",
+            entityId: isi.academicYearId,
+            data: { dari, ke: isi.nomor },
+          });
+        }
+
+        return bacaTahunAjaran(tx, institutionId, isi.academicYearId);
       },
       db,
     );

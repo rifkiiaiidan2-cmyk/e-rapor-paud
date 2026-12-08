@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  aturSemesterAktif,
   aturWaliKelas,
   bacaKelasUntukLayar,
   buatKelas,
@@ -12,6 +13,7 @@ import {
   hapusTahunAjaran,
   ubahKelas,
   type AnggotaLembaga,
+  type InputAturSemesterAktif,
   type InputBuatKelas,
   type InputBuatTahunAjaran,
   type KelasTampil,
@@ -65,6 +67,14 @@ export async function daftarKelasAction(input: { academicYearId: string }): Prom
 
 export async function bacaKelasAction(input: { classId: string }): Promise<Hasil<KelasTampil>> {
   return bacaKelasUntukLayar(await konteksSesi(), input);
+}
+
+/**
+ * Memilih semester yang dibuka layar ceklis (A1, Rancangan L05-2). Hanya admin dan kepala satuan;
+ * guru membuka semester aktif secara bawaan dan tetap bisa beralih di layar ceklis.
+ */
+export async function aturSemesterAktifAction(input: InputAturSemesterAktif): Promise<Hasil<TahunAjaranTampil>> {
+  return aturSemesterAktif(await konteksSesi(), input);
 }
 
 /** Menghapus tahun ajaran yang salah dibuat; ditolak bila sudah punya kelas (T-021). */

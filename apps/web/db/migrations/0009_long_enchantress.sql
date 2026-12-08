@@ -1,0 +1,2 @@
+ALTER TABLE "academic_years" ADD COLUMN "active_semester" smallint DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "academic_years" ADD CONSTRAINT "academic_years_active_semester_check" CHECK ("academic_years"."active_semester" in (1,2));

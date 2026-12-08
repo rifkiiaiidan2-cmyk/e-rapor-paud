@@ -9,6 +9,7 @@ import type { KelasTampil, TahunAjaranTampil } from "@/server/layanan/akademik";
 import type { KuotaToken } from "@/server/layanan/token";
 import { TEKS } from "@/messages/id";
 import { DialogBuatKelas } from "./buat-kelas";
+import { PindahSemester } from "./pindah-semester";
 
 /**
  * Bagian tampilan layar A1 Kelas dan anak (DESIGN.md 7.8).
@@ -42,12 +43,15 @@ export function KepalaA1({
   kelas,
   kuota,
   sub,
+  bolehKelolaTahun,
 }: {
   tahun: TahunAjaranTampil[];
   terpilih: TahunAjaranTampil | null;
   kelas: KelasTampil[];
   kuota: KuotaToken | null;
   sub: string;
+  /** true = peran ini boleh memindah semester aktif (tahunAjaran.kelola) */
+  bolehKelolaTahun: boolean;
 }) {
   const jumlahAnak = kelas.reduce((n, k) => n + k.jumlahAnak, 0);
 
@@ -73,7 +77,21 @@ export function KepalaA1({
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3 px-7 pb-4 pt-5">
         <div>
           <h1 className="text-judul font-bold text-map">{TEKS.kelasAnak.judul}</h1>
-          <p className="mt-0.5 text-tinta-redup">{sub}</p>
+          {/*
+            Kalimat semester dan tombol Pindah semester berdampingan: tombolnya mengubah persis
+            semester yang disebut di kalimat itu (Rancangan L05-2). Tombolnya ragam "kedua" karena
+            tombol utama layar ini tetap Tambah kelas.
+          */}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="text-tinta-redup">{sub}</p>
+            {bolehKelolaTahun && terpilih && (
+              <PindahSemester
+                academicYearId={terpilih.id}
+                namaTahun={terpilih.nama}
+                nomorAktif={terpilih.semesterAktif}
+              />
+            )}
+          </div>
         </div>
       </div>
 

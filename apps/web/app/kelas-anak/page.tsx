@@ -12,6 +12,7 @@ import { semesterBerjalan } from "@/lib/semester";
 import { hariIni } from "@/lib/tanggal";
 import { TEKS } from "@/messages/id";
 import { LangkahAwal } from "./awal";
+import { PindahSemester } from "./pindah-semester";
 import { DaftarKelas, KepalaA1 } from "./tampilan";
 
 /**
@@ -71,6 +72,11 @@ export default async function HalamanKelasDanAnak({
    */
   const subBeranda =
     kuota === null ? TEKS.beranda.subTanpaKuota(namaLembaga) : TEKS.beranda.sub(namaLembaga, kuota.sisa, kuota.total);
+  /*
+   * Tombol Pindah semester hanya untuk peran yang berhak mengelola tahun ajaran (admin dan kepala
+   * satuan). Guru tidak melihatnya; ia membuka semester aktif secara bawaan di layar ceklis.
+   */
+  const bolehKelolaTahun = authorize(ctx, "tahunAjaran.kelola") === null;
 
   return (
     <Kerangka
@@ -104,7 +110,26 @@ export default async function HalamanKelasDanAnak({
             judul={TEKS.kelasAnak.judul}
             sub={TEKS.kelasAnak.hpAnakRingkas(terpilih.nama, kelas.reduce((n, k) => n + k.jumlahAnak, 0))}
           />
-          <KepalaA1 tahun={daftarTahun} terpilih={terpilih} kelas={kelas} kuota={kuota} sub={subHalaman(terpilih)} />
+          <KepalaA1
+            tahun={daftarTahun}
+            terpilih={terpilih}
+            kelas={kelas}
+            kuota={kuota}
+            sub={subHalaman(terpilih)}
+            bolehKelolaTahun={bolehKelolaTahun}
+          />
+          {/*
+            HP tidak punya baris judul A1 (KepalaA1 hanya tampil di laptop), jadi semester yang
+            dibuka dan tombol Pindah semester mendapat bilahnya sendiri tepat di bawah KepalaHP.
+          */}
+          {bolehKelolaTahun && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-garis bg-kertas px-4 py-2 lg:hidden">
+              <p className="text-kecil text-tinta-redup">
+                {TEKS.kelasAnak.pindahSemester.keteranganSingkat(TEKS.kelasAnak.pindahSemester.nama(terpilih.semesterAktif))}
+              </p>
+              <PindahSemester academicYearId={terpilih.id} namaTahun={terpilih.nama} nomorAktif={terpilih.semesterAktif} />
+            </div>
+          )}
           <DaftarKelas tahun={terpilih} kelas={kelas} kuota={kuota} />
           {kelas.length > 0 && (
             <div className="px-4 pb-8 lg:px-7">
@@ -117,15 +142,14 @@ export default async function HalamanKelasDanAnak({
   );
 }
 
-/** Kalimat di bawah judul A1: tahun ajaran, semester berjalan, dan tanggal selesainya. */
+/**
+ * Kalimat di bawah judul A1: tahun ajaran dan semester yang sedang dibuka.
+ *
+ * Sejak Rancangan L05-2 semester DIPILIH admin (academic_years.active_semester), bukan dihitung
+ * dari tanggal semester, jadi tanggal selesai semester tidak lagi disebut di sini.
+ */
 function subHalaman(tahun: TahunAjaranTampil): string {
-  const hari = hariIni();
-  const semester = tahun.semester.find((s) => s.mulai <= hari && hari <= s.selesai);
-  if (!semester) {
-    /* Hari ini di luar kedua semester: sebut keadaannya, jangan mengarang semester. */
-    return TEKS.kelasAnak.sub(tahun.nama, TEKS.kelasAnak.semesterBelumMulai, tanggal(tahun.selesai));
-  }
-  return TEKS.kelasAnak.sub(tahun.nama, semester.number === 1 ? "Semester I" : "Semester II", tanggal(semester.selesai));
+  return TEKS.kelasAnak.sub(tahun.nama, TEKS.kelasAnak.pindahSemester.nama(tahun.semesterAktif));
 }
 
 /**
@@ -142,9 +166,3 @@ function pilihTahun(daftar: TahunAjaranTampil[], diminta?: string): TahunAjaranT
   return berjalan ?? daftar.at(-1) ?? null;
 }
 
-/** Tanggal panjang bahasa Indonesia, mis. "26 Juni 2027". */
-function tanggal(iso: string): string {
-  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(
-    new Date(`${iso}T00:00:00Z`),
-  );
-}

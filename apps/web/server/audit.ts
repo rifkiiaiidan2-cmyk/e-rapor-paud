@@ -40,7 +40,13 @@ export type AksiAudit =
    * "Log audit wajib" tidak menyebutnya, tetapi nama lembaga dan kepala satuan tercetak di rapor,
    * jadi perubahannya harus bisa ditelusuri seperti perubahan data lain.
    */
-  | "institution.update";
+  | "institution.update"
+  /*
+   * Perpindahan semester aktif tahun ajaran (A1, Rancangan L05-2). PRD bagian "Log audit wajib"
+   * tidak menyebutnya, tetapi satu tombol ini mengubah semester yang dibuka SEMUA guru di lembaga,
+   * jadi siapa memindahkannya dan dari semester mana harus bisa ditelusuri.
+   */
+  | "academic_year.set_active_semester";
 
 export interface EntriAudit {
   institutionId?: string | null;

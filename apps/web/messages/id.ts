@@ -55,6 +55,7 @@ export const TEKS = {
     kelasLembagaLain: "Kelas ini tidak ada di lembaga Anda. Buka menu Kelas dan anak untuk memilih kelas Anda.",
     tahunAjaranGanda: (nama: string) => `Tahun ajaran ${nama} sudah ada di lembaga ini. Pakai nama lain, misalnya 2027/2028.`,
     tahunAjaranTidakAda: "Tahun ajaran tidak ditemukan di lembaga Anda.",
+    semesterAktifTidakSah: "Semester harus Semester I atau Semester II.",
     tahunAjaranPunyaKelas: (nama: string) =>
       `Tahun ajaran ${nama} sudah punya kelas, jadi tidak bisa dihapus. Hapus kelasnya dulu bila memang salah buat.`,
     tanggalTahunAjaranSalah: "Tanggal selesai harus setelah tanggal mulai.",
@@ -110,8 +111,12 @@ export const TEKS = {
   /* Layar langkah 4: A1 Kelas dan anak, A6 Tahun ajaran baru, A2 Detail kelas, A5 Undang guru */
   kelasAnak: {
     judul: "Kelas dan anak",
-    sub: (tahunAjaran: string, semester: string, selesai: string) =>
-      `Tahun ajaran ${tahunAjaran}. ${semester} berjalan sampai ${selesai}`,
+    /*
+     * Kalimat di bawah judul A1. Sejak Rancangan L05-2 semester DIPILIH admin, bukan dihitung dari
+     * tanggal, jadi tanggal selesai semester tidak lagi disebut di sini: yang penting semester mana
+     * yang dibuka, dan itu tampil di sebelah tombol Pindah semester.
+     */
+    sub: (tahunAjaran: string, semester: string) => `Tahun ajaran ${tahunAjaran}. ${semester} sedang berjalan.`,
     subTanpaTahun: "Belum ada tahun ajaran. Buat tahun ajaran dulu, lalu kelasnya.",
     labelTahunAjaran: "Tahun ajaran",
     tahunBerjalan: (nama: string) => `${nama} (berjalan)`,
@@ -137,7 +142,22 @@ export const TEKS = {
     belumAdaAnak: "Belum ada anak",
     /** Kolom Kemajuan rapor: tabel reports baru ada di langkah 5, jadi belum ada angkanya. */
     belumAdaRapor: "Belum ada rapor",
-    semesterBelumMulai: "Belum ada semester berjalan",
+    /*
+     * Tombol Pindah semester di A1 (Rancangan L05-2): admin dan kepala satuan memilih semester
+     * yang dibuka semua guru. Semester PAUD tidak punya tanggal pasti, jadi pilihannya manual.
+     */
+    pindahSemester: {
+      judul: (tahunAjaran: string) => `Pindah semester ${tahunAjaran}`,
+      /** nama semester tanpa tahun ajaran, untuk kalimat konfirmasi */
+      nama: (nomor: 1 | 2) => (nomor === 1 ? "Semester I" : "Semester II"),
+      /** label tombol dan tombol utama dialog; menyebut tujuannya, bukan "Ubah" */
+      label: (nomor: 1 | 2) => (nomor === 1 ? "Kembali ke Semester I" : "Pindah ke Semester II"),
+      keterangan: (dari: string, ke: string, tahunAjaran: string) =>
+        `Semua guru akan membuka ${ke} ${tahunAjaran} saat mengisi ceklis. Isian ${dari} tetap tersimpan dan masih bisa diubah.`,
+      batal: "Batal",
+      /** kaki layar A1: semester yang sedang dibuka, di sebelah tombol */
+      keteranganSingkat: (semester: string) => `${semester} sedang dibuka di ceklis`,
+    },
     kelasKosong: "Belum ada kelas di tahun ajaran ini",
     kelasKosongKet: "Buat kelas pertama, misalnya Kelompok A dan Kelompok B, beserta kelompok usianya.",
     hpCatatan:

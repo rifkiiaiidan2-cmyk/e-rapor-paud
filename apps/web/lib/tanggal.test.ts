@@ -53,6 +53,7 @@ describe("hariIni", () => {
         selesai: "2027-06-30",
         kurikulum,
         jumlahKelas: 0,
+        semesterAktif: 1,
         semester: [
           { id: "s1", number: 1, mulai: "2026-07-13", selesai: "2026-12-18" },
           { id: "s2", number: 2, mulai: "2027-01-04", selesai: "2027-06-30" },
@@ -65,6 +66,7 @@ describe("hariIni", () => {
         selesai: "2028-06-23",
         kurikulum,
         jumlahKelas: 0,
+        semesterAktif: 1,
         semester: [
           { id: "s3", number: 1, mulai: "2027-07-01", selesai: "2027-12-17" },
           { id: "s4", number: 2, mulai: "2028-01-03", selesai: "2028-06-23" },

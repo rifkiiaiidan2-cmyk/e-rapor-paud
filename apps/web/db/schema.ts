@@ -377,10 +377,23 @@ export const academicYears = pgTable(
     curriculumVersionId: uuid("curriculum_version_id")
       .notNull()
       .references(() => curriculumVersions.id, { onDelete: "restrict" }),
+    /**
+     * Semester yang sedang dibuka layar ceklis: 1 atau 2 (Rancangan L05-2).
+     *
+     * PAUD tidak punya tanggal pasti untuk semester (keputusan pemilik produk 2026-12-08), jadi
+     * semester TIDAK ditentukan tanggal. Admin atau kepala satuan menekan satu tombol di A1 saat
+     * pindah semester, dan guru membuka semester ini secara bawaan. Ini hanya BAWAAN tampilan:
+     * kedua semester tahun ajaran tetap boleh diisi (tidak ada kunci tanggal di ceklis).
+     *
+     * Satu nilai per tahun ajaran, bukan kunci asing ke semesters: tepat dua semester per tahun
+     * ajaran, jadi nomornya cukup. Tahun ajaran lama otomatis bernilai 1 lewat default.
+     */
+    activeSemester: smallint("active_semester").notNull().default(1),
   },
   (t) => [
     uniqueIndex("academic_years_lembaga_nama_idx").on(t.institutionId, t.name),
     index("academic_years_lembaga_idx").on(t.institutionId),
+    check("academic_years_active_semester_check", sql`${t.activeSemester} in (1,2)`),
   ],
 );
 

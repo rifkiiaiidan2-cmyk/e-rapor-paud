@@ -261,6 +261,8 @@ Latar `latar`, satu panel `kertas rounded-sedang border border-garis` maks. `max
 
 KepalaLaptop (judul + tombol utama di `kanan`, mis. "Tambah anak") → baris saring (BidangPilih/Bidang cari, sebaris) → `TabelData` → `Kosong` bila tidak ada data. Di HP: KepalaHP + daftar (`GrupAnak`/`BarisAnak` untuk anak, `BarisDaftar` untuk daftar admin lain), bukan tabel lebar: kolom terakhir tabel selalu terpotong di 375px. Tabel hanya di laptop (`hidden lg:block`).
 
+**Aksi yang mengubah keadaan untuk seluruh lembaga** (contoh: "Pindah ke Semester II" di A1, yang membuka semester itu untuk semua guru) memakai tombol `ragam="kedua"` + `Dialog` konfirmasi yang menyebut akibatnya ("Semua guru akan membuka Semester II …"), bukan tombol utama layar. Di laptop tombolnya duduk sebaris dengan kalimat semester di kepala layar; di HP ia mendapat bilah sendiri di bawah KepalaHP, karena KepalaLaptop tidak tampil di HP.
+
 ### 7.9 Pola formulir (data semester, identitas anak, pengaturan, impor)
 
 KepalaLaptop/KepalaHP → `KelompokBidang` per kelompok → bidang satu kolom di HP, dua kolom di laptop (`grid lg:grid-cols-2 gap-4`) → StatusSimpan (simpan otomatis) atau satu tombol utama di akhir yang menyebut hasilnya ("Simpan identitas Zahra"). Galat di bawah bidangnya; bila galat lebih dari satu setelah dikirim, `Catatan ragam="bahaya"` di atas berisi daftar tautan ke tiap bidang.

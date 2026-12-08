@@ -531,11 +531,18 @@ export async function bacaCeklisAnak(
     const institutionId = lembagaAktif(ctx);
 
     /*
-     * Kepemilikan anak diperiksa LEBIH DULU (wajibEnrollmentTerlihat: lembaga di sesi, dan untuk
-     * guru harus kelas yang ditugaskan), karena hak ceklis.isi berlingkup KELAS dan authorize()
-     * menuntut classId untuk guru. ClassId hasil penjaga itulah yang diperiksa authorize, jadi
-     * pemeriksaan perannya tetap lewat authorize, bukan ditulis ulang di sini.
+     * Butir tinjauan T-043a: authorize LEBIH DULU, baru basis data. Urutan sebelumnya membaca
+     * enrollment (wajibEnrollmentTerlihat) sebelum memeriksa peran, sehingga pemanggil tanpa hak
+     * ceklis.isi sempat menyentuh basis data.
+     *
+     * Pemeriksaan pertama memakai classId kelas tugas guru (ctx.kelasGuru[0]) karena authorize
+     * MENOLAK ceklis.isi tanpa classId untuk guru (authorize.test.ts "guru ditolak bila kelas tidak
+     * disebut"), sedangkan rancangan menulis "tanpa classId". Yang diperiksa di sini tetap PERAN
+     * dan keberadaan penugasan, bukan kelas anaknya; lingkup kelas yang sebenarnya diperiksa pada
+     * panggilan kedua, dengan classId hasil penjaga. Dua-duanya sinkron, jadi tidak ada kueri di
+     * antaranya selain penjaga itu sendiri.
      */
+    wajibBoleh(ctx, "ceklis.isi", { classId: ctx.kelasGuru[0] });
     const { classId } = await wajibEnrollmentTerlihat(ctx, isi.enrollmentId, db);
     wajibBoleh(ctx, "ceklis.isi", { classId });
 

@@ -1,6 +1,8 @@
 // tujuan: apps/web/server/layanan/ceklis.test.ts
+import { randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { classTeachers, curriculumNodes, enrollments, students } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { checklistEntries, classTeachers, curriculumNodes, enrollments, students } from "@/db/schema";
 import {
   buatKelasUji,
   buatLembagaUji,
@@ -272,5 +274,46 @@ describe.skipIf(!dbSiap)("layanan ceklis (L05-1)", () => {
 
     const keluar = await bacaCeklisAnak(d.guru, { enrollmentId: d.anakKeluar, semesterId: d.semester1 });
     expect(keluar.ok && keluar.data.bisaDiubah).toBe(false);
+  });
+
+  /*
+   * Butir tinjauan T-043b: penjaga kepemilikan kelas benar-benar diuji. Laporan 029 mencatat
+   * bahwa menghapus wajibKelasTerlihat dari simpanSelCeklis tidak menggagalkan tes mana pun.
+   * Dua kasus di bawah menutup celah itu: kepala satuan LEMBAGA LAIN memakai classId kelas
+   * lembaga ini (authorize meloloskan perannya karena kepala satuan menjangkau semua kelas), dan
+   * classId yang tidak ada sama sekali.
+   */
+  it("kepala satuan lembaga lain dan classId acak ditolak FORBIDDEN (T-043b)", async () => {
+    const lembagaB = await buatLembagaUji("B");
+    const kepalaB = konteksUji({
+      pengguna: { id: await buatPengguna(), email: "kepala-b@example.invalid", nama: "Kepala B" },
+      peran: ["kepala_satuan"],
+      institutionId: lembagaB,
+    });
+    const acak = randomUUID();
+    const sel = [{ enrollmentId: d.anak1, nodeId: d.tp1, level: "K" as const, clientUpdatedAt: t(1) }];
+
+    for (const classId of [d.kelas, acak]) {
+      const simpan = await simpanSelCeklis(kepalaB, { classId, semesterId: d.semester1, sel });
+      expect(simpan.ok ? "ok" : simpan.code).toBe("FORBIDDEN");
+      const baca = await bacaMatriksCeklis(kepalaB, { classId, semesterId: d.semester1, subelementId: d.subelemen });
+      expect(baca.ok ? "ok" : baca.code).toBe("FORBIDDEN");
+    }
+
+    /* Tidak ada yang tersimpan: penolakan terjadi sebelum transaksi, bukan sesudahnya. */
+    const tersimpan = await dbPemilik.select().from(checklistEntries).where(eq(checklistEntries.institutionId, d.lembaga));
+    expect(tersimpan).toEqual([]);
+  });
+
+  it("classId acak ditolak FORBIDDEN untuk guru kelas itu juga (T-043b)", async () => {
+    const acak = randomUUID();
+    const simpan = await simpanSelCeklis(d.guru, {
+      classId: acak,
+      semesterId: d.semester1,
+      sel: [{ enrollmentId: d.anak1, nodeId: d.tp1, level: "K", clientUpdatedAt: t(1) }],
+    });
+    expect(simpan.ok ? "ok" : simpan.code).toBe("FORBIDDEN");
+    const baca = await bacaMatriksCeklis(d.guru, { classId: acak, semesterId: d.semester1, subelementId: d.subelemen });
+    expect(baca.ok ? "ok" : baca.code).toBe("FORBIDDEN");
   });
 });
