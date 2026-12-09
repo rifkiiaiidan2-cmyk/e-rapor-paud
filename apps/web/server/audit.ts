@@ -46,7 +46,14 @@ export type AksiAudit =
    * tidak menyebutnya, tetapi satu tombol ini mengubah semester yang dibuka SEMUA guru di lembaga,
    * jadi siapa memindahkannya dan dari semester mana harus bisa ditelusuri.
    */
-  | "academic_year.set_active_semester";
+  | "academic_year.set_active_semester"
+  /*
+   * "Isi yang kosong dengan SM" di G3 dan urungkannya (Rancangan L05-6 keputusan 3 dan 7). Selnya
+   * tersimpan lewat jalur klik biasa; baris audit ini mencatat bahwa isian massal itu terjadi,
+   * seperti yang diminta Spesifikasi teknis bagian Ceklis.
+   */
+  | "checklist.fill_empty_sm"
+  | "checklist.undo_fill_empty_sm";
 
 export interface EntriAudit {
   institutionId?: string | null;

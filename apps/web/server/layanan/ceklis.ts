@@ -10,6 +10,7 @@ import {
   semesters,
   students,
 } from "@/db/schema";
+import { catatAudit } from "@/server/audit";
 import { wajibBoleh } from "@/server/authorize";
 import { dbApp as dbBawaan, type BasisData, type PangkalanData } from "@/server/db";
 import { bungkus, galat, lempar, type Hasil } from "@/server/galat";
@@ -193,7 +194,17 @@ export const SkemaBacaCeklisAnakDiKelas = z.object({
   semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
 });
 
+/** Rancangan L05-6 keputusan 7: audit isian massal SM; selnya sendiri tersimpan lewat simpanSelCeklis. */
+export const SkemaCatatIsiKosongSM = z.object({
+  classId: z.string().uuid(TEKS.galat.kelasTidakAda),
+  semesterId: z.string().uuid(TEKS.galat.semesterCeklisTidakAda),
+  nodeId: z.string().uuid(TEKS.galat.subelemenCeklisTidakAda),
+  jumlah: z.number().int().min(1).max(BATAS.selCeklisPerKirim),
+  urungkan: z.boolean(),
+});
+
 export type InputSimpanSelCeklis = z.infer<typeof SkemaSimpanSelCeklis>;
+export type InputCatatIsiKosongSM = z.infer<typeof SkemaCatatIsiKosongSM>;
 export type InputBacaMatriks = z.infer<typeof SkemaBacaMatriks>;
 export type InputBacaPeta = z.infer<typeof SkemaBacaPeta>;
 export type InputBacaCeklisAnak = z.infer<typeof SkemaBacaCeklisAnak>;
@@ -672,6 +683,158 @@ export async function bacaPetaCeklis(
           }));
 
         return { jumlahAnak, elemen };
+      },
+      db,
+    );
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Ringkas ceklis satu kelas (G1)
+ * ------------------------------------------------------------------ */
+
+export interface RingkasCeklisKelas {
+  /** jumlah TP versi kurikulum tahun ajaran kelas itu, penyebut "Ceklis n%" */
+  jumlahTp: number;
+  /** anak AKTIF kelas itu, urut nama lengkap; terisi = TP berisi (level bukan NULL) semester itu */
+  anak: { studentId: string; enrollmentId: string; nama: string; terisi: number }[];
+}
+
+/**
+ * Berapa TP yang sudah terisi per anak aktif satu kelas di satu semester (G1, Rancangan L05-6
+ * misi 1). Satu kueri hitung group by enrollment, hanya TP versi kurikulum tahun ajaran kelas itu,
+ * jadi baris ceklis yang tersisa dari versi lain tidak ikut terhitung.
+ *
+ * Hak dan penjaga sama dengan bacaPetaCeklis (ceklis.isi + wajibKelasTerlihat, denganLembaga).
+ */
+export async function bacaRingkasCeklisKelas(
+  ctx: Konteks,
+  input: InputBacaPeta,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<RingkasCeklisKelas>> {
+  return bungkus(async () => {
+    const isi = SkemaBacaPeta.parse(input);
+    wajibBoleh(ctx, "ceklis.isi", { classId: isi.classId });
+    const institutionId = lembagaAktif(ctx);
+    await wajibKelasTerlihat(ctx, isi.classId, db);
+
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const kelas = await kelasDanVersi(tx, institutionId, isi.classId);
+        await wajibSemesterTahunAjaran(tx, institutionId, isi.semesterId, kelas.academicYearId);
+
+        const tpVersi = and(
+          eq(curriculumNodes.versionId, kelas.curriculumVersionId),
+          eq(curriculumNodes.kind, "objective"),
+        );
+        const [hitungTp] = await tx
+          .select({ jumlah: sql<number>`count(*)::int` })
+          .from(curriculumNodes)
+          .where(tpVersi);
+
+        /* Anak aktif saja (keputusan 5 L05-1), sama dengan bacaPetaCeklis. */
+        const anak = await tx
+          .select({ studentId: students.id, enrollmentId: enrollments.id, nama: students.fullName })
+          .from(enrollments)
+          .innerJoin(students, eq(students.id, enrollments.studentId))
+          .where(
+            and(
+              milikLembaga(institutionId, enrollments.institutionId),
+              eq(enrollments.classId, isi.classId),
+              eq(enrollments.academicYearId, kelas.academicYearId),
+              eq(enrollments.status, "aktif"),
+              isNull(students.deletedAt),
+            ),
+          )
+          .orderBy(asc(students.fullName));
+
+        const terisi = new Map<string, number>();
+        if (anak.length > 0) {
+          const baris = await tx
+            .select({ enrollmentId: checklistEntries.enrollmentId, jumlah: sql<number>`count(*)::int` })
+            .from(checklistEntries)
+            .innerJoin(curriculumNodes, eq(curriculumNodes.id, checklistEntries.nodeId))
+            .where(
+              and(
+                milikLembaga(institutionId, checklistEntries.institutionId),
+                eq(checklistEntries.semesterId, isi.semesterId),
+                inArray(
+                  checklistEntries.enrollmentId,
+                  anak.map((a) => a.enrollmentId),
+                ),
+                isNotNull(checklistEntries.level),
+                tpVersi,
+              ),
+            )
+            .groupBy(checklistEntries.enrollmentId);
+          for (const b of baris) terisi.set(b.enrollmentId, b.jumlah);
+        }
+
+        return {
+          jumlahTp: hitungTp?.jumlah ?? 0,
+          anak: anak.map((a) => ({ ...a, terisi: terisi.get(a.enrollmentId) ?? 0 })),
+        };
+      },
+      db,
+    );
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Audit "Isi yang kosong dengan SM" (G3)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Mencatat isian massal SM atau urungkannya (Rancangan L05-6 keputusan 7). Sel-selnya TIDAK
+ * ditulis di sini: layar mengisinya lewat jalur klik biasa (antrean + simpanSelCeklis), jadi aturan
+ * last-write-wins dan penolakan per sel tetap satu sumber. Layar memanggil aksi ini sesudah
+ * kirimannya selesai, dan tombolnya hanya jalan saat ada sinyal.
+ *
+ * Penjaga sama dengan simpanSelCeklis; nodeId wajib TP versi kurikulum kelas itu.
+ */
+export async function catatIsiKosongSM(
+  ctx: Konteks,
+  input: InputCatatIsiKosongSM,
+  db: BasisData = dbBawaan,
+): Promise<Hasil<{ jumlah: number }>> {
+  return bungkus(async () => {
+    const isi = SkemaCatatIsiKosongSM.parse(input);
+    wajibBoleh(ctx, "ceklis.isi", { classId: isi.classId });
+    const institutionId = lembagaAktif(ctx);
+    const penggunaId = penggunaSesi(ctx);
+    await wajibKelasTerlihat(ctx, isi.classId, db);
+
+    return denganLembaga(
+      institutionId,
+      async (tx) => {
+        const kelas = await kelasDanVersi(tx, institutionId, isi.classId);
+        await wajibSemesterTahunAjaran(tx, institutionId, isi.semesterId, kelas.academicYearId);
+
+        const [tp] = await tx
+          .select({ id: curriculumNodes.id })
+          .from(curriculumNodes)
+          .where(
+            and(
+              eq(curriculumNodes.id, isi.nodeId),
+              eq(curriculumNodes.versionId, kelas.curriculumVersionId),
+              eq(curriculumNodes.kind, "objective"),
+            ),
+          );
+        if (!tp) {
+          lempar(galat("VALIDATION", TEKS.galat.subelemenCeklisTidakAda, { nodeId: TEKS.galat.subelemenCeklisTidakAda }));
+        }
+
+        await catatAudit(tx, {
+          institutionId,
+          actorUserId: penggunaId,
+          actorKind: "pengguna",
+          action: isi.urungkan ? "checklist.undo_fill_empty_sm" : "checklist.fill_empty_sm",
+          entity: "class",
+          entityId: isi.classId,
+          data: { semesterId: isi.semesterId, nodeId: isi.nodeId, jumlah: isi.jumlah },
+        });
+        return { jumlah: isi.jumlah };
       },
       db,
     );

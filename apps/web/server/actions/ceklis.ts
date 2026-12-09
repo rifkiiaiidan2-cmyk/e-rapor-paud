@@ -2,6 +2,10 @@
 
 import {
   bacaCeklisAnak,
+  bacaRingkasCeklisKelas,
+  catatIsiKosongSM,
+  type InputCatatIsiKosongSM,
+  type RingkasCeklisKelas,
   bacaMatriksCeklis,
   bacaPetaCeklis,
   simpanSelCeklis,
@@ -36,6 +40,16 @@ export async function bacaMatriksCeklisAction(input: InputBacaMatriks): Promise<
 /** Peta TP satu kelas di satu semester, beserta jumlah anak yang belum terisi per TP (G3). */
 export async function bacaPetaCeklisAction(input: InputBacaPeta): Promise<Hasil<PetaCeklis>> {
   return bacaPetaCeklis(await konteksSesi(), input);
+}
+
+/** Banyaknya TP terisi per anak aktif satu kelas (G1). */
+export async function bacaRingkasCeklisKelasAction(input: InputBacaPeta): Promise<Hasil<RingkasCeklisKelas>> {
+  return bacaRingkasCeklisKelas(await konteksSesi(), input);
+}
+
+/** Audit "Isi yang kosong dengan SM" dan urungkannya (G3, Rancangan L05-6 keputusan 7). */
+export async function catatIsiKosongSMAction(input: InputCatatIsiKosongSM): Promise<Hasil<{ jumlah: number }>> {
+  return catatIsiKosongSM(await konteksSesi(), input);
 }
 
 /** Seluruh TP satu anak di satu semester, beserta persen tiap elemen. */

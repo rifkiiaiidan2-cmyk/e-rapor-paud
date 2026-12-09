@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { checklistEntries, classTeachers, curriculumNodes, enrollments, students } from "@/db/schema";
+import { auditLogs, checklistEntries, classTeachers, curriculumNodes, enrollments, students } from "@/db/schema";
 import {
   buatKelasUji,
   buatLembagaUji,
@@ -15,7 +15,13 @@ import {
   siapkanDb,
 } from "@/db/uji";
 import type { Konteks } from "@/server/konteks";
-import { bacaCeklisAnak, bacaMatriksCeklis, simpanSelCeklis } from "@/server/layanan/ceklis";
+import {
+  bacaCeklisAnak,
+  bacaMatriksCeklis,
+  bacaRingkasCeklisKelas,
+  catatIsiKosongSM,
+  simpanSelCeklis,
+} from "@/server/layanan/ceklis";
 
 /**
  * Rancangan L05-1: simpan dan baca ceklis TP (PRD F05, F06; Spesifikasi teknis bagian Ceklis).
@@ -285,6 +291,85 @@ describe.skipIf(!dbSiap)("layanan ceklis (L05-1)", () => {
    * lembaga ini (authorize meloloskan perannya karena kepala satuan menjangkau semua kelas), dan
    * classId yang tidak ada sama sekali.
    */
+  /*
+   * Rancangan L05-6 misi 1: ringkasan G1. Anak keluar tidak ikut, sel yang dikosongkan lagi
+   * (level NULL) tidak terhitung, dan penyebutnya = seluruh TP versi kurikulum kelas (3 di dunia uji:
+   * tp1, tp2, dan TP di sub-elemen elemen kedua).
+   */
+  it("ringkas ceklis kelas: TP terisi per anak aktif, sel yang dikosongkan tidak terhitung", async () => {
+    await simpanSelCeklis(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      sel: [
+        { enrollmentId: d.anak1, nodeId: d.tp1, level: "K", clientUpdatedAt: t(1) },
+        { enrollmentId: d.anak1, nodeId: d.tp2, level: "SM", clientUpdatedAt: t(1) },
+        { enrollmentId: d.anak2, nodeId: d.tp1, level: "KM", clientUpdatedAt: t(1) },
+        { enrollmentId: d.anakKeluar, nodeId: d.tp1, level: "K", clientUpdatedAt: t(1) },
+      ],
+    });
+    await simpanSelCeklis(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      sel: [{ enrollmentId: d.anak2, nodeId: d.tp1, level: null, clientUpdatedAt: t(2) }],
+    });
+
+    const ringkas = await bacaRingkasCeklisKelas(d.guru, { classId: d.kelas, semesterId: d.semester1 });
+    expect(ringkas.ok).toBe(true);
+    if (!ringkas.ok) return;
+    expect(ringkas.data.jumlahTp).toBe(3);
+    expect(ringkas.data.anak.map((a) => [a.enrollmentId, a.nama, a.terisi])).toEqual([
+      [d.anak1, "Aisyah Putri", 2],
+      [d.anak2, "Bima Saputra", 0],
+    ]);
+  });
+
+  it("catat isi kosong SM menulis audit; TP versi lain ditolak, guru kelas lain FORBIDDEN", async () => {
+    const isi = await catatIsiKosongSM(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      nodeId: d.tp1,
+      jumlah: 2,
+      urungkan: false,
+    });
+    expect(isi.ok).toBe(true);
+    const urung = await catatIsiKosongSM(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      nodeId: d.tp1,
+      jumlah: 2,
+      urungkan: true,
+    });
+    expect(urung.ok).toBe(true);
+
+    const log = await dbPemilik
+      .select({ action: auditLogs.action, entityId: auditLogs.entityId, data: auditLogs.data })
+      .from(auditLogs)
+      .where(eq(auditLogs.entityId, d.kelas));
+    expect(log.map((l) => l.action).sort()).toEqual(["checklist.fill_empty_sm", "checklist.undo_fill_empty_sm"]);
+    expect(log[0]?.data).toEqual({ semesterId: d.semester1, nodeId: d.tp1, jumlah: 2 });
+
+    const versiLain = await catatIsiKosongSM(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      nodeId: d.tpVersiLain,
+      jumlah: 1,
+      urungkan: false,
+    });
+    expect(versiLain.ok ? "ok" : versiLain.code).toBe("VALIDATION");
+
+    const bukanPengajar = { ...d.guru, kelasGuru: [d.kelasLain] };
+    const catat = await catatIsiKosongSM(bukanPengajar, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      nodeId: d.tp1,
+      jumlah: 1,
+      urungkan: false,
+    });
+    expect(catat.ok ? "ok" : catat.code).toBe("FORBIDDEN");
+    const ringkas = await bacaRingkasCeklisKelas(bukanPengajar, { classId: d.kelas, semesterId: d.semester1 });
+    expect(ringkas.ok ? "ok" : ringkas.code).toBe("FORBIDDEN");
+  });
+
   it("kepala satuan lembaga lain dan classId acak ditolak FORBIDDEN (T-043b)", async () => {
     const lembagaB = await buatLembagaUji("B");
     const kepalaB = konteksUji({
