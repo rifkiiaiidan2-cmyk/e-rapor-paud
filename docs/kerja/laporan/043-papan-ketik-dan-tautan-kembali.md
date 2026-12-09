@@ -26,8 +26,8 @@ LOLOS typecheck, cek:desain, lint, laporan, test (unit 313 lulus; e2e 43 lulus, 
 - Kalimat bantuan papan ketik G3 TIDAK diubah (tetap "panah atas/bawah pindah anak"), karena perilakunya memang masih begitu.
 
 ## Berisiko
-- Tidak ada e2e baru untuk papan ketik G2 atau T-053 (e2e G2 = misi 5, di luar daftar berkas misi ini). Bukti = typecheck, lint, uji manual.
-- Pohon kerja berisi perubahan belum-commit milik peninjau (AGENTS.md, PANDUAN-FASE.md, TINJAUAN.md, tugas/000-contoh.md, satu baris STATUS.md). Commit [043] hanya memuat tiga berkas di atas, laporan ini, dan STATUS.md.
+- **Pesan commit [043] berawalan BOM** (`EF BB BF` sebelum `[043]`). Saya menulisnya lewat berkas UTF-8 di PowerShell dan BOM ikut tersimpan di objek commit. Aturan melarang `--amend`, jadi tidak saya perbaiki sendiri; perlu keputusan peninjau (dibiarkan, atau diperbaiki di commit baru).
+- Commit [043] hanya memuat tiga berkas di atas, laporan ini, dan STATUS.md; perubahan peninjau yang belum di-commit (AGENTS.md, PANDUAN-FASE.md, TINJAUAN.md, tugas/000-contoh.md) tidak ikut.
 
 ## Uji manual yang sudah dijalankan
 1. G2 laptop: klik Konsisten di TP 1 -> fokus TP 2, ketik `1` -> KM di TP 2 dan fokus TP 3. Panah atas/bawah memindah TP tanpa mengubah nilai; Backspace mengosongkan.
