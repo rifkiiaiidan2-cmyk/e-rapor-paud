@@ -45,7 +45,14 @@ export interface TpSekitar {
   judul: string;
   /** nomor TP di dalam ELEMEN, 1 sampai n (rancangan keputusan 4) */
   posisi: number;
-  /** jumlah anak yang sudah terisi di TP ini */
+  /**
+   * Jumlah anak yang sudah terisi di TP ini MENURUT PETA saat halaman dimuat.
+   *
+   * Sejak T-048 angka yang tampil tidak memakainya lagi: ia dihitung dari nilai di layar, supaya
+   * naik begitu guru mengisi anak di TP yang sedang dibuka. Halaman masih mengirimnya karena
+   * apps/web/app/kelas/[kelasId]/ceklis/[tpId]/page.tsx ada di luar daftar berkas butir itu;
+   * boleh dibuang bersama hitungannya saat berkas itu disentuh.
+   */
   terisi: number;
 }
 
@@ -144,7 +151,17 @@ export function LayarCeklis({
 
   const judulTp = aktif?.judul ?? "";
   const posisi = aktif?.posisi ?? 1;
-  const terisi = aktif?.terisi ?? 0;
+  /*
+   * "n dari m anak terisi" dihitung dari NILAI DI LAYAR, bukan dari peta yang dimuat server
+   * (T-048). Peta hanya tahu isian saat halaman dibuka, jadi angkanya diam ketika guru mengisi
+   * anak di TP yang sedang terbuka, padahal itu justru saat kemajuannya ingin dilihat.
+   * nilai() membaca state pengirim (nilai optimis + isian yang masih di antrean), jadi angkanya
+   * naik seketika sesudah klik dan turun lagi bila selnya dikosongkan, tanpa memuat ulang.
+   *
+   * Penyebutnya tetap jumlahAnak (anak aktif dari peta): daftar anak di layar memang anak aktif
+   * kelas ini, jadi pembilang dan penyebut menghitung kumpulan yang sama.
+   */
+  const terisi = anak.filter((a) => nilai(a.enrollmentId, tpAktif) !== null).length;
   const sub = TEKS.ceklisPerTp.sub(judulElemen, labelSubelemen, posisi, totalDalamElemen);
 
   /**

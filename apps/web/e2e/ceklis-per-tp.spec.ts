@@ -13,6 +13,8 @@ import { tekanPindahTp, tungguCeklisHidup } from "./bantu";
  * 1. /kelas/ceklis mengalihkan guru ke TP pertama kelasnya, dan anak yang sudah keluar tidak tampil.
  * 2. Klik K tersimpan sendiri tanpa tombol Simpan: sesudah "Tersimpan otomatis" dan muat ulang,
  *    K tetap terpilih.
+ * 2b. (butir tinjauan T-048) "n dari m anak terisi" naik seketika sesudah satu anak diisi, tanpa
+ *    memuat ulang halaman.
  * 3. Papan ketik laptop: 3 mengisi K lalu fokus pindah ke anak berikutnya, 1 mengisi KM, panah
  *    atas kembali ke anak sebelumnya tanpa mengubah nilai, Backspace mengosongkan.
  * 4. "TP berikutnya" membuka TP kedua dan nomornya ikut berubah.
@@ -241,9 +243,20 @@ test.describe("Ceklis per TP (L05-3 bagian A dan B)", () => {
     /* Tidak ada tombol Simpan: ceklis tersimpan sendiri. */
     await expect(page.getByRole("button", { name: /^Simpan/ })).toHaveCount(0);
 
-    /* 2. Klik K untuk anak pertama, tunggu "Tersimpan otomatis", muat ulang: K tetap terpilih. */
+    /*
+     * 2. Klik K untuk anak pertama, tunggu "Tersimpan otomatis", muat ulang: K tetap terpilih.
+     *
+     * 2b. Butir tinjauan T-048: angka "n dari 3 anak terisi" harus NAIK sesudah satu anak diisi,
+     *     tanpa memuat ulang. Angka itu dicetak hanya di tata letak HP (laptop memakai kolom
+     *     KM/SM/K dan tidak mencetak angkanya), jadi yang memeriksanya proyek HP. Diperiksa
+     *     SEBELUM "Tersimpan otomatis" muncul: yang dibuktikan angka di layar, bukan jawaban
+     *     server yang datang belakangan.
+     */
     const grupArka = page.getByRole("radiogroup", { name: new RegExp(`^${namaTampil[0]}`) });
+    const hitunganTerisi = page.getByText(/dari 3 anak terisi/);
+    if (!diLaptop) await expect(hitunganTerisi).toHaveText("0 dari 3 anak terisi");
     await ketukTingkat(grupArka, 2);
+    if (!diLaptop) await expect(hitunganTerisi).toHaveText("1 dari 3 anak terisi");
     await expect(page.getByRole("status").first()).toHaveText(/Tersimpan otomatis/);
     const tersimpan = await db.query(
       "select level from checklist_entries where semester_id = $1 and node_id = $2 and enrollment_id = $3",
