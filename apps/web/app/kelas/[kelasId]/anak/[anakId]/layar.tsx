@@ -176,6 +176,14 @@ export function LayarAnak({
    */
   const pembungkusKembali = (isi: ReactNode) => (
     <div
+      /*
+       * className="contents": div ini tidak boleh membuat kotak. KepalaHP memakai sticky top-0 dan
+       * elemen sticky hanya menempel di dalam kotak induknya; div biasa setinggi kepala itu sendiri
+       * membuat kepala ikut tergulir hilang di HP (T-054). Dengan display: contents div tidak punya
+       * kotak, kepala menempel pada kolom halaman, dan onClickCapture tetap jalan karena event
+       * merambat lewat DOM, bukan lewat kotak.
+       */
+      className="contents"
       onClickCapture={(e) => {
         if (bukaDiTempatLain(e)) return;
         const href = (e.target as Element).closest("a")?.getAttribute("href");
