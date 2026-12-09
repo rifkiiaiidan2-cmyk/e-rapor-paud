@@ -112,18 +112,17 @@ export default async function HalamanCeklisTp({
   const awal: Record<string, Tingkat | null> = {};
   for (const sel of matriks.data.sel) awal[`${sel.enrollmentId}|${sel.nodeId}`] = sel.level;
 
-  const kosongPerTp = new Map(datar.map((tp) => [tp.id, tp.kosong]));
   const posisiDiElemen = (id: string) => dalamElemen.findIndex((tp) => tp.id === id) + 1;
 
   /**
-   * TP satu sub-elemen yang bisa dibuka TANPA memuat server: judul, nomor di dalam elemen, dan
-   * hitungan "n dari m anak terisi". Urutannya mengikuti urutan TP di kurikulum.
+   * TP satu sub-elemen yang bisa dibuka TANPA memuat server: judul dan nomor di dalam elemen.
+   * Urutannya mengikuti urutan TP di kurikulum. Hitungan terisi/kosong TP ini disusun layar dari
+   * nilai di layar (T-048, T-056), jadi tidak dikirim dari sini.
    */
   const tpSekitar = matriks.data.tp.map((tp) => ({
     id: tp.id,
     judul: tp.judul,
     posisi: posisiDiElemen(tp.id),
-    terisi: Math.max(0, peta.data.jumlahAnak - (kosongPerTp.get(tp.id) ?? 0)),
   }));
 
   /** Tautan ke TP tetangga; layar yang memutuskan bisa dibuka di klien atau harus memuat server. */
@@ -162,12 +161,10 @@ export default async function HalamanCeklisTp({
         semesterPilihan={semester.tahun.semester.map((s) => ({ nilai: s.id, label: namaSemester(s.number) }))}
         tpPilihan={datar.map((tp) => ({
           nilai: tp.id,
-          label: TEKS.ceklisPerTp.pilihanTp(
-            tp.subelemen.kode,
-            tp.kode,
-            TEKS.ceklisPerTp.potongJudul(tp.judul),
-            tp.kosong,
-          ),
+          kodeSub: tp.subelemen.kode,
+          kodeTp: tp.kode,
+          judul: tp.judul,
+          kosong: tp.kosong,
         }))}
         tautan={{
           sebelumnya: tautan(datar[indeks - 1]),

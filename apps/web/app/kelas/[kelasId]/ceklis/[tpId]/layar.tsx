@@ -45,15 +45,21 @@ export interface TpSekitar {
   judul: string;
   /** nomor TP di dalam ELEMEN, 1 sampai n (rancangan keputusan 4) */
   posisi: number;
-  /**
-   * Jumlah anak yang sudah terisi di TP ini MENURUT PETA saat halaman dimuat.
-   *
-   * Sejak T-048 angka yang tampil tidak memakainya lagi: ia dihitung dari nilai di layar, supaya
-   * naik begitu guru mengisi anak di TP yang sedang dibuka. Halaman masih mengirimnya karena
-   * apps/web/app/kelas/[kelasId]/ceklis/[tpId]/page.tsx ada di luar daftar berkas butir itu;
-   * boleh dibuang bersama hitungannya saat berkas itu disentuh.
-   */
-  terisi: number;
+}
+
+/**
+ * Satu TP di pilihan "Tujuan pembelajaran". Labelnya disusun LAYAR, bukan halaman (T-056): untuk
+ * TP di sub-elemen yang sedang dibuka, jumlah kosongnya dihitung dari nilai di layar supaya ikut
+ * berubah begitu guru mengisi; TP sub-elemen lain memakai `kosong` dari peta saat halaman dimuat.
+ */
+export interface PilihanTp {
+  nilai: string;
+  kodeSub: string;
+  kodeTp: string;
+  /** judul utuh; dipotong saat label disusun */
+  judul: string;
+  /** jumlah anak aktif yang belum terisi di TP ini MENURUT PETA saat halaman dimuat */
+  kosong: number;
 }
 
 export interface PropsLayarCeklis {
@@ -77,7 +83,7 @@ export interface PropsLayarCeklis {
   /** nilai tersimpan saat halaman dibuka, SEMUA TP sub-elemen ini; kunci "enrollmentId|nodeId" */
   awal: Record<string, Tingkat | null>;
   semesterPilihan: OpsiPilih[];
-  tpPilihan: OpsiPilih[];
+  tpPilihan: PilihanTp[];
   tautan: { sebelumnya: TautanTp | null; berikutnya: TautanTp | null; selesai: string };
 }
 
@@ -161,7 +167,23 @@ export function LayarCeklis({
    * Penyebutnya tetap jumlahAnak (anak aktif dari peta): daftar anak di layar memang anak aktif
    * kelas ini, jadi pembilang dan penyebut menghitung kumpulan yang sama.
    */
-  const terisi = anak.filter((a) => nilai(a.enrollmentId, tpAktif) !== null).length;
+  const terisiDi = (id: string) => anak.filter((a) => nilai(a.enrollmentId, id) !== null).length;
+  const terisi = terisiDi(tpAktif);
+
+  /*
+   * Label pilihan TP (T-056). TP di sub-elemen ini nilainya sudah ada di layar, jadi "(n kosong)"
+   * dihitung dari sana dengan penyebut yang sama seperti "n dari m anak terisi"; TP sub-elemen
+   * lain belum dimuat, jadi tetap memakai angka peta.
+   */
+  const opsiTp: OpsiPilih[] = tpPilihan.map((tp) => ({
+    nilai: tp.nilai,
+    label: TEKS.ceklisPerTp.pilihanTp(
+      tp.kodeSub,
+      tp.kodeTp,
+      TEKS.ceklisPerTp.potongJudul(tp.judul),
+      idSekitar.has(tp.nilai) ? Math.max(0, jumlahAnak - terisiDi(tp.nilai)) : tp.kosong,
+    ),
+  }));
   const sub = TEKS.ceklisPerTp.sub(judulElemen, labelSubelemen, posisi, totalDalamElemen);
 
   /**
@@ -422,7 +444,7 @@ export function LayarCeklis({
         <div className="hidden gap-4 lg:grid lg:grid-cols-2">
           <BidangPilih
             label={TEKS.ceklisPerTp.labelTp}
-            pilihan={tpPilihan}
+            pilihan={opsiTp}
             value={tpAktif}
             onChange={(e) => {
               const tujuan = tpPilihan.find((p) => p.nilai === e.target.value);

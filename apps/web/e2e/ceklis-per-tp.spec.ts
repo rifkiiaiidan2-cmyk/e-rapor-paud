@@ -14,7 +14,8 @@ import { tekanPindahTp, tungguCeklisHidup } from "./bantu";
  * 2. Klik K tersimpan sendiri tanpa tombol Simpan: sesudah "Tersimpan otomatis" dan muat ulang,
  *    K tetap terpilih.
  * 2b. (butir tinjauan T-048) "n dari m anak terisi" naik seketika sesudah satu anak diisi, tanpa
- *    memuat ulang halaman.
+ *    memuat ulang halaman. (T-056) Label pilihan TP di laptop ikut turun dari "(3 kosong)" ke
+ *    "(2 kosong)" tanpa memuat ulang.
  * 3. Papan ketik laptop: 3 mengisi K lalu fokus pindah ke anak berikutnya, 1 mengisi KM, panah
  *    atas kembali ke anak sebelumnya tanpa mengubah nilai, Backspace mengosongkan.
  * 4. "TP berikutnya" membuka TP kedua dan nomornya ikut berubah.
@@ -254,9 +255,13 @@ test.describe("Ceklis per TP (L05-3 bagian A dan B)", () => {
      */
     const grupArka = page.getByRole("radiogroup", { name: new RegExp(`^${namaTampil[0]}`) });
     const hitunganTerisi = page.getByText(/dari 3 anak terisi/);
+    /* T-056: pilihan TP hanya tampil di laptop; labelnya menyebut jumlah anak yang masih kosong. */
+    const opsiTp1 = page.getByLabel("Tujuan pembelajaran").locator(`option[value="${tp1}"]`);
     if (!diLaptop) await expect(hitunganTerisi).toHaveText("0 dari 3 anak terisi");
+    if (diLaptop) await expect(opsiTp1).toHaveText(/\(3 kosong\)$/);
     await ketukTingkat(grupArka, 2);
     if (!diLaptop) await expect(hitunganTerisi).toHaveText("1 dari 3 anak terisi");
+    if (diLaptop) await expect(opsiTp1).toHaveText(/\(2 kosong\)$/);
     await expect(page.getByRole("status").first()).toHaveText(/Tersimpan otomatis/);
     const tersimpan = await db.query(
       "select level from checklist_entries where semester_id = $1 and node_id = $2 and enrollment_id = $3",
