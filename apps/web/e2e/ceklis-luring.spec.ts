@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,8 +15,9 @@ import { tekanPindahTp, tungguCeklisHidup } from "./bantu";
  *    sinyal (keputusan 8), lalu satu anak diisi di TP itu. Sinyal kembali: antrean terkirim
  *    sendiri, StatusSimpan kembali "Tersimpan otomatis", dan sesudah muat ulang ketiga nilai ada.
  * 2. Luring, satu anak diisi, lalu sinyal dikembalikan dan halaman LANGSUNG dimuat ulang sebelum
- *    jeda kirim 600 ms (keputusan 7) terlewati: nilai tetap ada karena dibaca dari antrean
- *    perangkat, lalu terkirim.
+ *    jeda kirim 600 ms (keputusan 7) terlewati. Kiriman server action DITAHAN dengan `page.route`
+ *    selama muat ulang (T-049), jadi urutannya pasti: sesudah muat ulang nilainya tampil dari
+ *    antrean perangkat sementara server masih kosong; route dilepas, barulah terkirim.
  *
  * Kedua skenario hanya dijalankan di proyek laptop (rancangan: "Skenario (proyek laptop)").
  * Tata letak HP memakai nama panggilan dan segmen Kadang/Sering/Konsisten, jadi mengetuknya di
@@ -239,6 +240,48 @@ test.describe("Ceklis tahan sinyal putus-sambung (L05-4 misi 5)", () => {
 
   const TERSIMPAN = /Tersimpan otomatis/;
   const TERSIMPAN_DI_HP = /Tersimpan di HP, dikirim saat ada sinyal/;
+  const MENYIMPAN = /Menyimpan/;
+
+  /**
+   * Menahan kiriman server action ke halaman ceklis ini (T-049).
+   *
+   * Server action dikirim peramban sebagai POST ke URL halaman. `page.route` menangkapnya SEBELUM
+   * keluar dari peramban, dan permintaan yang ditahan tidak pernah sampai ke server — bukan sekadar
+   * lambat, melainkan tidak ada sama sekali sampai route dilepas. Itu yang membuat skenario 2 pasti:
+   * selagi ditahan, layar boleh menampilkan apa pun sementara basis data tetap kosong.
+   *
+   * GET (dokumen, aset, muatan RSC) diteruskan apa adanya; muat ulang tetap berjalan normal.
+   */
+  async function tahanKirimKeHalaman(page: Page, jalur: string) {
+    const ditahan: Route[] = [];
+    let menahan = true;
+    const penangan = async (route: Route) => {
+      const permintaan = route.request();
+      if (menahan && permintaan.method() === "POST" && permintaan.url().includes(jalur)) {
+        ditahan.push(route);
+        return;
+      }
+      await route.continue();
+    };
+    await page.route("**/kelas/**", penangan);
+
+    return {
+      /** berapa kiriman yang sudah tertahan sejak route dipasang */
+      jumlah: () => ditahan.length,
+      /** melepas route: kiriman yang tertahan diteruskan, kiriman berikutnya tidak ditahan lagi */
+      lepas: async () => {
+        menahan = false;
+        await page.unroute("**/kelas/**", penangan);
+        for (const route of ditahan) {
+          try {
+            await route.continue();
+          } catch {
+            /* Muat ulang sudah membatalkan kiriman ini; tidak ada yang perlu diteruskan. */
+          }
+        }
+      },
+    };
+  }
 
   test("isian dua anak tanpa sinyal, pindah TP di sub-elemen yang sama, lalu tersinkron saat sinyal kembali", async ({ page }, info) => {
     const db = klien;
@@ -343,13 +386,41 @@ test.describe("Ceklis tahan sinyal putus-sambung (L05-4 misi 5)", () => {
      * Sinyal dikembalikan lalu halaman LANGSUNG dimuat ulang, sebelum jeda kirim 600 ms habis.
      * Halaman baru memuat nilai server yang masih kosong; yang membuat nilai ini tampil lagi adalah
      * antrean perangkat yang dibaca saat layar dibuka (keputusan 7 dan aturan timpaDenganAntrean).
+     *
+     * Kirimannya DITAHAN lebih dulu (T-049). Event `online` memicu kiriman seketika, dan tanpa
+     * penahanan urutan "muat ulang dulu atau kirim dulu" bergantung pada waktu: bila kiriman
+     * mendahului, tes tetap lulus padahal yang terbukti jalur server, bukan antrean perangkat.
+     * Dengan route terpasang, tidak ada satu pun isian yang bisa mendarat di server sampai route
+     * dilepas di bawah — jadi yang terbaca sesudah muat ulang pasti dari antrean.
      */
+    const tahan = await tahanKirimKeHalaman(page, `/kelas/${uji.kelasId}/ceklis/${uji.tp1}`);
     await sambungSinyal(page);
-    await page.reload({ waitUntil: "networkidle" });
-    await tungguCeklisHidup(page);
-    await expect(page.getByRole("radiogroup", { name: /^Bima Saputra/ }).getByRole("radio", { name: "Sering Muncul" })).toBeChecked();
 
-    /* Sesudah tampil, antreannya terkirim sendiri: nilainya juga mendarat di server. */
+    /*
+     * Muat ulang ini membatalkan kiriman yang sedang tertahan. Halaman baru membaca antrean
+     * perangkat, menampilkan nilainya, lalu mengirim sendiri — dan kiriman itu pun tertahan.
+     *
+     * `waitUntil: "load"`, bukan "networkidle": kiriman yang sengaja ditahan membuat jaringan tidak
+     * pernah idle, jadi "networkidle" hanya akan menunggu sampai batas waktunya habis.
+     */
+    await page.reload({ waitUntil: "load" });
+    await tungguCeklisHidup(page);
+
+    /* Nilainya tampil karena dibaca dari antrean perangkat, sedangkan server masih belum tahu apa pun. */
+    await expect(page.getByRole("radiogroup", { name: /^Bima Saputra/ }).getByRole("radio", { name: "Sering Muncul" })).toBeChecked();
+    await expect(statusSimpan(page)).toHaveText(MENYIMPAN);
+    /* Polling, bukan sekali baca: kirimannya bisa saja baru berangkat sesudah status berganti. */
+    await expect
+      .poll(() => tahan.jumlah(), { message: "halaman ini harus benar-benar mengirim, dan kirimannya tertahan" })
+      .toBeGreaterThan(0);
+    const sesudahMuatUlang = await db.query(
+      "select level from checklist_entries where semester_id = $1 and node_id = $2 and enrollment_id = $3",
+      [uji.semester1, uji.tp1, uji.bima],
+    );
+    expect(sesudahMuatUlang.rows, "selama kiriman tertahan, tidak ada isian yang boleh sampai ke server").toEqual([]);
+
+    /* Route dilepas: kiriman yang tertahan diteruskan, lalu statusnya jujur berkata sudah tersimpan. */
+    await tahan.lepas();
     await expect(statusSimpan(page)).toHaveText(TERSIMPAN);
     const baris = await db.query(
       "select level from checklist_entries where semester_id = $1 and node_id = $2 and enrollment_id = $3",
