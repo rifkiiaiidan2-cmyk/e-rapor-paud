@@ -364,9 +364,19 @@ export const TEKS = {
     tujuanSubelemen: "sub-elemen berikutnya",
     tujuanSemester: "semester lain",
     tujuanPilihanTp: "pilihan TP",
-    /** teks bantuan papan ketik di bawah tabel laptop (Rancangan L05-3 keputusan 7) */
+    /**
+     * Tujuan "kembali ke ceklis kelas" lewat tautan kembali (remah laptop, panah kembali KepalaHP).
+     * Sejak T-053 tautan itu memakai jalur pindah yang sama dengan sub-elemen, jadi saat luring
+     * guru membaca kalimat "Butuh sinyal untuk pindah ke ceklis kelas" alih-alih halaman galat.
+     */
+    tujuanCeklis: "ceklis kelas",
+    /**
+     * Teks bantuan papan ketik di bawah tabel laptop (Rancangan L05-3 keputusan 7). Panah
+     * atas/bawah pindah TP sejak L05-5 misi 4 (sebelumnya pindah anak); kalimatnya ikut berubah
+     * supaya tidak berbohong.
+     */
     bantuanPapanKetik:
-      "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah anak, Backspace menghapus.",
+      "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah TP, Backspace menghapus.",
   },
   /* Layar G2 Ceklis satu anak (resep DESIGN.md 7.2, Rancangan L05-5 misi 2) */
   ceklisAnak: {
@@ -406,6 +416,14 @@ export const TEKS = {
      * T-050). Nama anak tujuannya tidak dipakai: layar ini tidak mengenalnya.
      */
     tujuanAnakLain: "anak lain",
+    /**
+     * Tujuan `butuhSinyal` saat guru menekan tautan kembali ke ceklis kelas tanpa sinyal (T-053).
+     * Alamatnya sudah ada di layar, jadi kalimatnya menyebut layar yang dituju, bukan "anak lain".
+     */
+    tujuanCeklis: "ceklis kelas",
+    /** teks bantuan papan ketik di bawah tabel TP di laptop (sama dengan G3, Rancangan L05-5 misi 4) */
+    bantuanPapanKetik:
+      "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah TP, Backspace menghapus.",
   },
   aturGuru: {
     judul: (kelas: string) => `Atur guru ${kelas}`,

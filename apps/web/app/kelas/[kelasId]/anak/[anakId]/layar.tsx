@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { BarisCeklis, ButirCeklisHP, PitaSubElemen, TabelCeklis, type Tingkat } from "@/components/ui/Ceklis";
+import { BarisCeklis, ButirCeklisHP, PitaSubElemen, TabelCeklis, TINGKAT, type Tingkat } from "@/components/ui/Ceklis";
 import { Dialog } from "@/components/ui/Dialog";
 import { KepalaLaptop } from "@/components/ui/Kerangka";
 import { KepalaHP, PindahAnak, Remah } from "@/components/ui/Navigasi";
@@ -13,6 +13,7 @@ import type { CeklisAnakDiKelas } from "@/server/layanan/ceklis";
 import { TEKS } from "@/messages/id";
 import { kunciSel } from "../../ceklis/antrean";
 import { usePengirimCeklis } from "../../ceklis/pengirim";
+import { bukaDiTempatLain } from "../../ceklis/[tpId]/layar";
 import { RaporKemajuan, type KemajuanElemen } from "./rapor-kemajuan";
 
 /**
@@ -31,6 +32,13 @@ import { RaporKemajuan, type KemajuanElemen } from "./rapor-kemajuan";
  * kalimat/Ajukan (langkah 7-8), komentar kepala sekolah dan TandaStatus (langkah 8), tab
  * Kokurikuler dan Data semester (langkah 6), tautan dari G1 (L05-6).
  */
+
+/**
+ * Tombol angka papan ketik laptop: 1 = KM, 2 = SM, 3 = K (Rancangan L05-3 keputusan 7, dipakai
+ * ulang di G2). Nilainya urutan tingkat di TINGKAT, bukan nilai ceklisnya, supaya urutan kolom
+ * dan tombol tidak bisa berbeda diam-diam.
+ */
+const TOMBOL_TINGKAT: Record<string, number> = { "1": 0, "2": 1, "3": 2 };
 
 /** Tautan pindah anak. null = tidak ada tetangga (ujung urutan, atau anak sudah tidak aktif). */
 export interface TautanAnak {
@@ -144,12 +152,13 @@ export function LayarAnak({
    *    beres (antrean memori, server menolak), layar juga tidak berpindah — di antrean memori
    *    tidak ada isian yang selamat saat halamannya ditinggal.
    *
-   * Satu aturan untuk semua jenis antrean, dipakai tombol laptop (pembungkus PindahAnak di bawah)
-   * dan tombol HP (misi 3b), supaya keduanya tidak bisa berbeda diam-diam.
+   * Satu aturan untuk semua jenis antrean, dipakai tombol laptop (pembungkus PindahAnak di bawah),
+   * tombol HP (misi 3b), dan tautan kembali ke ceklis kelas (T-053), supaya semuanya tidak bisa
+   * berbeda diam-diam. Tujuannya hanya berbeda di kalimat Catatan "Butuh sinyal untuk pindah ke …".
    */
-  const pindahAnak = async (href: string) => {
+  const pindahAnak = async (href: string, tujuan: string = TEKS.ceklisAnak.tujuanAnakLain) => {
     if (navigator.onLine === false) {
-      setButuhSinyal(TEKS.ceklisAnak.tujuanAnakLain);
+      setButuhSinyal(tujuan);
       return;
     }
     setButuhSinyal(null);
@@ -158,8 +167,105 @@ export function LayarAnak({
     router.push(href);
   };
 
+  /**
+   * Tautan kembali ke ceklis kelas (remah laptop dan panah kembali KepalaHP) juga lewat pindahAnak
+   * (T-053): kalau dimuat biasa, guru yang luring jatuh ke halaman galat dan isian yang masih di
+   * antrean perangkat tidak terlihat lagi, sedangkan isian yang masih menunggu tidak dikirim.
+   * Kit tidak diubah — tautannya tetap <a href> asli — jadi klik dengan Ctrl/Meta/Shift/tombol
+   * tengah (buka tab baru) dibiarkan lewat apa adanya.
+   */
+  const pembungkusKembali = (isi: ReactNode) => (
+    <div
+      onClickCapture={(e) => {
+        if (bukaDiTempatLain(e)) return;
+        const href = (e.target as Element).closest("a")?.getAttribute("href");
+        if (!href) return;
+        e.preventDefault();
+        void pindahAnak(href, TEKS.ceklisAnak.tujuanCeklis);
+      }}
+    >
+      {isi}
+    </div>
+  );
+
   const { urutan } = anak;
   const subHp = urutan.posisi !== null ? TEKS.ceklisAnak.subHp(namaKelas, urutan.posisi, urutan.jumlah) : namaKelas;
+
+  /**
+   * Baris TP tabel laptop, berurutan sesuai tampilan (satu baris satu TP, nomor diulang per
+   * sub-elemen). Dipakai papan ketik untuk tahu TP mana yang sedang difokus dan TP mana tujuan
+   * panah atas/bawah. `barisRef` diisi callback ref per baris; nomor barisnya sudah pasti dari
+   * `nomorAwal` + urutan TP di sub-elemen, jadi tidak perlu membersihkan daftarnya tiap render.
+   */
+  const barisRef = useRef<(HTMLDivElement | null)[]>([]);
+  const tpTabel = elemenAktif ? elemenAktif.subelemen.flatMap((s) => s.tp) : [];
+  /** Nomor baris TP PERTAMA tiap sub-elemen di tabel: indeks awal sub-elemen itu di `tpTabel`. */
+  const nomorAwal: number[] = [];
+  let jumlahBaris = 0;
+  for (const s of elemenAktif?.subelemen ?? []) {
+    nomorAwal.push(jumlahBaris);
+    jumlahBaris += s.tp.length;
+  }
+
+  /** Indeks baris TP yang memuat sasaran fokus; -1 bila fokus bukan di baris TP. */
+  const indeksBaris = (sasaran: EventTarget | null): number => {
+    if (!(sasaran instanceof Node)) return -1;
+    return barisRef.current.findIndex((el) => el?.contains(sasaran) ?? false);
+  };
+
+  /**
+   * Radio tingkat ke-`tingkat` di satu baris; null bila barisnya tidak ada (ujung tabel).
+   * BarisCeklis menyembunyikan radio aslinya (sr-only), jadi yang difokus tetap radio itu sendiri.
+   */
+  const radioBaris = (baris: number, tingkat: number): HTMLInputElement | null => {
+    const el = barisRef.current[baris];
+    if (!el) return null;
+    const semua = el.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    return semua[tingkat] ?? semua[0] ?? null;
+  };
+
+  /**
+   * Papan ketik laptop, aturannya SAMA dengan G3 (Rancangan L05-5 misi 4): 1/2/3 mengisi KM/SM/K
+   * lalu pindah ke TP berikutnya di tab ini, 0 atau Backspace mengosongkan, panah atas/bawah pindah
+   * TP. Di G2 "berikutnya" tetap DI DALAM TAB yang sedang dibuka; TP terakhir tab tidak melompat ke
+   * tab lain, supaya guru tidak berpindah elemen tanpa sengaja. Panah atas/bawah di-preventDefault
+   * karena radio asli memakainya untuk berpindah NILAI, sedangkan di sini yang berpindah TP-nya.
+   */
+  const papanKetik = (e: KeyboardEvent<HTMLDivElement>) => {
+    const baris = indeksBaris(e.target);
+    const ini = tpTabel[baris];
+    if (!ini) return;
+
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const tujuan = e.key === "ArrowUp" ? baris - 1 : baris + 1;
+      const tingkat = e.target instanceof HTMLInputElement ? Math.max(0, TINGKAT.indexOf(e.target.value as Tingkat)) : 0;
+      if (tujuan < 0 || tujuan >= tpTabel.length) return;
+      radioBaris(tujuan, tingkat)?.focus();
+      return;
+    }
+
+    if (e.key === "0" || e.key === "Backspace") {
+      e.preventDefault();
+      ubah(anak.enrollmentId, ini.id, null);
+      return;
+    }
+
+    const urutanTingkat = TOMBOL_TINGKAT[e.key];
+    const tingkat = urutanTingkat === undefined ? undefined : TINGKAT[urutanTingkat];
+    if (tingkat === undefined || urutanTingkat === undefined) return;
+    e.preventDefault();
+    ubah(anak.enrollmentId, ini.id, tingkat);
+    /* Fokus pindah ke TP berikutnya di tab ini supaya guru bisa mengetik terus tanpa mouse. */
+    radioBaris(baris + 1, urutanTingkat)?.focus();
+  };
+
+  /** Sorot baris yang sedang difokus papan ketik, pola G3. */
+  const [barisFokus, setBarisFokus] = useState<number | null>(null);
+  const sorotBaris = (e: FocusEvent<HTMLDivElement>) => setBarisFokus(indeksBaris(e.target));
+  const lepasSorot = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setBarisFokus(null);
+  };
 
   /*
    * Isi satu sub-elemen di tabel laptop. Nomor TP DIULANG dari 1 di setiap sub-elemen, seperti
@@ -169,20 +275,37 @@ export function LayarAnak({
    * satu disembunyikan CSS), dan radio bergrup nama sama hanya boleh punya SATU yang terpilih
    * (bug yang sama pernah menggagalkan G3).
    */
-  const isiLaptop = (subId: string, kode: string, judul: string, tp: CeklisAnakDiKelas["elemen"][number]["subelemen"][number]["tp"]) => (
+  const isiLaptop = (
+    subId: string,
+    kode: string,
+    judul: string,
+    tp: CeklisAnakDiKelas["elemen"][number]["subelemen"][number]["tp"],
+    nomorAwalSub: number,
+  ) => (
     <div key={subId}>
       <PitaSubElemen kode={kode} nama={judul} />
-      {tp.map((t, i) => (
-        <BarisCeklis
-          key={t.id}
-          no={i + 1}
-          teks={t.judul}
-          name={t.id + "-laptop"}
-          nilai={nilai(anak.enrollmentId, t.id)}
-          onPilih={(tingkat) => ubah(anak.enrollmentId, t.id, tingkat)}
-          disabled={!anak.bisaDiubah}
-        />
-      ))}
+      {tp.map((t, i) => {
+        /* Nomor urut baris di SELURUH tabel (bukan di sub-elemen), untuk ref dan sorot fokus. */
+        const baris = nomorAwalSub + i;
+        return (
+          <div
+            key={t.id}
+            ref={(el) => {
+              barisRef.current[baris] = el;
+            }}
+            className={baris === barisFokus ? "bg-pita-muda" : undefined}
+          >
+            <BarisCeklis
+              no={i + 1}
+              teks={t.judul}
+              name={t.id + "-laptop"}
+              nilai={nilai(anak.enrollmentId, t.id)}
+              onPilih={(tingkat) => ubah(anak.enrollmentId, t.id, tingkat)}
+              disabled={!anak.bisaDiubah}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 
@@ -193,24 +316,26 @@ export function LayarAnak({
        * Chip memang dirancang untuk latar navy kepala (TabBagian ragam="hp"), bukan latar kertas,
        * dan ia menggulir sendiri di dalam barisnya sehingga halaman tidak melebar di 375 px.
        */}
-      <KepalaHP
-        judul={anak.nama}
-        sub={subHp}
-        kembaliKe={tautan.kembaliCeklis}
-        labelKembali={TEKS.ceklisAnak.kembaliCeklis}
-        aksi={
-          /*
-           * "Lihat rapor" membuka lembar penuh berisi kolom kanan yang SAMA dengan laptop
-           * (keputusan 8). Ia tombol kedua di atas latar navy kepala, bukan tombol utama layar:
-           * tombol utama HP tetap "Anak berikutnya" di bilah bawah.
-           */
-          <Tombol ragam="diAtasMap" onClick={() => setLihatRapor(true)}>
-            {TEKS.ceklisAnak.lihatRapor}
-          </Tombol>
-        }
-      >
-        {elemenAktif && <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} ragam="hp" />}
-      </KepalaHP>
+      {pembungkusKembali(
+        <KepalaHP
+          judul={anak.nama}
+          sub={subHp}
+          kembaliKe={tautan.kembaliCeklis}
+          labelKembali={TEKS.ceklisAnak.kembaliCeklis}
+          aksi={
+            /*
+             * "Lihat rapor" membuka lembar penuh berisi kolom kanan yang SAMA dengan laptop
+             * (keputusan 8). Ia tombol kedua di atas latar navy kepala, bukan tombol utama layar:
+             * tombol utama HP tetap "Anak berikutnya" di bilah bawah.
+             */
+            <Tombol ragam="diAtasMap" onClick={() => setLihatRapor(true)}>
+              {TEKS.ceklisAnak.lihatRapor}
+            </Tombol>
+          }
+        >
+          {elemenAktif && <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} ragam="hp" />}
+        </KepalaHP>,
+      )}
 
       {/*
        * Lembar "Lihat rapor" (HP). Ragam "penuh" karena isinya kertas rapor sepanjang satu
@@ -237,18 +362,19 @@ export function LayarAnak({
        * apakan.
        */}
       <KepalaLaptop
-        remah={
+        remah={pembungkusKembali(
           <Remah
             item={[
               { href: tautan.kembaliCeklis, label: namaKelas },
               { label: anak.nama },
             ]}
-          />
-        }
+          />,
+        )}
         kanan={
           urutan.posisi !== null ? (
             <div
               onClickCapture={(e) => {
+                if (bukaDiTempatLain(e)) return;
                 const href = (e.target as Element).closest("a")?.getAttribute("href");
                 if (!href) return;
                 e.preventDefault();
@@ -306,11 +432,20 @@ export function LayarAnak({
             aria-labelledby={"tab-" + elemenAktif.id}
             className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-5"
           >
-            {/* Laptop: tabel seperti buku, satu pita per sub-elemen. */}
-            <div className="hidden lg:col-span-7 lg:block">
+            {/*
+             * Laptop: tabel seperti buku, satu pita per sub-elemen, dengan papan ketik 1/2/3 dan
+             * panah atas/bawah (Rancangan L05-5 misi 4) dan sorot baris yang sedang difokus (G3).
+             */}
+            <div
+              className="hidden lg:col-span-7 lg:block"
+              onKeyDown={papanKetik}
+              onFocusCapture={sorotBaris}
+              onBlurCapture={lepasSorot}
+            >
               <TabelCeklis label={elemenAktif.judul}>
-                {elemenAktif.subelemen.map((s) => isiLaptop(s.id, s.kode, s.judul, s.tp))}
+                {elemenAktif.subelemen.map((s, i) => isiLaptop(s.id, s.kode, s.judul, s.tp, nomorAwal[i] ?? 0))}
               </TabelCeklis>
+              <p className="mt-2 text-keterangan text-tinta-redup">{TEKS.ceklisAnak.bantuanPapanKetik}</p>
             </div>
 
             {/* HP: satu sub-elemen satu pita, TP di bawahnya memakai segmen (dirapikan di misi 3). */}

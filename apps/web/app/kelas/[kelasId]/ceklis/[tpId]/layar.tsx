@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BarisCeklisAnak, ButirCeklisAnakHP, KOLOM_ANAK, NAMA_TINGKAT, TINGKAT, type Tingkat } from "@/components/ui/Ceklis";
 import { BidangPilih, Kosong } from "@/components/ui/Formulir";
@@ -80,6 +80,15 @@ export interface PropsLayarCeklis {
  * tidak bisa berbeda diam-diam.
  */
 const TOMBOL_TINGKAT: Record<string, number> = { "1": 0, "2": 1, "3": 2 };
+
+/**
+ * Klik tautan yang memang minta dibuka di tempat lain (tab/jendela baru): Ctrl, Meta, Shift,
+ * Alt, atau tombol tengah (T-053). Klik seperti itu TIDAK boleh diambil alih pembungkus tautan —
+ * guru memang ingin tab baru, dan peramban yang mengurusnya.
+ */
+export function bukaDiTempatLain(e: MouseEvent): boolean {
+  return e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button === 1;
+}
 
 /** Id TP dari alamat halaman: segmen terakhir "/kelas/<kelasId>/ceklis/<tpId>". */
 function idTpDariPath(pathname: string): string | null {
@@ -174,6 +183,11 @@ export function LayarCeklis({
    * atas/bawah pindah anak. Panah atas/bawah di-preventDefault karena radio asli memakainya untuk
    * berpindah NILAI, sedangkan di layar ini yang berpindah adalah ANAKNYA. Panah kiri/kanan
    * dibiarkan seperti bawaan radio.
+   *
+   * Rancangan L05-5 misi 4 meminta panah atas/bawah pindah TP di G3 juga, tetapi e2e
+   * e2e/ceklis-per-tp.spec.ts butir 3 (baris 279-281) menegaskan panah atas pindah ANAK dan
+   * rancangan itu juga menuntut "e2e G3 lama harus tetap lulus". Keputusan peninjau ditunggu
+   * (laporan 043, "Butuh keputusan"); sampai itu G3 tetap seperti di L05-3.
    */
   const papanKetik = (e: KeyboardEvent<HTMLDivElement>) => {
     const baris = indeksBaris(e.target);
@@ -224,9 +238,9 @@ export function LayarCeklis({
    * "Hydration failed ... tree hydrated but some attributes of the server rendered HTML didn't
    * match" sehingga halaman tidak ikut berganti. replace juga menjaga riwayat tetap bersih.
    */
-  const pindahJauh = async (href: string, tujuan: string, cara: "push" | "replace" = "push") => {
+  const pindahJauh = async (href: string, tujuan: string, cara: "push" | "replace" = "push", tujuanSinyal: string = tujuan) => {
     if (navigator.onLine === false) {
-      setButuhSinyal(tujuan);
+      setButuhSinyal(tujuanSinyal);
       return;
     }
     setButuhSinyal(null);
@@ -250,7 +264,7 @@ export function LayarCeklis({
    * "TP i dari n", dan nilainya sudah ada di layar, jadi tidak ada yang perlu dimuat. Isian yang
    * belum terkirim tetap aman — pengirim tidak ikut dilepas karena komponennya tidak dimuat ulang.
    */
-  const pindahTp = (tujuan: TautanTp, cara: "push" | "replace" = "push") => {
+  const pindahTp = (tujuan: TautanTp, cara: "push" | "replace" = "push", tujuanPindahSinyal: string = TEKS.ceklisPerTp.tujuanSubelemen) => {
     if (idSekitar.has(tujuan.id)) {
       setButuhSinyal(null);
       setTpDipilih(tujuan.id);
@@ -258,8 +272,34 @@ export function LayarCeklis({
       else window.history.pushState(null, "", tujuan.href);
       return;
     }
-    void pindahJauh(tujuan.href, TEKS.ceklisPerTp.tujuanSubelemen, cara);
+    void pindahJauh(tujuan.href, TEKS.ceklisPerTp.tujuanSubelemen, cara, tujuanPindahSinyal);
   };
+
+  /** Alamat kembali ke ceklis kelas ini: tujuan remah laptop dan tombol kembali kepala HP. */
+  const tautanKembali = `/kelas/${classId}/ceklis`;
+
+  /**
+   * Tautan kembali (remah laptop dan panah kembali KepalaHP) TIDAK boleh berpindah dengan caranya
+   * sendiri (T-053). Kalau ia dimuat biasa, guru yang luring jatuh ke halaman galat dan isian yang
+   * masih di antrean perangkat tidak terlihat lagi; isian yang masih menunggu juga tidak dikirim.
+   * Karena itu kliknya diambil alih lalu diteruskan ke pindahJauh() — jalur yang sama dengan
+   * pindah sub-elemen — supaya aturan "tanpa sinyal tidak pindah" dan selesaikan() berlaku juga di
+   * sini. Kit tidak diubah: tautannya tetap <a href> asli, jadi klik dengan Ctrl/Meta/Shift/tombol
+   * tengah (buka tab baru) dibiarkan lewat apa adanya.
+   */
+  const pembungkusTautan = (isi: ReactNode) => (
+    <div
+      onClickCapture={(e) => {
+        if (bukaDiTempatLain(e)) return;
+        const href = (e.target as Element).closest("a")?.getAttribute("href");
+        if (!href) return;
+        e.preventDefault();
+        void pindahJauh(href, TEKS.ceklisPerTp.tujuanCeklis, "push", TEKS.ceklisPerTp.tujuanCeklis);
+      }}
+    >
+      {isi}
+    </div>
+  );
 
   /** Tombol utama: TP berikutnya di sub-elemen ini, atau menutup pengisian bila TP sudah habis. */
   const lanjut = () => {
@@ -303,22 +343,26 @@ export function LayarCeklis({
 
   return (
     <>
-      <KepalaHP
-        judul={TEKS.ceklisPerTp.posisi(posisi, totalDalamElemen)}
-        sub={TEKS.ceklisPerTp.subHp(judulElemen, labelSubelemen)}
-        kembaliKe={`/kelas/${classId}/ceklis`}
-        labelKembali={TEKS.ceklisPerTp.remah}
-      />
+      {pembungkusTautan(
+        <KepalaHP
+          judul={TEKS.ceklisPerTp.posisi(posisi, totalDalamElemen)}
+          sub={TEKS.ceklisPerTp.subHp(judulElemen, labelSubelemen)}
+          kembaliKe={tautanKembali}
+          labelKembali={TEKS.ceklisPerTp.remah}
+        />,
+      )}
 
       {/* Kepala laptop: remah + StatusSimpan sebaris, lalu judul TP dan sub-judulnya. */}
       <div className="hidden lg:block">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-garis bg-kertas px-7 py-3.5">
-          <Remah
-            item={[
-              { href: `/kelas/${classId}/ceklis`, label: namaKelas },
-              { label: TEKS.ceklisPerTp.remah },
-            ]}
-          />
+          {pembungkusTautan(
+            <Remah
+              item={[
+                { href: tautanKembali, label: namaKelas },
+                { label: TEKS.ceklisPerTp.remah },
+              ]}
+            />,
+          )}
           <div className="ml-auto">
             <StatusSimpan keadaan={keadaan} />
           </div>
@@ -357,7 +401,7 @@ export function LayarCeklis({
             value={tpAktif}
             onChange={(e) => {
               const tujuan = tpPilihan.find((p) => p.nilai === e.target.value);
-              if (tujuan) pindahTp({ id: tujuan.nilai, href: `/kelas/${classId}/ceklis/${tujuan.nilai}?semester=${semesterId}` });
+              if (tujuan) pindahTp({ id: tujuan.nilai, href: `/kelas/${classId}/ceklis/${tujuan.nilai}?semester=${semesterId}` }, "push", TEKS.ceklisPerTp.tujuanPilihanTp);
             }}
           />
           {pilihanSemester()}
