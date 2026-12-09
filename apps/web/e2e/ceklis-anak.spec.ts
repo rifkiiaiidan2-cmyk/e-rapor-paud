@@ -1,9 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import nextEnv from "@next/env";
 import { Client } from "pg";
+import { tungguCeklisHidup } from "./bantu";
 
 /**
  * Rancangan L05-5 MISI 5: layar G2 ceklis satu anak, dibuktikan dari peramban.
@@ -320,38 +321,11 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
   /** Alamat layar G2 satu anak; semester disebut supaya tidak bergantung semester aktif. */
   const tautanAnak = (uji: Uji, anakId: string) => "/kelas/" + uji.kelasId + "/anak/" + anakId + "?semester=" + uji.semester1;
 
-  /**
-   * Mengetuk satu tingkat sampai React benar-benar menerimanya.
-   *
-   * Layar G2 tidak memasang penanda hidrasi seperti G3 (data-ceklis-hidup), dan misi ini hanya boleh
-   * menyentuh berkas e2e, jadi klik diulang selama belum terbukti: klik yang mendarat sebelum React
-   * terpasang hilang tanpa jejak. Mengulang aman karena memilih tingkat yang sama dua kali tidak
-   * mengubah apa pun.
+  /*
+   * Setiap halaman yang sesudahnya ada yang DIKETUK ditunggu lebih dulu lewat tungguCeklisHidup()
+   * (e2e/bantu.ts): penanda data-ceklis-hidup dipasang layar G2 sesudah React hidup (T-055), jadi
+   * satu klik sudah cukup dan tidak ada lagi pengulangan klik yang bisa menyembunyikan ketukan hilang.
    */
-  async function ketukSampaiBerubah(label: Locator, radio: Locator) {
-    await expect(async () => {
-      await label.click();
-      await expect(radio).toBeChecked();
-    }).toPass({ timeout: 20_000 });
-  }
-
-  /**
-   * Menekan tombol atau tautan yang memuat halaman lain sampai alamatnya benar-benar berpindah.
-   * Penekanan diulang HANYA bila alamatnya belum berpindah, jadi percobaan kedua tidak pernah
-   * menekan tombol di halaman yang sudah menjadi tujuan.
-   */
-  async function pindahSampaiBerpindah(page: Page, tekan: () => Promise<void>, tujuan: RegExp) {
-    for (let percobaan = 0; percobaan < 3; percobaan += 1) {
-      if (tujuan.test(page.url())) return;
-      await tekan();
-      try {
-        await expect(page).toHaveURL(tujuan, { timeout: 15_000 });
-        return;
-      } catch (galat) {
-        if (percobaan === 2) throw galat;
-      }
-    }
-  }
 
   test("G2 menghitung kemajuan hidup, pindah anak, papan ketik, anak keluar, HP, dan hak", async ({ page }, info) => {
     const db = klien;
@@ -368,6 +342,7 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
     if (diLaptop) {
       /* 1. K pada TP 1: kertas dan tab ikut berubah tanpa muat ulang, lalu K tetap sesudah muat ulang. */
       await page.goto(tautanAnak(uji, uji.arka.anakId), { waitUntil: "networkidle" });
+      await tungguCeklisHidup(page);
       await expect(page.getByRole("heading", { name: "Arka Wijaya" })).toBeVisible();
 
       const kertas = page.getByRole("region", { name: "Halaman 6, seperti yang dicetak" });
@@ -386,7 +361,8 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
        * barisnya, supaya tes tidak bergantung pada urutan render.
        */
       const grupTp1 = page.getByRole("radiogroup", { name: "TP 1: Murid menyebutkan nama Tuhannya" });
-      await ketukSampaiBerubah(grupTp1.locator("label").nth(2), grupTp1.getByRole("radio", { name: "Konsisten" }));
+      await grupTp1.locator("label").nth(2).click();
+      await expect(grupTp1.getByRole("radio", { name: "Konsisten" })).toBeChecked();
 
       await expect(kertas.getByText("1 dari 25 TP terisi", { exact: true })).toBeVisible();
       await expect(tabElemen1).toContainText("1/25");
@@ -397,25 +373,29 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
         .toEqual([{ level: "K" }]);
 
       await page.reload({ waitUntil: "networkidle" });
+      await tungguCeklisHidup(page);
       await expect(
         page.getByRole("radiogroup", { name: "TP 1: Murid menyebutkan nama Tuhannya" }).getByRole("radio", { name: "Konsisten" }),
       ).toBeChecked();
       await expect(page.getByRole("region", { name: "Halaman 6, seperti yang dicetak" }).getByText("1 dari 25 TP terisi", { exact: true })).toBeVisible();
 
       /* 2. Panah "Anak berikutnya" membuka anak kedua dan posisinya ikut tertulis. */
-      await pindahSampaiBerpindah(page, () => page.getByRole("link", { name: "Anak berikutnya" }).click(), new RegExp("/kelas/" + uji.kelasId + "/anak/" + uji.aulia.anakId));
+      await page.getByRole("link", { name: "Anak berikutnya" }).click();
+      await expect(page).toHaveURL(new RegExp("/kelas/" + uji.kelasId + "/anak/" + uji.aulia.anakId));
       await expect(page.getByRole("heading", { name: "Aulia Rahma" })).toBeVisible();
       await expect(page.getByText("Anak 2 dari 3", { exact: true })).toBeVisible();
 
       /* 3. Papan ketik: 3 mengisi K pada TP 1 lalu memindahkan fokus ke TP 2. */
       await page.goto(tautanAnak(uji, uji.arka.anakId), { waitUntil: "networkidle" });
+      await tungguCeklisHidup(page);
       const grupTp1Ketik = page.getByRole("radiogroup", { name: "TP 1: Murid menyebutkan nama Tuhannya" });
       const grupTp2 = page.getByRole("radiogroup", { name: "TP 2: Murid menyebut ciptaan Tuhan" });
       /*
        * TP 1 sudah berisi K dari skenario 1, jadi nilainya diubah dulu ke Kadang Muncul: tanpa itu
        * menekan 3 tidak mengubah apa pun dan tesnya lulus tanpa membuktikan papan ketik bekerja.
        */
-      await ketukSampaiBerubah(grupTp1Ketik.locator("label").nth(0), grupTp1Ketik.getByRole("radio", { name: "Kadang Muncul" }));
+      await grupTp1Ketik.locator("label").nth(0).click();
+      await expect(grupTp1Ketik.getByRole("radio", { name: "Kadang Muncul" })).toBeChecked();
       await grupTp1Ketik.getByRole("radio", { name: "Kadang Muncul" }).focus();
       await page.keyboard.press("3");
       await expect(grupTp1Ketik.getByRole("radio", { name: "Konsisten" })).toBeChecked();
@@ -443,6 +423,7 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
     if (!diLaptop) {
       /* 5. HP 375: segmen, "Lihat rapor", "Anak berikutnya", dan kepala yang menempel (T-054). */
       await page.goto(tautanAnak(uji, uji.arka.anakId), { waitUntil: "networkidle" });
+      await tungguCeklisHidup(page);
       await expect(page.getByRole("heading", { name: "Arka Wijaya" })).toBeVisible();
 
       const chip = page.getByRole("tab", { name: /^Elemen 1/ });
@@ -454,7 +435,8 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
        * sub-elemen I; kalau bukan TP itu, pemeriksaan baris ceklis di bawah akan gagal.
        */
       const grupTp2Hp = page.getByRole("radiogroup", { name: "Tingkat TP 2" }).first();
-      await ketukSampaiBerubah(grupTp2Hp.locator("label").nth(1), grupTp2Hp.getByRole("radio", { name: "Sering" }));
+      await grupTp2Hp.locator("label").nth(1).click();
+      await expect(grupTp2Hp.getByRole("radio", { name: "Sering" })).toBeChecked();
       await expect(page.getByRole("status").first()).toHaveText(/Tersimpan otomatis/);
       await expect
         .poll(async () => (await db.query("select level from checklist_entries where semester_id = $1 and node_id = $2 and enrollment_id = $3", [uji.semester1, uji.tp2, uji.arka.enrollmentId])).rows)
@@ -463,10 +445,8 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
       await expect(chip).toContainText("1/25");
 
       /* "Lihat rapor" membuka kertas yang SAMA dengan kolom kanan laptop: hitungannya harus 1 dari 25. */
-      await expect(async () => {
-        await page.getByRole("button", { name: "Lihat rapor" }).click();
-        await expect(page.getByRole("dialog", { name: "Halaman 6, seperti yang dicetak" })).toBeVisible();
-      }).toPass({ timeout: 20_000 });
+      await page.getByRole("button", { name: "Lihat rapor" }).click();
+      await expect(page.getByRole("dialog", { name: "Halaman 6, seperti yang dicetak" })).toBeVisible();
       const lembar = page.getByRole("dialog", { name: "Halaman 6, seperti yang dicetak" });
       await expect(lembar.getByText("1 dari 25 TP terisi", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Tutup dialog" }).click();
@@ -485,7 +465,8 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
       expect((await kepala.boundingBox())?.y, "kepala HP menempel di top 0 sesudah gulir").toBe(0);
 
       /* Tombol utama bilah bawah pindah ke anak kedua. */
-      await pindahSampaiBerpindah(page, () => page.getByRole("button", { name: "Anak berikutnya" }).click(), new RegExp("/kelas/" + uji.kelasId + "/anak/" + uji.aulia.anakId));
+      await page.getByRole("button", { name: "Anak berikutnya" }).click();
+      await expect(page).toHaveURL(new RegExp("/kelas/" + uji.kelasId + "/anak/" + uji.aulia.anakId));
       await expect(page.getByRole("heading", { name: "Aulia Rahma" })).toBeVisible();
     }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BarisCeklis, ButirCeklisHP, PitaSubElemen, TabelCeklis, TINGKAT, type Tingkat } from "@/components/ui/Ceklis";
 import { Dialog } from "@/components/ui/Dialog";
@@ -90,6 +90,23 @@ export function LayarAnak({
 
   const router = useRouter();
   const { nilai, ubah, keadaan, ditolak, selesaikan, jenis } = usePengirimCeklis({ classId, semesterId, awal, pemilik });
+
+  /**
+   * Penanda "layar sudah hidup" untuk tes ujung ke ujung, SAMA dengan G3 (ceklis/[tpId]/layar.tsx).
+   * Halaman ini dirender server lebih dulu, lalu dihidupkan React; ketukan yang mendarat sebelum itu
+   * tidak sampai ke penangan React-nya dan hilang tanpa jejak — termasuk ketukan guru, bukan hanya
+   * tes. Tes dulu menutupinya dengan mengulang klik sampai radio tercentang (butir tinjauan T-055),
+   * dan pengulangan itu menyembunyikan masalah yang sama. Atribut ini baru muncul setelah komponen
+   * berjalan di peramban, jadi tes punya titik tunggu yang jelas dan cukup sekali klik.
+   *
+   * Isinya ref, bukan state: menyalakan state di dalam effect memicu render ulang yang tidak
+   * dibutuhkan layar, dan aturan react-hooks/set-state-in-effect melarangnya. Tidak tampil di layar
+   * dan tidak dibaca pembaca layar.
+   */
+  const penanda = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (penanda.current) penanda.current.dataset.ceklisHidup = "ya";
+  }, []);
 
   const [tabAktif, setTabAktif] = useState(anak.elemen[0]?.id ?? "");
 
@@ -413,7 +430,11 @@ export function LayarAnak({
         sub={TEKS.ceklisAnak.sub(namaKelas, semesterLabel)}
       />
 
-      <div className="flex flex-col gap-4 px-4 pb-8 pt-3 lg:px-7 lg:pt-4">
+      <div
+        ref={penanda}
+        data-ceklis-hidup="belum"
+        className="flex flex-col gap-4 px-4 pb-8 pt-3 lg:px-7 lg:pt-4"
+      >
         {/* Antrean memori: isian hanya selamat selama halaman terbuka (pola G3). */}
         {jenis === "memori" && <Catatan ragam="perhatian">{TEKS.ceklisPerTp.penyimpananMemori}</Catatan>}
 
