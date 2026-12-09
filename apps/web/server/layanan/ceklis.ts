@@ -104,6 +104,8 @@ export interface CeklisAnak {
     subelemen: {
       id: string;
       kode: string;
+      /** kode capaian induknya, untuk label "A.I" seperti buku (sama dengan PetaCeklis, T-051) */
+      kodeCapaian: string;
       judul: string;
       tp: { id: string; kode: string; judul: string; level: Tingkat | null }[];
     }[];
@@ -788,6 +790,7 @@ export async function bacaCeklisAnak(
               anakKind(capaian.id, "subelement").map((sub) => ({
                 id: sub.id,
                 kode: sub.kode,
+                kodeCapaian: capaian.kode,
                 judul: sub.judul,
                 tp: anakKind(sub.id, "objective").map((tp) => ({
                   id: tp.id,

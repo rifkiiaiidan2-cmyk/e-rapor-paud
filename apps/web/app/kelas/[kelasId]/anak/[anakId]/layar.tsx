@@ -63,6 +63,14 @@ export interface PropsLayarAnak {
   tautan: TautanAnak;
 }
 
+/**
+ * Kode sub-elemen seperti buku rapor dan G3: kode capaian + kode sub-elemen ("A.I"), bukan "I"
+ * saja (T-051). Kolom kode sub-elemen hanya berisi angka romawi.
+ */
+function kodeSub(s: { kode: string; kodeCapaian: string }): string {
+  return `${s.kodeCapaian}.${s.kode}`;
+}
+
 export function LayarAnak({
   classId,
   semesterId,
@@ -486,7 +494,7 @@ export function LayarAnak({
               onBlurCapture={lepasSorot}
             >
               <TabelCeklis label={elemenAktif.judul}>
-                {elemenAktif.subelemen.map((s, i) => isiLaptop(s.id, s.kode, s.judul, s.tp, nomorAwal[i] ?? 0))}
+                {elemenAktif.subelemen.map((s, i) => isiLaptop(s.id, kodeSub(s), s.judul, s.tp, nomorAwal[i] ?? 0))}
               </TabelCeklis>
               <p className="mt-2 text-keterangan text-tinta-redup">{TEKS.ceklisAnak.bantuanPapanKetik}</p>
             </div>
@@ -495,7 +503,7 @@ export function LayarAnak({
             <div className="border-t border-garis bg-kertas lg:hidden">
               {elemenAktif.subelemen.map((s) => (
                 <div key={s.id}>
-                  <PitaSubElemen kode={s.kode} nama={s.judul} />
+                  <PitaSubElemen kode={kodeSub(s)} nama={s.judul} />
                   {s.tp.map((t, i) => (
                     <ButirCeklisHP
                       key={t.id}

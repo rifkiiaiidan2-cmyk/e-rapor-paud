@@ -344,6 +344,10 @@ test.describe("Ceklis satu anak di layar G2 (L05-5 misi 5)", () => {
       await page.goto(tautanAnak(uji, uji.arka.anakId), { waitUntil: "networkidle" });
       await tungguCeklisHidup(page);
       await expect(page.getByRole("heading", { name: "Arka Wijaya" })).toBeVisible();
+      /* T-051: pita sub-elemen menulis kode capaian + sub-elemen seperti buku dan G3, bukan "I" saja. */
+      await expect(
+        page.getByRole("heading", { level: 3, name: /^A\.I\s*Mengenal Ajaran Agama$/ }).filter({ visible: true }),
+      ).toBeVisible();
 
       const kertas = page.getByRole("region", { name: "Halaman 6, seperti yang dicetak" });
       const tabElemen1 = page.getByRole("tab", { name: /^Nilai Agama dan Budi Pekerti/ });

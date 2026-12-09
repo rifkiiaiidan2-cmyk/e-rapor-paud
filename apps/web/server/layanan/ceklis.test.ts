@@ -266,6 +266,8 @@ describe.skipIf(!dbSiap)("layanan ceklis (L05-1)", () => {
       ["1", 50],
       ["2", 0],
     ]);
+    /* T-051: kode capaian ikut, supaya G2 bisa menulis "A.I" seperti G3 (pola PetaCeklis). */
+    expect(anak.data.elemen[0]?.subelemen[0]?.kodeCapaian).toBe("A");
     const tp = anak.data.elemen[0]?.subelemen[0]?.tp ?? [];
     expect(tp.map((x) => [x.id, x.level])).toEqual([
       [d.tp1, "SM"],
