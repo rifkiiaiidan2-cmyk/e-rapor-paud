@@ -394,6 +394,11 @@ export const TEKS = {
     lihatRapor: "Lihat rapor",
     anakBerikutnya: "Anak berikutnya",
     kembaliKeCeklis: "Kembali ke ceklis kelas",
+    /**
+     * Tujuan butuhSinyal saat guru pindah ke anak lain tanpa sinyal (Rancangan L05-5 misi 3a,
+     * T-050). Nama anak tujuannya tidak dipakai: layar ini tidak mengenalnya.
+     */
+    tujuanAnakLain: "anak lain",
   },
   aturGuru: {
     judul: (kelas: string) => `Atur guru ${kelas}`,

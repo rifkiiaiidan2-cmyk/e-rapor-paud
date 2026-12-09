@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { BarisCeklis, ButirCeklisHP, PitaSubElemen, TabelCeklis, type Tingkat } from "@/components/ui/Ceklis";
 import { KepalaLaptop } from "@/components/ui/Kerangka";
 import { KepalaHP, PindahAnak, Remah } from "@/components/ui/Navigasi";
@@ -76,9 +77,16 @@ export function LayarAnak({
     return peta;
   }, [anak]);
 
+  const router = useRouter();
   const { nilai, ubah, keadaan, ditolak, selesaikan, jenis } = usePengirimCeklis({ classId, semesterId, awal, pemilik });
 
   const [tabAktif, setTabAktif] = useState(anak.elemen[0]?.id ?? "");
+
+  /**
+   * Guru menekan pindah anak tanpa sinyal: layar tetap di anak yang sama dan menjelaskan sebabnya
+   * (pola G3, Rancangan L05-4 keputusan 8). Catatan hilang lagi saat pindah berikutnya dicoba.
+   */
+  const [butuhSinyal, setButuhSinyal] = useState<string | null>(null);
   const elemenAktif = anak.elemen.find((e) => e.id === tabAktif) ?? anak.elemen[0];
 
   /**
@@ -108,6 +116,31 @@ export function LayarAnak({
   /** Tautan ke anak lain; alamatnya membawa semester yang sedang dibuka (keputusan 1). */
   const keAnak = (studentId: string) =>
     "/kelas/" + classId + "/anak/" + studentId + "?semester=" + semesterId;
+
+  /**
+   * Pindah ke anak lain SELALU memuat halaman baru — seluruh TP anak tujuan belum ada di layar —
+   * jadi ia diperlakukan seperti pindah jauh di G3 (pindahJauh, Rancangan L05-5 misi 3a / T-050):
+   *
+   * 1. tanpa sinyal layar tidak berpindah sama sekali. Peramban yang luring akan gagal memuat
+   *    halaman tujuan dan meninggalkan guru di halaman galat, sedangkan isian yang masih di antrean
+   *    tidak bisa dilihat lagi sampai sinyal kembali;
+   * 2. isian yang masih menunggu dikirim lebih dulu lewat selesaikan(); bila antreannya TIDAK
+   *    beres (antrean memori, server menolak), layar juga tidak berpindah — di antrean memori
+   *    tidak ada isian yang selamat saat halamannya ditinggal.
+   *
+   * Satu aturan untuk semua jenis antrean, dipakai tombol laptop (pembungkus PindahAnak di bawah)
+   * dan tombol HP (misi 3b), supaya keduanya tidak bisa berbeda diam-diam.
+   */
+  const pindahAnak = async (href: string) => {
+    if (navigator.onLine === false) {
+      setButuhSinyal(TEKS.ceklisAnak.tujuanAnakLain);
+      return;
+    }
+    setButuhSinyal(null);
+    const beres = await selesaikan();
+    if (!beres) return;
+    router.push(href);
+  };
 
   const { urutan } = anak;
   const subHp = urutan.posisi !== null ? TEKS.ceklisAnak.subHp(namaKelas, urutan.posisi, urutan.jumlah) : namaKelas;
@@ -145,9 +178,11 @@ export function LayarAnak({
        * Kepala laptop: remah + pindah anak sebaris, lalu nama anak. PindahAnak disembunyikan bila
        * anaknya sudah keluar atau lulus (posisi null, keputusan 6): ia tidak punya tetangga.
        *
-       * Klik panah memanggil selesaikan() lebih dulu supaya isian yang masih menunggu terkirim
-       * sebelum halaman berganti. PindahAnak memakai tautan biasa, jadi kirimannya tidak ditunggu
-       * layar; isian tetap aman di antrean perangkat dan dikirim dari halaman mana pun.
+       * PindahAnak kit tidak menerima callback dan misi ini tidak boleh mengubahnya, jadi panahnya
+       * ditahan di pembungkus: klik pada tautan diambil alih (preventDefault) lalu diteruskan ke
+       * pindahAnak(), yang menunggu kiriman selesai dan menolak berpindah saat luring. Tautan
+       * mati (anak di ujung urutan) dirender sebagai span, jadi tidak punya href dan tidak diapa-
+       * apakan.
        */}
       <KepalaLaptop
         remah={
@@ -160,7 +195,14 @@ export function LayarAnak({
         }
         kanan={
           urutan.posisi !== null ? (
-            <div onClickCapture={() => void selesaikan()}>
+            <div
+              onClickCapture={(e) => {
+                const href = (e.target as Element).closest("a")?.getAttribute("href");
+                if (!href) return;
+                e.preventDefault();
+                void pindahAnak(href);
+              }}
+            >
               <PindahAnak
                 posisi={urutan.posisi}
                 total={urutan.jumlah}
@@ -177,6 +219,11 @@ export function LayarAnak({
       <div className="flex flex-col gap-4 px-4 pb-8 pt-3 lg:px-7 lg:pt-4">
         {/* Antrean memori: isian hanya selamat selama halaman terbuka (pola G3). */}
         {jenis === "memori" && <Catatan ragam="perhatian">{TEKS.ceklisPerTp.penyimpananMemori}</Catatan>}
+
+        {/* Pindah anak tanpa sinyal: layar tetap di anak ini (pindahAnak, T-050). */}
+        {butuhSinyal !== null && (
+          <Catatan ragam="perhatian">{TEKS.ceklisPerTp.butuhSinyal(butuhSinyal, jenis !== "memori")}</Catatan>
+        )}
 
         {/* Anak keluar atau lulus: isian lamanya terbaca, tetapi tidak bisa diubah (keputusan 6). */}
         {!anak.bisaDiubah && <Catatan ragam="info">{TEKS.ceklisAnak.tidakAktif}</Catatan>}
