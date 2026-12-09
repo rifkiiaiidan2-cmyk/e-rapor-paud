@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BarisCeklis, ButirCeklisHP, PitaSubElemen, TabelCeklis, type Tingkat } from "@/components/ui/Ceklis";
+import { Dialog } from "@/components/ui/Dialog";
 import { KepalaLaptop } from "@/components/ui/Kerangka";
 import { KepalaHP, PindahAnak, Remah } from "@/components/ui/Navigasi";
 import { TabBagian, type Bagian } from "@/components/ui/TabBagian";
@@ -88,6 +89,12 @@ export function LayarAnak({
    * (pola G3, Rancangan L05-4 keputusan 8). Catatan hilang lagi saat pindah berikutnya dicoba.
    */
   const [butuhSinyal, setButuhSinyal] = useState<string | null>(null);
+
+  /**
+   * Lembar "Lihat rapor" di HP (keputusan 8): kolom kanan yang sama dengan laptop dibuka sebagai
+   * Dialog ragam penuh. Isinya memakai `kemajuan`, jadi angkanya hidup tanpa memuat ulang halaman.
+   */
+  const [lihatRapor, setLihatRapor] = useState(false);
   const elemenAktif = anak.elemen.find((e) => e.id === tabAktif) ?? anak.elemen[0];
 
   /**
@@ -186,9 +193,38 @@ export function LayarAnak({
        * Chip memang dirancang untuk latar navy kepala (TabBagian ragam="hp"), bukan latar kertas,
        * dan ia menggulir sendiri di dalam barisnya sehingga halaman tidak melebar di 375 px.
        */}
-      <KepalaHP judul={anak.nama} sub={subHp} kembaliKe={tautan.kembaliCeklis} labelKembali={TEKS.ceklisAnak.kembaliCeklis}>
+      <KepalaHP
+        judul={anak.nama}
+        sub={subHp}
+        kembaliKe={tautan.kembaliCeklis}
+        labelKembali={TEKS.ceklisAnak.kembaliCeklis}
+        aksi={
+          /*
+           * "Lihat rapor" membuka lembar penuh berisi kolom kanan yang SAMA dengan laptop
+           * (keputusan 8). Ia tombol kedua di atas latar navy kepala, bukan tombol utama layar:
+           * tombol utama HP tetap "Anak berikutnya" di bilah bawah.
+           */
+          <Tombol ragam="diAtasMap" onClick={() => setLihatRapor(true)}>
+            {TEKS.ceklisAnak.lihatRapor}
+          </Tombol>
+        }
+      >
         {elemenAktif && <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} ragam="hp" />}
       </KepalaHP>
+
+      {/*
+       * Lembar "Lihat rapor" (HP). Ragam "penuh" karena isinya kertas rapor sepanjang satu
+       * halaman, bukan pilihan singkat. Komponen RaporKemajuan dipakai ulang apa adanya, jadi
+       * angka di lembar ini tidak bisa berbeda dengan yang di laptop.
+       */}
+      <Dialog
+        buka={lihatRapor}
+        onBukaBerubah={setLihatRapor}
+        judul={TEKS.ceklisAnak.kertas}
+        ragam="penuh"
+      >
+        <RaporKemajuan lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} elemen={kemajuan} />
+      </Dialog>
 
       {/*
        * Kepala laptop: remah + pindah anak sebaris, lalu nama anak. PindahAnak disembunyikan bila
