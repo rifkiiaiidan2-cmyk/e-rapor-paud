@@ -6,6 +6,7 @@ import { BarisCeklis, ButirCeklisHP, PitaSubElemen, TabelCeklis, type Tingkat } 
 import { KepalaLaptop } from "@/components/ui/Kerangka";
 import { KepalaHP, PindahAnak, Remah } from "@/components/ui/Navigasi";
 import { TabBagian, type Bagian } from "@/components/ui/TabBagian";
+import { Tombol } from "@/components/ui/Tombol";
 import { Catatan, StatusSimpan } from "@/components/ui/Umpan";
 import type { CeklisAnakDiKelas } from "@/server/layanan/ceklis";
 import { TEKS } from "@/messages/id";
@@ -106,9 +107,17 @@ export function LayarAnak({
     return { terisi, total };
   };
 
-  const bagian: Bagian[] = anak.elemen.map((e) => {
+  /**
+   * Tab = elemen kurikulum. Hitungan terisi/total hidup dari nilai di layar (keputusan 3).
+   *
+   * `labelPendek` hanya dipakai chip HP: judul elemen ("Dasar-dasar Literasi, Matematika, Sains,
+   * Teknologi, Rekayasa, dan Seni") jauh lebih lebar dari 375 px, sedangkan chip tidak boleh patah.
+   * Isinya nomor elemen, BUKAN nama pendek karangan sendiri — judul elemen adalah data kurikulum.
+   * Di laptop dan di pita sub-elemen, nama lengkapnya tetap terbaca.
+   */
+  const bagian: Bagian[] = anak.elemen.map((e, i) => {
     const { terisi, total } = hitung(e);
-    return { id: e.id, label: e.judul, terisi, total };
+    return { id: e.id, label: e.judul, labelPendek: TEKS.ceklisAnak.elemenPendek(i + 1), terisi, total };
   });
 
   const kemajuan: KemajuanElemen[] = anak.elemen.map((e) => ({ id: e.id, judul: e.judul, ...hitung(e) }));
@@ -172,7 +181,14 @@ export function LayarAnak({
 
   return (
     <>
-      <KepalaHP judul={anak.nama} sub={subHp} kembaliKe={tautan.kembaliCeklis} labelKembali={TEKS.ceklisAnak.kembaliCeklis} />
+      {/*
+       * Kepala HP: kembali, nama anak, sub "Kelompok B, anak 2 dari 14", lalu chip tab elemen.
+       * Chip memang dirancang untuk latar navy kepala (TabBagian ragam="hp"), bukan latar kertas,
+       * dan ia menggulir sendiri di dalam barisnya sehingga halaman tidak melebar di 375 px.
+       */}
+      <KepalaHP judul={anak.nama} sub={subHp} kembaliKe={tautan.kembaliCeklis} labelKembali={TEKS.ceklisAnak.kembaliCeklis}>
+        {elemenAktif && <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} ragam="hp" />}
+      </KepalaHP>
 
       {/*
        * Kepala laptop: remah + pindah anak sebaris, lalu nama anak. PindahAnak disembunyikan bila
@@ -235,21 +251,14 @@ export function LayarAnak({
           </Catatan>
         ))}
 
-        {/* StatusSimpan wajib di setiap layar isian; di laptop ia duduk di atas kertas rapor. */}
-        <div className="lg:hidden">
-          <StatusSimpan keadaan={keadaan} />
-        </div>
-
         {/*
-         * Tab = elemen kurikulum. Hitungan terisi/total hidup dari nilai di layar (keputusan 3).
-         *
-         * Wadah bergulir di HP: judul elemen ("Dasar-dasar Literasi, Matematika, Sains, Teknologi,
-         * Rekayasa, dan Seni") lebih lebar dari 375px dan TabBagian menulis labelnya tanpa boleh
-         * patah, jadi tanpa wadah ini SELURUH halaman melebar dan bisa digulir menyamping. Gulirnya
-         * dibatasi di dalam wadah; di laptop tidak berpengaruh karena barisnya sudah membungkus.
+         * Tab laptop = elemen kurikulum, garis bawah di atas latar kertas (Rancangan L05-5 misi 3b).
+         * Di HP tabnya chip di dalam KepalaHP, jadi yang ini disembunyikan — bukan dibuang — supaya
+         * id "tab-<elemen>" yang dirujuk aria-labelledby panel tetap ada di satu tempat saja.
+         * Tidak perlu wadah bergulir lagi: chip HP sudah menggulir di dalam barisnya sendiri.
          */}
         {elemenAktif && (
-          <div className="relative overflow-x-auto">
+          <div className="hidden lg:block">
             <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} />
           </div>
         )}
@@ -301,6 +310,28 @@ export function LayarAnak({
             </section>
           </div>
         )}
+
+        {/*
+         * Bilah bawah HP (pola bilah bawah G3): StatusSimpan di kiri, satu tombol utama di kanan.
+         * StatusSimpan PINDAH ke sini dari atas tab supaya menempel pada tombol yang menunggu
+         * antrean terkirim; di HP ia tidak boleh muncul dua kali (yang laptop ada di atas kertas).
+         *
+         * Tombolnya memakai pindahAnak(), bukan tautan biasa: isian yang masih di antrean harus
+         * terkirim lebih dulu, dan pindah ditahan saat luring (T-050). Anak terakhir di kelas tidak
+         * punya tetangga, dan anak yang sudah keluar atau lulus juga tidak (posisinya null), jadi
+         * keduanya kembali ke ceklis kelas.
+         */}
+        <div className="flex items-center gap-2.5 border-t border-garis pt-3 lg:hidden">
+          <StatusSimpan keadaan={keadaan} />
+          <Tombol
+            ragam="utama"
+            ukuran="hp"
+            className="ml-auto"
+            onClick={() => void pindahAnak(urutan.berikutnya ? keAnak(urutan.berikutnya) : tautan.kembaliCeklis)}
+          >
+            {urutan.berikutnya ? TEKS.ceklisAnak.anakBerikutnya : TEKS.ceklisAnak.kembaliKeCeklis}
+          </Tombol>
+        </div>
       </div>
     </>
   );

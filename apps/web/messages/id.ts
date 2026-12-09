@@ -374,6 +374,13 @@ export const TEKS = {
     sub: (kelas: string, semester: string) => `${kelas} · ${semester}`,
     /** sub kepala HP: kelas, nomor anak di antara anak aktif, jumlahnya */
     subHp: (kelas: string, posisi: number, jumlah: number) => `${kelas}, anak ${posisi} dari ${jumlah}`,
+    /**
+     * Label chip tab elemen di HP (Rancangan L05-5 misi 3b). Judul elemen kurikulum terlalu panjang
+     * untuk 375 px ("Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni"), jadi
+     * chip memakai nomor elemennya. Kurikulum adalah data: jangan memetakan judulnya ke nama pendek
+     * buatan sendiri. Nama lengkap tetap terbaca di pita sub-elemen dan di tab laptop.
+     */
+    elemenPendek: (nomor: number) => `Elemen ${nomor}`,
     /** label tombol kembali di kepala HP dan remah */
     kembaliCeklis: "Kembali ke ceklis kelas",
     /** baris di atas kertas rapor: halaman rapor yang sedang dipratinjau */
