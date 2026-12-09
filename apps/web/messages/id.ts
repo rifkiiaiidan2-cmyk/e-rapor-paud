@@ -368,6 +368,13 @@ export const TEKS = {
      */
     butuhSinyal: (tujuan: string, tersimpanDiHp: boolean) =>
       `Butuh sinyal untuk pindah ke ${tujuan}.${tersimpanDiHp ? " Isian sudah tersimpan di HP." : ""}`,
+    /** tautan isi massal di bawah daftar (Rancangan L05-6 keputusan 3), n = anak yang masih kosong */
+    isiKosongSM: (n: number) => `Isi yang kosong dengan SM (${n} anak)`,
+    /** isi massal butuh sinyal karena tercatat di log audit (keputusan 7) */
+    isiKosongButuhSinyal: "Butuh sinyal untuk mengisi yang kosong dengan SM. Isi satu per satu, atau coba lagi saat ada sinyal.",
+    toastIsiKosong: (n: number) => `${n} anak diisi SM`,
+    urungkan: "Urungkan",
+    urungkanAlt: "Urungkan isian SM tadi",
     /** tujuan `butuhSinyal` untuk tiap jenis perpindahan yang memuat server */
     tujuanSubelemen: "sub-elemen berikutnya",
     tujuanSemester: "semester lain",

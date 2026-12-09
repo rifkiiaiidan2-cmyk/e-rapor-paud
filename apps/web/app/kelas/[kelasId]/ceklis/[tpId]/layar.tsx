@@ -6,10 +6,12 @@ import { BarisCeklisAnak, ButirCeklisAnakHP, KOLOM_ANAK, NAMA_TINGKAT, TINGKAT, 
 import { BidangPilih, Kosong } from "@/components/ui/Formulir";
 import { KepalaLaptop } from "@/components/ui/Kerangka";
 import { KepalaHP, Remah } from "@/components/ui/Navigasi";
+import { Toast } from "@/components/ui/Toast";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan, StatusSimpan } from "@/components/ui/Umpan";
 import { cn } from "@/lib/cn";
 import { TEKS } from "@/messages/id";
+import { catatIsiKosongSMAction } from "@/server/actions/ceklis";
 import { usePengirimCeklis } from "../pengirim";
 
 /**
@@ -191,6 +193,49 @@ export function LayarCeklis({
    * tanpa sinyal: layar tetap di tempat dan menjelaskan tujuannya.
    */
   const [butuhSinyal, setButuhSinyal] = useState<string | null>(null);
+
+  /*
+   * "Isi yang kosong dengan SM" (Rancangan L05-6 keputusan 3 dan 7). Yang kosong dibaca dari
+   * nilai() layar, jadi klik yang masih di antrean dihitung terisi dan tidak tertimpa. Selnya diisi
+   * lewat ubah() (jalur klik biasa); sesudah selesaikan() berhasil, audit dicatat di server.
+   * Urungkan hanya mengosongkan sel yang MASIH SM, jadi isian guru sesudahnya tidak hilang.
+   */
+  const kosong = anak.filter((a) => nilai(a.enrollmentId, tpAktif) === null).map((a) => a.enrollmentId);
+  const [isiMassal, setIsiMassal] = useState<{ tp: string; anak: string[] } | null>(null);
+  const [toastBuka, setToastBuka] = useState(false);
+  /* Pesan disimpan sendiri: sesudah Urungkan, isiMassal kosong tetapi toast masih beranimasi tutup. */
+  const [pesanToast, setPesanToast] = useState("");
+  const [isiMassalLuring, setIsiMassalLuring] = useState(false);
+
+  const catatMassal = async (tp: string, jumlah: number, urungkan: boolean) => {
+    if (jumlah === 0) return;
+    if (await selesaikan()) {
+      await catatIsiKosongSMAction({ classId, semesterId, nodeId: tp, jumlah, urungkan });
+    }
+  };
+
+  const isiKosongDenganSM = () => {
+    if (kosong.length === 0) return;
+    if (!navigator.onLine) {
+      setIsiMassalLuring(true);
+      return;
+    }
+    setIsiMassalLuring(false);
+    const tp = tpAktif;
+    for (const id of kosong) ubah(id, tp, "SM");
+    setIsiMassal({ tp, anak: kosong });
+    setPesanToast(TEKS.ceklisPerTp.toastIsiKosong(kosong.length));
+    setToastBuka(true);
+    void catatMassal(tp, kosong.length, false);
+  };
+
+  const urungkanIsiMassal = () => {
+    if (!isiMassal) return;
+    const balik = isiMassal.anak.filter((id) => nilai(id, isiMassal.tp) === "SM");
+    for (const id of balik) ubah(id, isiMassal.tp, null);
+    setIsiMassal(null);
+    void catatMassal(isiMassal.tp, balik.length, true);
+  };
 
   /* Baris anak di tabel laptop, untuk memindahkan fokus papan ketik. */
   const barisRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -515,6 +560,15 @@ export function LayarCeklis({
                 />
               ))}
             </div>
+
+            {isiMassalLuring && <Catatan ragam="perhatian">{TEKS.ceklisPerTp.isiKosongButuhSinyal}</Catatan>}
+            {kosong.length > 0 && (
+              <div className="px-4 lg:px-0">
+                <Tombol ragam="teks" onClick={isiKosongDenganSM}>
+                  {TEKS.ceklisPerTp.isiKosongSM(kosong.length)}
+                </Tombol>
+              </div>
+            )}
           </>
         )}
 
@@ -540,6 +594,17 @@ export function LayarCeklis({
           </Tombol>
         </div>
       </div>
+
+      <Toast
+        buka={toastBuka}
+        onBukaBerubah={setToastBuka}
+        pesan={pesanToast}
+        aksi={
+          isiMassal
+            ? { label: TEKS.ceklisPerTp.urungkan, altText: TEKS.ceklisPerTp.urungkanAlt, onClick: urungkanIsiMassal }
+            : undefined
+        }
+      />
     </>
   );
 }

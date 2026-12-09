@@ -297,6 +297,44 @@ test.describe("Ceklis per TP (L05-3 bagian A dan B)", () => {
     await tungguCeklisHidup(page);
 
     /*
+     * 2d. Isi yang kosong dengan SM (Rancangan L05-6 misi 3), di kedua proyek. Hanya Aulia dan Bima
+     *     yang kosong; K milik Arka tidak boleh tertimpa. Toast menawarkan Urungkan, yang
+     *     mengosongkan lagi HANYA dua sel itu. Keduanya tercatat di log audit.
+     */
+    const levelTp1 = async () =>
+      (
+        await db.query(
+          "select e.id, c.level from enrollments e left join checklist_entries c on c.enrollment_id = e.id and c.node_id = $1 and c.semester_id = $2 where e.class_id = $3 and e.status = 'aktif' order by e.id",
+          [tp1, semester1, kelasId],
+        )
+      ).rows
+        .map((r: { id: string; level: string | null }) => (r.id === enrollmentArka ? `Arka:${r.level}` : String(r.level)))
+        .sort();
+    const auditMassal = async () =>
+      (
+        await db.query("select action, data from audit_logs where actor_user_id = $1 and action like 'checklist.%' order by created_at", [
+          guruId,
+        ])
+      ).rows.map((r: { action: string; data: { jumlah: number } }) => `${r.action}:${r.data.jumlah}`);
+
+    await page.getByRole("button", { name: "Isi yang kosong dengan SM (2 anak)" }).click();
+    await expect(page.getByText("2 anak diisi SM").first()).toBeVisible();
+    for (const nama of [namaTampil[1], namaTampil[2]]) {
+      await expect(
+        page.getByRole("radiogroup", { name: new RegExp(`^${nama}`) }).getByRole("radio", { name: /^Sering/ }),
+      ).toBeChecked();
+    }
+    await expect.poll(levelTp1).toEqual(["Arka:K", "SM", "SM"]);
+    await expect.poll(auditMassal).toEqual(["checklist.fill_empty_sm:2"]);
+    /* Tidak ada lagi yang kosong: tautannya hilang. */
+    await expect(page.getByRole("button", { name: /^Isi yang kosong dengan SM/ })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Urungkan" }).click();
+    await expect.poll(levelTp1).toEqual(["Arka:K", "null", "null"]);
+    await expect.poll(auditMassal).toEqual(["checklist.fill_empty_sm:2", "checklist.undo_fill_empty_sm:2"]);
+    await expect(page.getByRole("button", { name: "Isi yang kosong dengan SM (2 anak)" })).toBeVisible();
+
+    /*
      * 3. Papan ketik laptop (rancangan keputusan 7). Urutannya: 3 mengisi K untuk anak pertama
      *    dan fokus pindah ke anak kedua; 1 mengisi KM untuk anak kedua dan fokus pindah ke anak
      *    ketiga; panah atas kembali ke anak kedua TANPA mengubah nilainya; Backspace

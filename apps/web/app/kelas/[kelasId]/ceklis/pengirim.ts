@@ -353,6 +353,13 @@ export function usePengirimCeklis({
     if (sedangKirim.current) await sedangKirim.current;
     if (pewaktu.current) clearTimeout(pewaktu.current);
     pewaktu.current = null;
+    /*
+     * Klik yang baru saja dicatat ubah() mungkin belum mendarat di antrean (penulisannya berantai
+     * dan asinkron). Tanpa menunggu rantai itu, sisa terbaca 0 padahal pewaktu kirimnya baru saja
+     * dibatalkan di atas, sehingga perubahan itu tidak pernah terkirim dan StatusSimpan tertahan di
+     * "menyimpan" (ditemukan Rancangan L05-6 misi 3: ubah() lalu selesaikan() di detik yang sama).
+     */
+    await menulis.current;
 
     let sisa = await hitungSisa();
     while (sisa > 0) {
