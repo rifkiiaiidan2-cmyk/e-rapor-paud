@@ -386,6 +386,20 @@ export const TEKS = {
     bantuanPapanKetik:
       "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah TP, Backspace menghapus.",
   },
+  /* Layar G1 Kelas saya (resep DESIGN.md 7.1, Rancangan L05-6 misi 2) */
+  kelasSaya: {
+    judulTanpaKelas: "Kelas saya",
+    /** sub kepala: semester yang dibuka; tanpa batas pengajuan (dibuang 8 Des, T-030) */
+    sub: (semester: string) => `Rapor ${semester}`,
+    lanjutCeklis: "Lanjut isi ceklis per TP",
+    persenKelas: (n: number) => `${n}% kelas terisi`,
+    grupBelum: "Belum selesai",
+    ketAnak: (n: number) => `Ceklis ${n}%`,
+    kelasLain: "Kelas lain",
+    kelasKosong: "Belum ada anak di kelas ini",
+    kelasKosongKet: "Minta admin memasukkan anak lewat menu Kelas dan anak.",
+    galatBaca: "Kelas tidak bisa dibuka. Muat ulang halaman ini; bila tetap gagal, keluar lalu masuk lagi.",
+  },
   /* Layar G2 Ceklis satu anak (resep DESIGN.md 7.2, Rancangan L05-5 misi 2) */
   ceklisAnak: {
     /** sub kepala layar: kelas · semester yang sedang dibuka */

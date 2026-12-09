@@ -22,6 +22,8 @@ import { tekanPindahTp, tungguCeklisHidup } from "./bantu";
  * 5. Nilai ceklis terpisah per semester: Semester II kosong, Semester I tetap berisi.
  * 6. Lebar 375: segmen Kadang/Sering/Konsisten bisa diketuk dan tersimpan.
  * 7. Guru kelas lain membuka URL kelas ini: yang tampil pesan penolakan, bukan isi kelasnya.
+ * 2c dan 7b. (Rancangan L05-6 misi 2) G1 Kelas saya: "Ceklis n%" per anak urut persen, kartu
+ *    lanjut "n% kelas terisi", tautan ke G2; guru tanpa kelas melihat keadaan kosong.
  *
  * Butir 3 hanya berjalan di proyek laptop dan butir 6 hanya di proyek HP: tata letak yang diuji
  * memang disembunyikan CSS di lebar yang lain, jadi mengetuknya di proyek yang salah berarti
@@ -276,6 +278,25 @@ test.describe("Ceklis per TP (L05-3 bagian A dan B)", () => {
     ).toBeChecked();
 
     /*
+     * 2c. G1 Kelas saya (Rancangan L05-6 misi 2). Arka sudah K di TP 1 dari 2 TP = "Ceklis 50%",
+     *     dua anak lain 0%, anak keluar tidak tampil. Urutan dari persen terkecil, jadi Arka paling
+     *     bawah. Kartu lanjut = 1 dari 6 sel kelas = 16%. Baris anak menuju G2 semester itu.
+     */
+    await page.goto("/kelas", { waitUntil: "networkidle" });
+    await expect(page.getByText("Rapor Semester I 2026/2027").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("16% kelas terisi")).toBeVisible();
+    await expect(page.getByText("Batas pengajuan")).toHaveCount(0);
+    const barisAnak = page.locator("ul").filter({ has: page.getByRole("link", { name: /Arka Wijaya/ }) }).getByRole("link");
+    await expect(barisAnak).toHaveCount(3);
+    await expect(barisAnak.nth(0)).toContainText("Aulia RahmaCeklis 0%");
+    await expect(barisAnak.nth(1)).toContainText("Bima SaputraCeklis 0%");
+    await expect(barisAnak.nth(2)).toContainText("Arka WijayaCeklis 50%");
+    await expect(barisAnak.nth(2)).toHaveAttribute("href", new RegExp(`^/kelas/${kelasId}/anak/[0-9a-f-]+\\?semester=${semester1}$`));
+    await expect(page.getByText("Citra")).toHaveCount(0);
+    await page.goto(`/kelas/${kelasId}/ceklis/${tp1}?semester=${semester1}`, { waitUntil: "networkidle" });
+    await tungguCeklisHidup(page);
+
+    /*
      * 3. Papan ketik laptop (rancangan keputusan 7). Urutannya: 3 mengisi K untuk anak pertama
      *    dan fokus pindah ke anak kedua; 1 mengisi KM untuk anak kedua dan fokus pindah ke anak
      *    ketiga; panah atas kembali ke anak kedua TANPA mengubah nilainya; Backspace
@@ -362,5 +383,10 @@ test.describe("Ceklis per TP (L05-3 bagian A dan B)", () => {
     await page.goto(`/kelas/${kelasId}/ceklis/${tp1}`, { waitUntil: "networkidle" });
     await expect(page.getByText("Kelas ini bukan kelas yang ditugaskan kepada Anda.")).toBeVisible();
     await expect(page.getByRole("radiogroup", { name: new RegExp(`^${namaTampil[0]}`) })).toHaveCount(0);
+
+    /* 7b. G1 untuk guru tanpa kelas: keadaan kosong, bukan isi kelas orang lain (Rancangan L05-6 keputusan 5). */
+    await page.goto("/kelas", { waitUntil: "networkidle" });
+    await expect(page.getByText("Anda belum ditugaskan ke kelas")).toBeVisible();
+    await expect(page.getByText("Arka Wijaya")).toHaveCount(0);
   });
 });
