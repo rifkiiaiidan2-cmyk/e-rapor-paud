@@ -18,6 +18,9 @@
  *   - tahun ajaran 2026/2027 + dua semester, tiga kelas (sengaja tidak urut usia supaya urutan
  *     tampilan A1 terbukti), wali + pendamping, delapan anak di Kelompok A (layar A2/A3) dan tiga
  *     anak di Kelompok B (kelas wali, layar G3 ceklis per TP)
+ *   - satu versi kurikulum BERISI SELURUH SIMPUL buku (3 elemen, 14 capaian, 45 sub-elemen, 266 TP,
+ *     8 dimensi, 7 butir tumbuh kembang) dari packages/curriculum/buku-lacp-paud-2025.json, supaya
+ *     G2 dan G3 punya TP sungguhan tanpa skrip coretan (butir tinjauan T-052)
  *
  * Berkas yang ditulis ke docs/kerja/ (semuanya diabaikan git):
  *   .cookie-foto     cookie sesi admin "nama=nilai" untuk FOTO_COOKIE
@@ -53,6 +56,8 @@ const BERKAS_COOKIE = resolve(FOLDER_KERJA, ".cookie-foto");
 const BERKAS_COOKIE_GURU = resolve(FOLDER_KERJA, ".cookie-guru-foto");
 const BERKAS_DATA = resolve(FOLDER_KERJA, ".foto-data.json");
 const BERKAS_SESI = resolve(FOLDER_KERJA, ".sesi-foto.json");
+/** Sumber isi kurikulum contoh: transkripsi buku milik lembaga (packages/curriculum/README.md). */
+const BERKAS_KURIKULUM = resolve(AKAR_REPO, "packages/curriculum/buku-lacp-paud-2025.json");
 
 /** Sandi akun palsu; dicetak di akhir supaya bisa dipakai masuk manual. */
 const SANDI = "foto-layar-2026";
@@ -149,19 +154,9 @@ async function siapkan() {
     [undanganId, lembagaId, "guru-baru@contoh.invalid", admin.id],
   );
 
-  /* Versi kurikulum: pakai versi aktif yang sudah ada; tidak ada? buat satu versi kosong. */
-  const [versiAda] = (await db.query("select id from curriculum_versions where status = 'aktif' order by version_number desc limit 1")).rows;
-  let versiDibuat = false;
-  let versiId = versiAda?.id;
-  if (!versiId) {
-    versiId = randomUUID();
-    versiDibuat = true;
-    await db.query("insert into curriculum_versions (id, code, name, version_number, status) values ($1, $2, $3, 1, 'aktif')", [
-      versiId,
-      `foto-${versiId.slice(0, 8)}`,
-      "Kurikulum Merdeka PAUD 2025",
-    ]);
-  }
+  /* Versi kurikulum berisi TP; lihat siapkanVersiKurikulum() (butir tinjauan T-052). */
+  const kurikulum = await siapkanVersiKurikulum();
+  const versiId = kurikulum.versiId;
 
   await db.query("insert into academic_years (id, institution_id, name, starts_on, ends_on, curriculum_version_id) values ($1, $2, $3, $4, $5, $6)", [
     tahunAjaranId,
@@ -245,8 +240,12 @@ async function siapkan() {
     kodeTokenBaru,
     email: adminEmail,
     sandi: SANDI,
-    /* Diisi hanya bila skrip ini yang membuat versi kurikulum kosong (belum ada versi aktif). */
-    versiKurikulumDibuat: versiDibuat ? versiId : null,
+    /* Diisi hanya bila skrip ini yang membuat versi kurikulum; --bersihkan menghapusnya (T-052). */
+    versiKurikulumDibuat: kurikulum.versiDibuat,
+    /* Versi berkas buku yang sudah ada dan diaktifkan skrip ini; --bersihkan mengarsipkannya lagi. */
+    versiKurikulumDiaktifkan: kurikulum.versiDiaktifkan,
+    /* Versi aktif lain yang diarsipkan skrip ini; --bersihkan mengaktifkannya lagi. */
+    versiKurikulumDiarsipkan: kurikulum.versiDiarsipkan,
   };
 
   /* Masuk lewat layar masuk, ambil cookie sesinya (bentuk "nama=nilai" untuk FOTO_COOKIE). */
@@ -281,6 +280,7 @@ async function siapkan() {
   console.log("kelas A (A2/A3):", kelasA);
   console.log("anak pertama (A3):", anakPertama);
   console.log("kelas wali (G3 ceklis):", kelasB);
+  console.log("kurikulum:", versiId, kurikulum.versiDibuat ? "(versi baru dari berkas buku)" : "(versi berkas buku yang sudah ada)");
   console.log("cookie   -> docs/kerja/.cookie-foto (admin)");
   console.log("cookie   -> docs/kerja/.cookie-guru-foto (wali kelas, layar guru)");
   console.log("id       -> docs/kerja/.foto-data.json");
@@ -290,6 +290,121 @@ async function siapkan() {
   console.log("        pnpm foto /aktivasi/data /aktivasi/akun --sesi docs/kerja/.sesi-foto.json");
   console.log('Layar guru:  $env:FOTO_COOKIE = Get-Content docs/kerja/.cookie-guru-foto; pnpm foto /kelas/<kelas-wali>/ceklis');
   console.log("Hapus lagi: pnpm siapkan-foto --bersihkan");
+}
+
+/* ------------------------------------------------------------------ *
+ * Kurikulum contoh (butir tinjauan T-052)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Versi kurikulum yang dipakai tahun ajaran contoh.
+ *
+ * Sampai [045] skrip ini memakai versi aktif apa pun yang kebetulan ada, atau membuat versi KOSONG
+ * (nol simpul) bila belum ada. Akibatnya G2 hanya menampilkan nama anak dan G3 tidak punya TP, dan
+ * agent mengimpor kurikulum lewat skrip coretan supaya layarnya bisa difoto. Sekarang versi yang
+ * dibuat skrip ini langsung berisi SELURUH simpul buku "Laporan Asesmen Capaian Pembelajaran Murid
+ * PAUD" (elemen, capaian, sub-elemen, TP, dimensi, butir tumbuh kembang) dari
+ * packages/curriculum/buku-lacp-paud-2025.json.
+ *
+ * Versi yang dipakai adalah versi BERKAS BUKU itu sendiri (kodenya 'buku-lacp-paud-2025'), bukan
+ * "versi aktif apa pun yang kebetulan ada": di basis data pengembangan sering tertinggal versi uji
+ * beberapa simpul dari tes e2e, dan versi seperti itu membuat layar foto berisi "objective 1".
+ * Bila versi berkas buku sudah ada (aktif maupun arsip), versi itulah yang diaktifkan dan dipakai;
+ * bila belum, versi baru dibuat dari berkasnya. Versi yang diarsipkan karena langkah ini
+ * dikembalikan oleh --bersihkan.
+ */
+async function siapkanVersiKurikulum() {
+  const kurikulum = JSON.parse(readFileSync(BERKAS_KURIKULUM, "utf8"));
+
+  const [sudahAda] = (await db.query("select id, status from curriculum_versions where code = $1", [kurikulum.code])).rows;
+  const versiId = sudahAda?.id ?? randomUUID();
+  const perluDiaktifkan = sudahAda?.status !== "aktif";
+
+  /* Hanya satu versi aktif pada satu waktu (aturan imporKurikulum); yang lain diarsipkan. */
+  const versiDiarsipkan = perluDiaktifkan
+    ? (await db.query("update curriculum_versions set status = 'arsip' where status = 'aktif' returning id")).rows.map((b) => b.id)
+    : [];
+
+  if (sudahAda) {
+    if (perluDiaktifkan) await db.query("update curriculum_versions set status = 'aktif' where id = $1", [versiId]);
+    console.log(`kurikulum: memakai versi ${kurikulum.code} yang sudah ada`);
+    /* Versi lama itu TIDAK dihapus --bersihkan (bukan buatan skrip ini), hanya diarsipkan lagi. */
+    return { versiId, versiDibuat: null, versiDiaktifkan: perluDiaktifkan ? versiId : null, versiDiarsipkan };
+  }
+
+  const simpul = susunSimpul(kurikulum);
+  const [{ nomor }] = (await db.query("select coalesce(max(version_number), 0)::int + 1 as nomor from curriculum_versions")).rows;
+
+  await db.query(
+    "insert into curriculum_versions (id, code, name, source_note, version_number, status, published_at) values ($1, $2, $3, $4, $5, 'aktif', now())",
+    [versiId, kurikulum.code, kurikulum.name, kurikulum.source_note ?? null, nomor],
+  );
+
+  /* Induk lebih dulu: kunci asing parent_id memakai restrict, jadi urutannya tidak boleh dibalik. */
+  for (const kelompok of ["akar", "capaian", "subElemen", "tp"]) await sisipSimpul(versiId, simpul[kelompok]);
+
+  const jumlah = {
+    elemen: simpul.akar.filter((b) => b.kind === "element").length,
+    dimensi: simpul.akar.filter((b) => b.kind === "dimension").length,
+    butir: simpul.akar.filter((b) => b.kind === "growth_item").length,
+  };
+  console.log(
+    `versi kurikulum baru: ${jumlah.elemen} elemen, ${simpul.subElemen.length} sub-elemen, ${simpul.tp.length} TP, ${jumlah.dimensi} dimensi, ${jumlah.butir} butir tumbuh kembang`,
+  );
+  return { versiId, versiDibuat: versiId, versiDiaktifkan: null, versiDiarsipkan };
+}
+
+/**
+ * Baris curriculum_nodes satu berkas kurikulum, dikelompokkan menurut kedalaman pohon.
+ *
+ * Bentuknya mengikuti susunSimpul() di apps/web/server/layanan/kurikulum.ts, satu-satunya tempat
+ * aturan ini ditulis untuk aplikasi: nomor TP = urutan di array (bukan teksnya), nomor dimensi dan
+ * butir = urutan di berkas. Skrip .mjs tidak bisa mengimpor modul TypeScript server itu, jadi
+ * bentuk barisnya disalin di sini; bila aturannya berubah, ubah keduanya.
+ */
+function susunSimpul(kurikulum) {
+  const akar = [];
+  const capaian = [];
+  const subElemen = [];
+  const tp = [];
+
+  for (const [i, el] of kurikulum.elements.entries()) {
+    const idElemen = randomUUID();
+    akar.push({ id: idElemen, parentId: null, kind: "element", code: el.code, title: el.title, sortOrder: i + 1 });
+    for (const [j, cap] of el.outcomes.entries()) {
+      const idCapaian = randomUUID();
+      capaian.push({ id: idCapaian, parentId: idElemen, kind: "outcome", code: cap.code, title: cap.title, sortOrder: j + 1 });
+      for (const [k, sub] of cap.subelements.entries()) {
+        const idSub = randomUUID();
+        subElemen.push({ id: idSub, parentId: idCapaian, kind: "subelement", code: sub.code, title: sub.title, sortOrder: k + 1 });
+        for (const [n, teks] of sub.objectives.entries()) {
+          tp.push({ id: randomUUID(), parentId: idSub, kind: "objective", code: String(n + 1), title: teks, sortOrder: n + 1 });
+        }
+      }
+    }
+  }
+
+  for (const [i, nama] of kurikulum.dimensions.entries()) {
+    akar.push({ id: randomUUID(), parentId: null, kind: "dimension", code: String(i + 1), title: nama, sortOrder: i + 1 });
+  }
+  for (const [i, nama] of kurikulum.growthItems.entries()) {
+    akar.push({ id: randomUUID(), parentId: null, kind: "growth_item", code: String(i + 1), title: nama, sortOrder: i + 1 });
+  }
+
+  return { akar, capaian, subElemen, tp };
+}
+
+/** Menyisipkan baris curriculum_nodes sekaligus; 100 baris (700 parameter) per kueri. */
+async function sisipSimpul(versiId, daftar) {
+  for (let i = 0; i < daftar.length; i += 100) {
+    const nilai = [];
+    const isi = daftar.slice(i, i + 100).map((b, j) => {
+      const o = j * 7;
+      nilai.push(b.id, versiId, b.parentId, b.kind, b.code, b.title, b.sortOrder);
+      return `($${o + 1}, $${o + 2}, $${o + 3}, $${o + 4}, $${o + 5}, $${o + 6}, $${o + 7})`;
+    });
+    await db.query(`insert into curriculum_nodes (id, version_id, parent_id, kind, code, title, sort_order) values ${isi.join(", ")}`, nilai);
+  }
 }
 
 /**
@@ -346,6 +461,8 @@ async function bersihkan() {
   await db.query("delete from quota_changes where token_id in (select id from access_tokens where institution_id = $1)", [lembaga]);
   await db.query("delete from invitation_classes where class_id in (select id from classes where institution_id = $1)", [lembaga]);
   await db.query("delete from invitation where organization_id = $1", [lembaga]);
+  /* Ceklis (langkah 5) menunjuk enrollment dan simpul kurikulum dengan restrict: hapus lebih dulu. */
+  await db.query("delete from checklist_entries where institution_id = $1", [lembaga]);
   await db.query("delete from enrollments where institution_id = $1", [lembaga]);
   await db.query("delete from class_teachers where class_id in (select id from classes where institution_id = $1)", [lembaga]);
   await db.query("delete from students where institution_id = $1", [lembaga]);
@@ -362,8 +479,24 @@ async function bersihkan() {
     await db.query("delete from account where user_id = $1", [id]);
     await db.query('delete from "user" where id = $1', [id]);
   }
-  /* Versi kurikulum kosong buatan skrip ini (bila ada); tahun ajarannya sudah dihapus di atas. */
-  if (d.versiKurikulumDibuat) await db.query("delete from curriculum_versions where id = $1", [d.versiKurikulumDibuat]);
+  /*
+   * Versi kurikulum buatan skrip ini (bila ada); tahun ajarannya sudah dihapus di atas. Simpulnya
+   * dihapus lebih dulu, anak sebelum induk, karena kunci asing parent_id memakai restrict.
+   */
+  if (d.versiKurikulumDibuat) {
+    await db.query("delete from curriculum_nodes where version_id = $1 and parent_id is not null", [d.versiKurikulumDibuat]);
+    await db.query("delete from curriculum_nodes where version_id = $1", [d.versiKurikulumDibuat]);
+    await db.query("delete from curriculum_versions where id = $1", [d.versiKurikulumDibuat]);
+  }
+  /*
+   * Versi berkas buku yang tadinya arsip dan diaktifkan skrip ini dikembalikan jadi arsip LEBIH DULU,
+   * baru versi aktif sebelumnya diaktifkan lagi: hanya satu versi aktif pada satu waktu, dan urutan
+   * ini mencegah keduanya sempat aktif bersamaan.
+   */
+  if (d.versiKurikulumDiaktifkan) await db.query("update curriculum_versions set status = 'arsip' where id = $1", [d.versiKurikulumDiaktifkan]);
+  if (d.versiKurikulumDiarsipkan?.length) {
+    await db.query("update curriculum_versions set status = 'aktif' where id = any($1::uuid[])", [d.versiKurikulumDiarsipkan]);
+  }
   for (const berkas of [BERKAS_COOKIE, BERKAS_COOKIE_GURU, BERKAS_DATA, BERKAS_SESI]) rmSync(berkas, { force: true });
   console.log("data foto dihapus:", lembaga);
 }

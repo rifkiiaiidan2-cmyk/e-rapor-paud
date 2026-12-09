@@ -72,6 +72,15 @@ export default async function HalamanCeklisKelas({
   if (!peta.ok) return bingkai(<Catatan ragam="bahaya">{peta.message}</Catatan>);
 
   const datar = datarPeta(peta.data);
+  /*
+   * Kurikulum tahun ajaran ini tanpa TP (butir tinjauan T-052): keadaan kosong yang menyebut siapa
+   * yang bisa memperbaikinya. Tanpa cabang ini layar jatuh ke "Semua TP sudah terisi", yang
+   * menyesatkan justru karena belum ada TP-nya.
+   */
+  if (datar.length === 0) {
+    return bingkai(<Kosong judul={TEKS.ceklisPerTp.kurikulumKosong} keterangan={TEKS.ceklisPerTp.kurikulumKosongKet} />);
+  }
+
   const kosong = datar.find((tp) => tp.kosong > 0);
   if (kosong) redirect(`/kelas/${kelasId}/ceklis/${kosong.id}?semester=${semester.id}`);
 

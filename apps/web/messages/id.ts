@@ -334,6 +334,14 @@ export const TEKS = {
     tombolBerikutnya: "TP berikutnya",
     /** tombol utama di TP terakhir: menutup pengisian dan kembali ke pilihan TP */
     tombolSelesai: "Selesai",
+    /**
+     * Kurikulum tahun ajaran ini tanpa TP sama sekali (butir tinjauan T-052): versi kurikulum yang
+     * belum diimpor isinya, atau impor yang gagal. Dipakai G3 DAN G2, jadi teksnya satu di sini
+     * (G2 sudah memakai TEKS.ceklisPerTp untuk catatan antrean dan penolakan sel). Keadaan kosong
+     * menyebut siapa yang bisa memperbaikinya, bukan halaman nyaris kosong.
+     */
+    kurikulumKosong: "Kurikulum tahun ajaran ini belum berisi TP",
+    kurikulumKosongKet: "Hubungi admin lembaga.",
     semuaTerisi: "Semua TP semester ini sudah terisi untuk semua anak.",
     semuaTerisiKet: "Buka TP mana pun untuk memperbaiki isian. Isian bisa diubah sampai rapor diajukan.",
     bukaTpPertama: "Buka TP pertama",

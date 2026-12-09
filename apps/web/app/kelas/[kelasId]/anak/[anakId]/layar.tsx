@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type Re
 import { useRouter } from "next/navigation";
 import { BarisCeklis, ButirCeklisHP, PitaSubElemen, TabelCeklis, TINGKAT, type Tingkat } from "@/components/ui/Ceklis";
 import { Dialog } from "@/components/ui/Dialog";
+import { Kosong } from "@/components/ui/Formulir";
 import { KepalaLaptop } from "@/components/ui/Kerangka";
 import { KepalaHP, PindahAnak, Remah } from "@/components/ui/Navigasi";
 import { TabBagian, type Bagian } from "@/components/ui/TabBagian";
@@ -104,6 +105,13 @@ export function LayarAnak({
    */
   const [lihatRapor, setLihatRapor] = useState(false);
   const elemenAktif = anak.elemen.find((e) => e.id === tabAktif) ?? anak.elemen[0];
+
+  /**
+   * Kurikulum tahun ajaran ini tanpa TP sama sekali (butir tinjauan T-052): tab, tabel, dan kertas
+   * rapor tidak punya isi, jadi layar menampilkan keadaan kosong yang menyebut siapa yang bisa
+   * memperbaikinya — bukan kepala layar dengan badan kosong.
+   */
+  const adaTp = anak.elemen.some((e) => e.subelemen.some((s) => s.tp.length > 0));
 
   /**
    * Kemajuan satu elemen, dihitung dari NILAI DI LAYAR (bukan dari peta saat halaman dimuat),
@@ -334,11 +342,14 @@ export function LayarAnak({
             /*
              * "Lihat rapor" membuka lembar penuh berisi kolom kanan yang SAMA dengan laptop
              * (keputusan 8). Ia tombol kedua di atas latar navy kepala, bukan tombol utama layar:
-             * tombol utama HP tetap "Anak berikutnya" di bilah bawah.
+             * tombol utama HP tetap "Anak berikutnya" di bilah bawah. Tanpa TP tidak ada rapor yang
+             * bisa dilihat, jadi tombolnya tidak ditampilkan (T-052).
              */
-            <Tombol ragam="diAtasMap" onClick={() => setLihatRapor(true)}>
-              {TEKS.ceklisAnak.lihatRapor}
-            </Tombol>
+            adaTp ? (
+              <Tombol ragam="diAtasMap" onClick={() => setLihatRapor(true)}>
+                {TEKS.ceklisAnak.lihatRapor}
+              </Tombol>
+            ) : undefined
           }
         >
           {elemenAktif && <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} ragam="hp" />}
@@ -421,19 +432,22 @@ export function LayarAnak({
           </Catatan>
         ))}
 
+        {/* Kurikulum tahun ajaran ini tanpa TP: sebut apa yang belum ada dan siapa yang bisa memperbaiki (T-052). */}
+        {!adaTp && <Kosong judul={TEKS.ceklisPerTp.kurikulumKosong} keterangan={TEKS.ceklisPerTp.kurikulumKosongKet} />}
+
         {/*
          * Tab laptop = elemen kurikulum, garis bawah di atas latar kertas (Rancangan L05-5 misi 3b).
          * Di HP tabnya chip di dalam KepalaHP, jadi yang ini disembunyikan — bukan dibuang — supaya
          * id "tab-<elemen>" yang dirujuk aria-labelledby panel tetap ada di satu tempat saja.
          * Tidak perlu wadah bergulir lagi: chip HP sudah menggulir di dalam barisnya sendiri.
          */}
-        {elemenAktif && (
+        {adaTp && elemenAktif && (
           <div className="hidden lg:block">
             <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} />
           </div>
         )}
 
-        {elemenAktif && (
+        {adaTp && elemenAktif && (
           <div
             id={"panel-" + elemenAktif.id}
             role="tabpanel"

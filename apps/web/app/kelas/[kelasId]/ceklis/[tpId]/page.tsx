@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
+import { Kosong } from "@/components/ui/Formulir";
 import { Kerangka } from "@/components/ui/Kerangka";
 import { KepalaHP } from "@/components/ui/Navigasi";
 import { Catatan } from "@/components/ui/Umpan";
@@ -78,6 +79,15 @@ export default async function HalamanCeklisTp({
   if (!peta.ok) return bingkai(<Catatan ragam="bahaya">{peta.message}</Catatan>);
 
   const datar = datarPeta(peta.data);
+  /*
+   * Kurikulum tahun ajaran ini tanpa TP (butir tinjauan T-052): halaman ini tidak mungkin dibuka
+   * dengan TP yang sah, jadi yang tampil keadaan kosongnya, bukan 404 dan bukan layar tanpa isi
+   * (mis. dari tautan lama yang masih tersimpan di peramban guru).
+   */
+  if (datar.length === 0) {
+    return bingkai(<Kosong judul={TEKS.ceklisPerTp.kurikulumKosong} keterangan={TEKS.ceklisPerTp.kurikulumKosongKet} />);
+  }
+
   const indeks = datar.findIndex((tp) => tp.id === tpId);
   /* TP yang bukan bagian kurikulum kelas ini (atau id karangan): halaman tidak ditemukan. */
   if (indeks < 0) notFound();
