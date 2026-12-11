@@ -54,6 +54,8 @@ const JEDA_ULANG_MS = 15_000;
 export type JenisAntrean = AntreanIsian["jenis"];
 
 export interface PengirimIsian {
+  /** seluruh nilai terkini (optimis), untuk hitungan tab dan ringkasan */
+  nilai: NilaiIsian;
   /** angka terkini satu bidang (optimis); dipakai peringatan rentang, hitungan tab, dan kertas ringkas */
   ukuran: (bidang: BidangUkuranSemester) => number | null;
   /** penilaian terkini satu butir tumbuh kembang */
@@ -495,6 +497,7 @@ export function usePengirimIsian({
   const takTerurai = useCallback(() => adaTeksTakTerurai(kotorRef.current), []);
 
   return {
+    nilai,
     ukuran: nilaiUkuran,
     rating: nilaiRating,
     teks: teksKolom,

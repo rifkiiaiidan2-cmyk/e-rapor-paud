@@ -463,6 +463,9 @@ async function bersihkan() {
   await db.query("delete from invitation where organization_id = $1", [lembaga]);
   /* Ceklis (langkah 5) menunjuk enrollment dan simpul kurikulum dengan restrict: hapus lebih dulu. */
   await db.query("delete from checklist_entries where institution_id = $1", [lembaga]);
+  /* Data semester (langkah 6) menunjuk enrollment, semester, dan simpul kurikulum dengan restrict. */
+  await db.query("delete from growth_ratings where institution_id = $1", [lembaga]);
+  await db.query("delete from semester_records where institution_id = $1", [lembaga]);
   await db.query("delete from enrollments where institution_id = $1", [lembaga]);
   await db.query("delete from class_teachers where class_id in (select id from classes where institution_id = $1)", [lembaga]);
   await db.query("delete from students where institution_id = $1", [lembaga]);

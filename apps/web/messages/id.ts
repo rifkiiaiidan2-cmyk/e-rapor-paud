@@ -891,5 +891,36 @@ export const TEKS = {
         `${nilai} ${satuan} di luar kewajaran. Periksa lagi${saran === null ? "" : `, misalnya ${saran}`}. Boleh tetap disimpan.`,
       hari: (nilai: string) => `${nilai} hari terlalu banyak untuk satu semester. Periksa lagi. Boleh tetap disimpan.`,
     },
+    /** tab Data semester di G2 (Rancangan L06-1 misi 8) */
+    tab: "Data semester",
+    /** isian tiga kelompok, urut seperti gambar G2-D */
+    ukuranJudul: "Ukuran badan",
+    berat: "Berat badan",
+    beratBantuan: "Satu angka di belakang koma",
+    tinggi: "Tinggi badan",
+    kepala: "Lingkar kepala",
+    hadirJudul: "Ketidakhadiran",
+    sakit: "Sakit",
+    izin: "Izin",
+    tanpaKeterangan: "Tanpa ket.",
+    hadirKet: "Dalam hari.",
+    tumbuhJudul: "Evaluasi tumbuh kembang",
+    tumbuhKet: "K = Kurang, C = Cukup, B = Baik",
+    /** baris label di atas kertas halaman 7 (kolom kanan laptop dan lembar HP) */
+    kertas: "Halaman 7, seperti yang dicetak",
+    judulKertas: "Data semester",
+    kosongRingkas: "belum diisi",
+    ringkasHari: "Sakit / Izin / Tanpa keterangan",
+    ringkasHariNilai: (sakit: string, izin: string, tanpa: string) => `${sakit} / ${izin} / ${tanpa} hari`,
+    /** menahan pindah anak selama ada kolom yang tidak terbaca (syarat UI 4) */
+    perbaikiIsian: "Perbaiki isian yang bertanda merah dulu, baru pindah ke anak lain.",
+    tidakAktif: "Ananda sudah tidak aktif di kelas ini. Data semester hanya bisa dilihat.",
+    ditolak: (nama: string, alasan: string) => `Data semester ${nama} tidak tersimpan: ${alasan}`,
+    alasan: {
+      anak_tidak_aktif: "anaknya sudah keluar atau lulus, jadi datanya tidak bisa diubah.",
+      anak_bukan_kelas_ini: "anak itu bukan anggota kelas ini di tahun ajaran ini.",
+      nilai_tidak_sah: "nilainya tidak sah. Periksa angka yang diisi.",
+      butir_tidak_dikenal: "butir tumbuh kembang ini bukan bagian kurikulum kelas ini.",
+    } as Record<string, string>,
   },
 } as const;

@@ -11,10 +11,14 @@ import { TabBagian, type Bagian } from "@/components/ui/TabBagian";
 import { Tombol } from "@/components/ui/Tombol";
 import { Catatan, StatusSimpan } from "@/components/ui/Umpan";
 import type { CeklisAnakDiKelas } from "@/server/layanan/ceklis";
+import type { IsianSemesterAnak } from "@/server/layanan/isian-semester";
 import { TEKS } from "@/messages/id";
 import { kunciSel } from "../../ceklis/antrean";
 import { usePengirimCeklis } from "../../ceklis/pengirim";
 import { bukaDiTempatLain } from "../../ceklis/[tpId]/layar";
+import { hitungDataSemester, keadaanTerberat, nilaiAwal } from "./aturan-isian";
+import { FormDataSemester, KertasDataSemester } from "./data-semester";
+import { usePengirimIsian } from "./pengirim-isian";
 import { RaporKemajuan, type KemajuanElemen } from "./rapor-kemajuan";
 
 /**
@@ -29,10 +33,18 @@ import { RaporKemajuan, type KemajuanElemen } from "./rapor-kemajuan";
  * basis data. Simpan memakai usePengirimCeklis yang SAMA dengan G3 (antrean perangkat, tahan
  * sinyal): tidak ada jalur simpan kedua.
  *
+ * Tab terakhir, "Data semester" (ukuran badan, ketidakhadiran, tumbuh kembang; Rancangan L06-1
+ * misi 8), bukan elemen kurikulum: id-nya TAB_DATA, ia punya pengirim sendiri (usePengirimIsian,
+ * antrean perangkat sendiri) dan kertas kanannya halaman 7. `tabAktif` adalah satu-satunya sumber
+ * kebenaran tab yang terbuka; elemen yang aktif hanya dicari bila tabnya memang elemen.
+ *
  * Yang BELUM ada di sini dan jangan ditambahkan sebelum langkahnya: narasi dan tombol Ganti
  * kalimat/Ajukan (langkah 7-8), komentar kepala sekolah dan TandaStatus (langkah 8), tab
- * Kokurikuler dan Data semester (langkah 6), tautan dari G1 (L05-6).
+ * Kokurikuler (L06-2), tautan dari G1 (L05-6).
  */
+
+/** Id tab "Data semester" di `tabAktif`; bukan id elemen kurikulum mana pun (id elemen berupa UUID). */
+const TAB_DATA = "data-semester";
 
 /**
  * Tombol angka papan ketik laptop: 1 = KM, 2 = SM, 3 = K (Rancangan L05-3 keputusan 7, dipakai
@@ -60,6 +72,8 @@ export interface PropsLayarAnak {
   /** pemilik antrean di perangkat: id pengguna dan id lembaga dari sesi, dipisah tanda pipa */
   pemilik: string;
   anak: CeklisAnakDiKelas;
+  /** data semester anak ini, dibaca server bersama halaman (bacaIsianSemesterAnak) */
+  isian: IsianSemesterAnak;
   tautan: TautanAnak;
 }
 
@@ -79,6 +93,7 @@ export function LayarAnak({
   semesterLabel,
   pemilik,
   anak,
+  isian,
   tautan,
 }: PropsLayarAnak) {
   /**
@@ -99,6 +114,20 @@ export function LayarAnak({
   const router = useRouter();
   const { nilai, ubah, keadaan, ditolak, selesaikan, jenis } = usePengirimCeklis({ classId, semesterId, awal, pemilik });
 
+  /** Data semester: nilai awal dari server, simpan otomatis lewat antrean perangkat sendiri. */
+  const awalIsian = useMemo(() => nilaiAwal(isian), [isian]);
+  const pengirimIsian = usePengirimIsian({
+    classId,
+    semesterId,
+    enrollmentId: anak.enrollmentId,
+    awal: awalIsian,
+    pemilik,
+  });
+  const selesaikanIsian = pengirimIsian.selesaikan;
+  /** Satu StatusSimpan untuk dua pengirim: keadaan terberat, tampil di semua tab (syarat UI 5). */
+  const keadaanGabung = keadaanTerberat(keadaan, pengirimIsian.keadaan);
+  const adaMemori = jenis === "memori" || pengirimIsian.jenis === "memori";
+
   /**
    * Penanda "layar sudah hidup" untuk tes ujung ke ujung, SAMA dengan G3 (ceklis/[tpId]/layar.tsx).
    * Halaman ini dirender server lebih dulu, lalu dihidupkan React; ketukan yang mendarat sebelum itu
@@ -116,7 +145,12 @@ export function LayarAnak({
     if (penanda.current) penanda.current.dataset.ceklisHidup = "ya";
   }, []);
 
+  /** Tab yang terbuka: id elemen atau TAB_DATA. Satu-satunya sumber kebenaran (chip HP dan tab laptop memakainya). */
   const [tabAktif, setTabAktif] = useState(anak.elemen[0]?.id ?? "");
+  const diTabData = tabAktif === TAB_DATA;
+
+  /** Pindah anak ditahan karena ada kolom Data semester yang tak terbaca; Catatan tampil sampai diperbaiki. */
+  const [perbaikiIsian, setPerbaikiIsian] = useState(false);
 
   /**
    * Guru menekan pindah anak tanpa sinyal: layar tetap di anak yang sama dan menjelaskan sebabnya
@@ -129,7 +163,8 @@ export function LayarAnak({
    * Dialog ragam penuh. Isinya memakai `kemajuan`, jadi angkanya hidup tanpa memuat ulang halaman.
    */
   const [lihatRapor, setLihatRapor] = useState(false);
-  const elemenAktif = anak.elemen.find((e) => e.id === tabAktif) ?? anak.elemen[0];
+  /* Hanya untuk tab elemen: di tab Data semester tidak ada elemen aktif (tanpa ini jatuh ke elemen pertama). */
+  const elemenAktif = diTabData ? undefined : (anak.elemen.find((e) => e.id === tabAktif) ?? anak.elemen[0]);
 
   /**
    * Kurikulum tahun ajaran ini tanpa TP sama sekali (butir tinjauan T-052): tab, tabel, dan kertas
@@ -163,10 +198,19 @@ export function LayarAnak({
    * Isinya nomor elemen, BUKAN nama pendek karangan sendiri — judul elemen adalah data kurikulum.
    * Di laptop dan di pita sub-elemen, nama lengkapnya tetap terbaca.
    */
-  const bagian: Bagian[] = anak.elemen.map((e, i) => {
+  const bagianElemen: Bagian[] = anak.elemen.map((e, i) => {
     const { terisi, total } = hitung(e);
     return { id: e.id, label: e.judul, labelPendek: TEKS.ceklisAnak.elemenPendek(i + 1), terisi, total };
   });
+  /** Tab terakhir: hitungannya ukuran badan + butir tumbuh kembang yang terisi (keputusan 12). */
+  const hitungData = hitungDataSemester(
+    pengirimIsian.nilai,
+    isian.butir.map((b) => b.id),
+  );
+  const bagian: Bagian[] = [
+    ...bagianElemen,
+    { id: TAB_DATA, label: TEKS.dataSemester.tab, labelPendek: TEKS.dataSemester.tab, ...hitungData },
+  ];
 
   const kemajuan: KemajuanElemen[] = anak.elemen.map((e) => ({ id: e.id, judul: e.judul, ...hitung(e) }));
 
@@ -195,8 +239,18 @@ export function LayarAnak({
       return;
     }
     setButuhSinyal(null);
-    const beres = await selesaikan();
-    if (!beres) return;
+    setPerbaikiIsian(false);
+    const [beresCeklis, beresIsian] = await Promise.all([selesaikan(), selesaikanIsian()]);
+    /*
+     * Kolom Data semester yang tak terbaca ("abc") menahan pindah. Tab Data semester dibuka supaya
+     * kolom merahnya terlihat; takTerurai() dibaca dari ref karena nilai state di sini sudah basi.
+     */
+    if (pengirimIsian.takTerurai()) {
+      setPerbaikiIsian(true);
+      setTabAktif(TAB_DATA);
+      return;
+    }
+    if (!beresCeklis || !beresIsian) return;
     router.push(href);
   };
 
@@ -377,7 +431,7 @@ export function LayarAnak({
             ) : undefined
           }
         >
-          {elemenAktif && <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} ragam="hp" />}
+          {adaTp && <TabBagian bagian={bagian} aktif={tabAktif} onPilih={setTabAktif} ragam="hp" />}
         </KepalaHP>,
       )}
 
@@ -389,10 +443,14 @@ export function LayarAnak({
       <Dialog
         buka={lihatRapor}
         onBukaBerubah={setLihatRapor}
-        judul={TEKS.ceklisAnak.kertas}
+        judul={diTabData ? TEKS.dataSemester.kertas : TEKS.ceklisAnak.kertas}
         ragam="penuh"
       >
-        <RaporKemajuan lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} elemen={kemajuan} />
+        {diTabData ? (
+          <KertasDataSemester lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} pengirim={pengirimIsian} />
+        ) : (
+          <RaporKemajuan lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} elemen={kemajuan} />
+        )}
       </Dialog>
 
       {/*
@@ -444,20 +502,31 @@ export function LayarAnak({
         className="flex flex-col gap-4 px-4 pb-8 pt-3 lg:px-7 lg:pt-4"
       >
         {/* Antrean memori: isian hanya selamat selama halaman terbuka (pola G3). */}
-        {jenis === "memori" && <Catatan ragam="perhatian">{TEKS.ceklisPerTp.penyimpananMemori}</Catatan>}
+        {adaMemori && <Catatan ragam="perhatian">{TEKS.ceklisPerTp.penyimpananMemori}</Catatan>}
 
         {/* Pindah anak tanpa sinyal: layar tetap di anak ini (pindahAnak, T-050). */}
         {butuhSinyal !== null && (
-          <Catatan ragam="perhatian">{TEKS.ceklisPerTp.butuhSinyal(butuhSinyal, jenis !== "memori")}</Catatan>
+          <Catatan ragam="perhatian">{TEKS.ceklisPerTp.butuhSinyal(butuhSinyal, !adaMemori)}</Catatan>
         )}
 
         {/* Anak keluar atau lulus: isian lamanya terbaca, tetapi tidak bisa diubah (keputusan 6). */}
-        {!anak.bisaDiubah && <Catatan ragam="info">{TEKS.ceklisAnak.tidakAktif}</Catatan>}
+        {!anak.bisaDiubah && (
+          <Catatan ragam="info">{diTabData ? TEKS.dataSemester.tidakAktif : TEKS.ceklisAnak.tidakAktif}</Catatan>
+        )}
+
+        {/* Ada kolom Data semester yang tak terbaca: pindah anak ditahan (syarat UI 4). Hilang sendiri saat diperbaiki. */}
+        {perbaikiIsian && pengirimIsian.adaGalat && <Catatan ragam="bahaya">{TEKS.dataSemester.perbaikiIsian}</Catatan>}
 
         {/* Sel yang ditolak server (anaknya berhenti aktif di tengah pengisian): sebut sebabnya. */}
         {ditolak.map((d) => (
           <Catatan key={d.enrollmentId + d.alasan} ragam="bahaya">
             {TEKS.ceklisPerTp.ditolak(anak.nama, TEKS.ceklisPerTp.alasan[d.alasan] ?? d.alasan)}
+          </Catatan>
+        ))}
+
+        {pengirimIsian.ditolak.map((d) => (
+          <Catatan key={d.kunci + d.alasan} ragam="bahaya">
+            {TEKS.dataSemester.ditolak(anak.nama, TEKS.dataSemester.alasan[d.alasan] ?? d.alasan)}
           </Catatan>
         ))}
 
@@ -470,9 +539,9 @@ export function LayarAnak({
          * id "tab-<elemen>" yang dirujuk aria-labelledby panel tetap ada di satu tempat saja.
          * Tidak perlu wadah bergulir lagi: chip HP sudah menggulir di dalam barisnya sendiri.
          */}
-        {adaTp && elemenAktif && (
+        {adaTp && (
           <div className="hidden lg:block">
-            <TabBagian bagian={bagian} aktif={elemenAktif.id} onPilih={setTabAktif} />
+            <TabBagian bagian={bagian} aktif={tabAktif} onPilih={setTabAktif} />
           </div>
         )}
 
@@ -526,9 +595,37 @@ export function LayarAnak({
             >
               <div className="flex items-center justify-between gap-3 text-kecil text-tinta-redup">
                 <span>{TEKS.ceklisAnak.kertas}</span>
-                <StatusSimpan keadaan={keadaan} />
+                <StatusSimpan keadaan={keadaanGabung} />
               </div>
               <RaporKemajuan lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} elemen={kemajuan} />
+            </section>
+          </div>
+        )}
+
+        {/*
+         * Tab Data semester (G2-D): isian di kiri, kertas halaman 7 di kanan (laptop). Di HP kertasnya
+         * lewat "Lihat rapor", seperti tab elemen. Panelnya hanya dirender saat tabnya terbuka; teks
+         * dan nilainya hidup di usePengirimIsian (di layar ini), jadi pindah tab tidak menghilangkannya.
+         */}
+        {adaTp && diTabData && (
+          <div
+            id={"panel-" + TAB_DATA}
+            role="tabpanel"
+            aria-labelledby={"tab-" + TAB_DATA}
+            className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-5"
+          >
+            <div className="lg:col-span-7">
+              <FormDataSemester butir={isian.butir} pengirim={pengirimIsian} bisaDiubah={isian.bisaDiubah} />
+            </div>
+            <section
+              aria-label={TEKS.dataSemester.kertas}
+              className="mt-4 hidden flex-col gap-2.5 lg:col-span-5 lg:mt-0 lg:flex"
+            >
+              <div className="flex items-center justify-between gap-3 text-kecil text-tinta-redup">
+                <span>{TEKS.dataSemester.kertas}</span>
+                <StatusSimpan keadaan={keadaanGabung} />
+              </div>
+              <KertasDataSemester lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} pengirim={pengirimIsian} />
             </section>
           </div>
         )}
@@ -544,7 +641,7 @@ export function LayarAnak({
          * keduanya kembali ke ceklis kelas.
          */}
         <div className="flex items-center gap-2.5 border-t border-garis pt-3 lg:hidden">
-          <StatusSimpan keadaan={keadaan} />
+          <StatusSimpan keadaan={keadaanGabung} />
           <Tombol
             ragam="utama"
             ukuran="hp"

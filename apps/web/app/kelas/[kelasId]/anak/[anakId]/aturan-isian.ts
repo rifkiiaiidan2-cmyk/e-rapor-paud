@@ -245,6 +245,17 @@ export function isianSesudahHasil(
   return { layar, tersimpan, ditolak, ditunda };
 }
 
+/**
+ * Hitungan tab "Data semester": berat, tinggi, dan lingkar kepala yang terisi ditambah butir tumbuh
+ * kembang yang sudah dinilai, dari seluruh butir yang ada (Rancangan L06-1 keputusan 12).
+ * Ketidakhadiran tidak dihitung: kosong dibaca 0, jadi "belum diisi" tidak berarti apa-apa di sana.
+ */
+export function hitungDataSemester(nilai: NilaiIsian, butirId: readonly string[]): { terisi: number; total: number } {
+  const ukuranTerisi = BIDANG_BADAN.filter((b) => nilai.ukuran[b] !== null).length;
+  const butirTerisi = butirId.filter((id) => (nilai.rating[id] ?? null) !== null).length;
+  return { terisi: ukuranTerisi + butirTerisi, total: BIDANG_BADAN.length + butirId.length };
+}
+
 /** Keadaan simpan untuk kiriman yang gagal: "luring" hanya jujur bila isian selamat di perangkat. */
 export function keadaanSaatGagal(jenis: "perangkat" | "memori", sebab: "luring" | "gagal"): KeadaanSimpan {
   return sebab === "luring" && jenis === "perangkat" ? "luring" : "gagal";

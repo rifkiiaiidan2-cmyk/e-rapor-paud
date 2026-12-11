@@ -5,6 +5,7 @@ import { KepalaHP } from "@/components/ui/Navigasi";
 import { Catatan } from "@/components/ui/Umpan";
 import { bacaKelasUntukLayar, daftarTahunAjaran } from "@/server/layanan/akademik";
 import { bacaCeklisAnakDiKelas } from "@/server/layanan/ceklis";
+import { bacaIsianSemesterAnak } from "@/server/layanan/isian-semester";
 import { bacaNamaLembaga } from "@/server/layanan/lembaga";
 import { NAMA_PERAN } from "@/server/peran";
 import { konteksSesi } from "@/server/sesi";
@@ -22,7 +23,9 @@ import { LayarAnak } from "./layar";
  * itu. Semester datang dari ?semester= dan bawaannya semester aktif tahun ajaran kelas (pola G3).
  *
  * Halaman ini hanya menyiapkan data lewat layanan (tidak membaca tabel sendiri) lalu menyerahkannya
- * ke LayarAnak, yang mengurus klik, simpan otomatis, dan pindah tab elemen.
+ * ke LayarAnak, yang mengurus klik, simpan otomatis, dan pindah tab elemen. Data semester anak ini
+ * (ukuran badan, ketidakhadiran, tumbuh kembang) dibaca sekali di sini juga, jadi pindah ke tab Data
+ * semester tidak butuh sinyal (Rancangan L06-1 keputusan 13).
  *
  * Hak diperiksa layanan (ceklis.isi untuk kelas ini). Guru kelas lain, kelas lembaga lain, anak
  * kelas lain, dan id acak mendapat Catatan bahaya berisi sebabnya, bukan halaman galat Next.js.
@@ -77,6 +80,13 @@ export default async function HalamanAnak({
   const anak = await bacaCeklisAnakDiKelas(ctx, { classId: kelasId, studentId: anakId, semesterId: semester.id });
   if (!anak.ok) return bingkai(<Catatan ragam="bahaya">{anak.message}</Catatan>);
 
+  const isian = await bacaIsianSemesterAnak(ctx, {
+    classId: kelasId,
+    enrollmentId: anak.data.enrollmentId,
+    semesterId: semester.id,
+  });
+  if (!isian.ok) return bingkai(<Catatan ragam="bahaya">{isian.message}</Catatan>);
+
   const keCeklis = "/kelas/" + kelasId + "/ceklis?semester=" + semester.id;
 
   return (
@@ -102,6 +112,7 @@ export default async function HalamanAnak({
         semesterLabel={namaSemester(semester.nomor) + " " + semester.tahun.nama}
         pemilik={pemilik}
         anak={anak.data}
+        isian={isian.data}
         tautan={{
           sebelumnya: anak.data.urutan.sebelumnya,
           berikutnya: anak.data.urutan.berikutnya,

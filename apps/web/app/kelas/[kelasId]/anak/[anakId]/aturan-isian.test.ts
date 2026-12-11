@@ -7,6 +7,7 @@ import {
   BIDANG_HARI,
   SEMUA_BIDANG,
   adaTeksTakTerurai,
+  hitungDataSemester,
   isianSesudahHasil,
   keadaanSaatGagal,
   keadaanTerberat,
@@ -277,6 +278,21 @@ describe("isianSesudahHasil", () => {
     const awal = keadaan();
     isianSesudahHasil([jawabUkuran({ status: "usang", nilai: 21 })], ANAK, awal);
     expect(awal.tersimpan.ukuran.berat).toBe(17);
+  });
+});
+
+describe("hitungDataSemester", () => {
+  it("tiga ukuran badan ditambah butir yang dinilai; ketidakhadiran tidak dihitung", () => {
+    const butir = ["b1", "b2", "b3"];
+    expect(hitungDataSemester(nilai({}, { b1: null, b2: null, b3: null }), butir)).toEqual({ terisi: 0, total: 6 });
+    expect(hitungDataSemester(nilai({ berat: 18, tinggi: 108, kepala: 50 }, { b1: "B", b2: "C", b3: null }), butir)).toEqual({ terisi: 5, total: 6 });
+    expect(hitungDataSemester(nilai({ sakit: 5, izin: 3 }, { b1: null, b2: null, b3: null }), butir)).toEqual({ terisi: 0, total: 6 });
+  });
+
+  it("butir yang belum ada di nilai dihitung kosong; contoh gambar G2-D: 9 dari 10", () => {
+    const tujuh = ["a", "b", "c", "d", "e", "f", "g"];
+    const rating = { a: "B", b: "B", c: "B", d: "C", e: "B", f: "C" } as NilaiIsian["rating"];
+    expect(hitungDataSemester(nilai({ berat: 18.4, tinggi: 1080, kepala: 50 }, rating), tujuh)).toEqual({ terisi: 9, total: 10 });
   });
 });
 
