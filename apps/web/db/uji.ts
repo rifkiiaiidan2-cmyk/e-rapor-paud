@@ -8,10 +8,13 @@ import {
   accessTokens,
   account,
   classes,
+  curriculumNodes,
   curriculumVersions,
+  enrollments,
   member,
   organization,
   semesters,
+  students,
   user,
 } from "@/db/schema";
 import { aturSandiPeran } from "@/scripts/peran-db";
@@ -87,7 +90,7 @@ export async function siapkanDb(): Promise<void> {
  */
 export async function kosongkanDb(): Promise<void> {
   await dbPemilik.execute(
-    sql`truncate table audit_logs, checklist_entries, enrollments, class_teachers, invitation_classes, students, semesters, classes, academic_years, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
+    sql`truncate table audit_logs, checklist_entries, semester_records, growth_ratings, enrollments, class_teachers, invitation_classes, students, semesters, classes, academic_years, curriculum_nodes, curriculum_versions, quota_changes, access_tokens, institution_profiles, invitation, member, session, account, verification, organization, "user" restart identity cascade`,
   );
 }
 
@@ -200,6 +203,43 @@ export async function buatKelasUji(
     .returning({ id: classes.id });
   if (!kelas) throw new Error("kelas uji gagal dibuat");
   return kelas.id;
+}
+
+/** Satu simpul kurikulum di versi tertentu (kind bebas: element, subelement, objective, growth_item, ...). */
+export async function buatSimpulUji(
+  versionId: string,
+  parentId: string | null,
+  kind: string,
+  code: string,
+  sortOrder: number,
+): Promise<string> {
+  const [n] = await dbPemilik
+    .insert(curriculumNodes)
+    .values({ versionId, parentId, kind, code, title: `${kind} ${code}`, sortOrder })
+    .returning({ id: curriculumNodes.id });
+  if (!n) throw new Error("simpul uji gagal dibuat");
+  return n.id;
+}
+
+/** Satu anak beserta pendaftarannya di kelas dan tahun ajaran; mengembalikan id ENROLLMENT. */
+export async function buatAnakUji(
+  institutionId: string,
+  classId: string,
+  academicYearId: string,
+  nama: string,
+  status: "aktif" | "keluar" | "lulus" = "aktif",
+): Promise<string> {
+  const [s] = await dbPemilik
+    .insert(students)
+    .values({ institutionId, fullName: nama, nickname: nama.split(" ")[0] ?? nama, birthDate: "2021-01-01", sex: "P" })
+    .returning({ id: students.id });
+  if (!s) throw new Error("anak uji gagal dibuat");
+  const [e] = await dbPemilik
+    .insert(enrollments)
+    .values({ institutionId, studentId: s.id, classId, academicYearId, status })
+    .returning({ id: enrollments.id });
+  if (!e) throw new Error("enrollment uji gagal dibuat");
+  return e.id;
 }
 
 /** Menjadikan pengguna anggota lembaga dengan peran tertentu (mis. "guru"). */

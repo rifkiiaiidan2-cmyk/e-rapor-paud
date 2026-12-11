@@ -71,6 +71,20 @@
       "when": 1796748650006,
       "tag": "0009_long_enchantress",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796969907437,
+      "tag": "0010_handy_donald_blake",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796969909877,
+      "tag": "0011_rls_isian_semester",
+      "breakpoints": true
     }
   ]
 }

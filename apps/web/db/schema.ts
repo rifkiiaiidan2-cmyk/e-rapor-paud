@@ -25,6 +25,7 @@ import {
   inet,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   smallint,
@@ -671,3 +672,95 @@ export const checklistEntries = pgTable(
   ],
 );
 
+
+/* ------------------------------------------------------------------ *
+ * 6. Data semester dan tumbuh kembang (langkah 6, F08; Rancangan L06-1)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Ukuran badan dan ketidakhadiran satu anak (lewat enrollment) pada satu semester.
+ *
+ * Beda dari DDL PRD (Rancangan L06-1 keputusan 5-7): ada `institution_id` dan semua kunci asing
+ * `restrict` (aturan proyek; RLS dipasang migrasi 0011), `weight_kg`, `height_cm`, dan `head_cm` memakai
+ * numeric(5,1) karena contoh G2-D memperingatkan "1080 cm" dan numeric(4,1) (PRD) akan meluap sebelum
+ * peringatan sempat tampil, dan `field_updated_at` menyimpan stempel waktu klien PER BIDANG
+ * ({"weight_kg": "2026-10-01T08:00:00.000Z"}) supaya wali yang menimbang dan pendamping yang
+ * mengisi kehadiran tidak saling menimpa (perubahan terbaru per bidang menang).
+ *
+ * Ketidakhadiran bawaan 0 dan tidak dihitung "terisi" di tab. Ukuran yang kosong = NULL.
+ */
+export const semesterRecords = pgTable(
+  "semester_records",
+  {
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "restrict" }),
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => enrollments.id, { onDelete: "restrict" }),
+    semesterId: uuid("semester_id")
+      .notNull()
+      .references(() => semesters.id, { onDelete: "restrict" }),
+    weightKg: numeric("weight_kg", { precision: 5, scale: 1, mode: "number" }),
+    heightCm: numeric("height_cm", { precision: 5, scale: 1, mode: "number" }),
+    headCm: numeric("head_cm", { precision: 5, scale: 1, mode: "number" }),
+    sickDays: smallint("sick_days").notNull().default(0),
+    permitDays: smallint("permit_days").notNull().default(0),
+    absentDays: smallint("absent_days").notNull().default(0),
+    /** nama kolom -> jam perangkat (ISO) perubahan terakhir bidang itu; pembanding "terbaru menang" */
+    fieldUpdatedAt: jsonb("field_updated_at").$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
+    updatedBy: text("updated_by")
+      .notNull()
+      .references(() => user.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.enrollmentId, t.semesterId] }),
+    check("semester_records_ukuran_check", sql`coalesce(${t.weightKg}, 0) >= 0 and coalesce(${t.heightCm}, 0) >= 0 and coalesce(${t.headCm}, 0) >= 0`),
+    check(
+      "semester_records_hari_check",
+      sql`${t.sickDays} between 0 and 366 and ${t.permitDays} between 0 and 366 and ${t.absentDays} between 0 and 366`,
+    ),
+    index("semester_records_lembaga_idx").on(t.institutionId),
+    index("semester_records_semester_idx").on(t.semesterId),
+  ],
+);
+
+/**
+ * Nilai tumbuh kembang K (Kurang), C (Cukup), B (Baik) per butir (simpul kind = 'growth_item').
+ *
+ * Sama seperti ceklis (L05-1 keputusan 1): butir yang DIKOSONGKAN tetap punya baris dengan
+ * `rating` NULL, bukan baris yang dihapus, supaya `client_updated_at` tetap menahan kiriman lama
+ * dari antrean tanpa sinyal. Berbeda dari DDL PRD yang `rating not null` dan tanpa
+ * `client_updated_at`; keduanya disengaja.
+ */
+export const growthRatings = pgTable(
+  "growth_ratings",
+  {
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "restrict" }),
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => enrollments.id, { onDelete: "restrict" }),
+    semesterId: uuid("semester_id")
+      .notNull()
+      .references(() => semesters.id, { onDelete: "restrict" }),
+    nodeId: uuid("node_id")
+      .notNull()
+      .references(() => curriculumNodes.id, { onDelete: "restrict" }),
+    /** K, C, B; NULL = dikosongkan */
+    rating: text("rating"),
+    clientUpdatedAt: timestamp("client_updated_at", { withTimezone: true }).notNull(),
+    updatedBy: text("updated_by")
+      .notNull()
+      .references(() => user.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.enrollmentId, t.semesterId, t.nodeId] }),
+    check("growth_ratings_rating_check", sql`${t.rating} is null or ${t.rating} in ('K','C','B')`),
+    index("growth_ratings_lembaga_idx").on(t.institutionId),
+    index("growth_ratings_semester_idx").on(t.semesterId),
+  ],
+);
