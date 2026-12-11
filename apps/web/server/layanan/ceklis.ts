@@ -47,6 +47,13 @@ import { TEKS } from "@/messages/id";
 export const TINGKAT_CEKLIS = ["KM", "SM", "K"] as const;
 export type Tingkat = (typeof TINGKAT_CEKLIS)[number];
 
+/**
+ * Jenis simpul yang boleh jadi sel ceklis: TP dan dimensi kokurikuler (L06-2). Hanya dipakai
+ * simpanSelCeklis; pembaca lain mencari lewat id TP atau kind objective, jadi sel dimensi tidak
+ * ikut terhitung di "Ceklis n%" dan peta TP (dikunci tes ceklis.test.ts).
+ */
+const KIND_SEL_CEKLIS = ["objective", "dimension"];
+
 /** Kenapa satu sel ditolak. Ditolak per sel, bukan per kiriman. */
 export type AlasanTolakSel = "anak_tidak_aktif" | "anak_bukan_kelas_ini" | "tp_tidak_dikenal";
 
@@ -111,6 +118,12 @@ export interface CeklisAnak {
       tp: { id: string; kode: string; judul: string; level: Tingkat | null }[];
     }[];
   }[];
+  /**
+   * Delapan dimensi kokurikuler (L06-2): simpul akar kind dimension urut sort_order, dengan nilai
+   * KM/SM/K anak ini. Kosong bila kurikulum versi itu tidak memuat dimensi (tab tidak tampil).
+   * TIDAK ikut persen elemen dan "Ceklis n%": dimensi bukan TP.
+   */
+  kokurikuler: { id: string; kode: string; judul: string; level: Tingkat | null }[];
 }
 
 /**
@@ -124,6 +137,7 @@ export interface CeklisAnakDiKelas {
   panggilan: string;
   bisaDiubah: boolean;
   elemen: CeklisAnak["elemen"];
+  kokurikuler: CeklisAnak["kokurikuler"];
   urutan: {
     /**
      * Nomor anak di antara anak AKTIF kelas itu, urut nama lengkap (1 = pertama). NULL bila anak
@@ -297,7 +311,9 @@ export function penggunaSesi(ctx: Konteks): string {
  *
  * Ditolak PER SEL (bukan per kiriman): anak bukan anggota kelas+tahun ajaran ini
  * ("anak_bukan_kelas_ini"), anak berstatus keluar/lulus ("anak_tidak_aktif", keputusan 5), dan
- * simpul yang bukan TP dari versi kurikulum tahun ajaran kelas itu ("tp_tidak_dikenal").
+ * simpul yang bukan TP atau dimensi kokurikuler dari versi kurikulum tahun ajaran kelas itu
+ * ("tp_tidak_dikenal"; namanya tetap, L06-2 hanya menambah `dimension` sebagai simpul yang sah).
+ * Dimensi memakai tabel, aturan terbaru-menang, dan antrean yang sama dengan TP.
  *
  * Sel ganda dalam satu kiriman (kunci sama muncul dua kali): hanya yang clientUpdatedAt-nya
  * terbesar yang diproses; sisanya berstatus "usang".
@@ -340,19 +356,19 @@ export async function simpanSelCeklis(
           .where(and(milikLembaga(institutionId, enrollments.institutionId), inArray(enrollments.id, idEnrollment)));
         const petaEnrollment = new Map(barisEnrollment.map((b) => [b.id, b]));
 
-        /* TP yang sah: kind objective dari versi kurikulum tahun ajaran kelas ini. */
+        /* Simpul yang sah: TP (objective) atau dimensi kokurikuler (dimension) dari versi kurikulum tahun ajaran kelas ini. */
         const idNode = [...new Set(isi.sel.map((s) => s.nodeId))];
-        const barisTp = await tx
+        const barisNodeSah = await tx
           .select({ id: curriculumNodes.id })
           .from(curriculumNodes)
           .where(
             and(
               eq(curriculumNodes.versionId, kelas.curriculumVersionId),
-              eq(curriculumNodes.kind, "objective"),
+              inArray(curriculumNodes.kind, KIND_SEL_CEKLIS),
               inArray(curriculumNodes.id, idNode),
             ),
           );
-        const petaTp = new Set(barisTp.map((b) => b.id));
+        const petaNodeSah = new Set(barisNodeSah.map((b) => b.id));
 
         /* 1. Saring per sel; simpan alasan penolakan menurut urutan masukan. */
         const alasan: (AlasanTolakSel | null)[] = isi.sel.map((sel) => {
@@ -365,7 +381,7 @@ export async function simpanSelCeklis(
             return "anak_bukan_kelas_ini";
           }
           if (enrollment.status !== "aktif") return "anak_tidak_aktif";
-          if (!petaTp.has(sel.nodeId)) return "tp_tidak_dikenal";
+          if (!petaNodeSah.has(sel.nodeId)) return "tp_tidak_dikenal";
           return null;
         });
 
@@ -974,7 +990,16 @@ export async function bacaCeklisAnak(
             };
           });
 
-        return { bisaDiubah: enrollment.status === "aktif", elemen };
+        const kokurikuler = simpul
+          .filter((s) => s.kind === "dimension" && s.parentId === null)
+          .map((dimensi) => ({
+            id: dimensi.id,
+            kode: dimensi.kode,
+            judul: dimensi.judul,
+            level: nilai.get(dimensi.id) ?? null,
+          }));
+
+        return { bisaDiubah: enrollment.status === "aktif", elemen, kokurikuler };
       },
       db,
     );
@@ -1087,6 +1112,7 @@ export async function bacaCeklisAnakDiKelas(
       panggilan,
       bisaDiubah: anak.data.bisaDiubah,
       elemen: anak.data.elemen,
+      kokurikuler: anak.data.kokurikuler,
       urutan,
     };
   });

@@ -17,7 +17,9 @@ import {
 import type { Konteks } from "@/server/konteks";
 import {
   bacaCeklisAnak,
+  bacaCeklisAnakDiKelas,
   bacaMatriksCeklis,
+  bacaPetaCeklis,
   bacaRingkasCeklisKelas,
   catatIsiKosongSM,
   simpanSelCeklis,
@@ -38,6 +40,10 @@ interface Dunia {
   tp1: string;
   tp2: string;
   tpVersiLain: string;
+  dim1: string; // dimensi kokurikuler (akar, kind dimension), L06-2
+  dim2: string;
+  dimVersiLain: string;
+  butirTumbuh: string; // growth_item: bukan sel ceklis
   anak1: string; // enrollment aktif
   anak2: string; // enrollment aktif
   anakKeluar: string; // enrollment keluar
@@ -87,6 +93,10 @@ async function bangunDunia(): Promise<Dunia> {
   const subLain = await nodeUji(tahun.curriculumVersionId, capaianLain, "subelement", "2.A.1", 1);
   await nodeUji(tahun.curriculumVersionId, subLain, "objective", "1", 1);
   const tpVersiLain = await nodeUji(tahunLain.curriculumVersionId, null, "objective", "X", 1);
+  const dim1 = await nodeUji(tahun.curriculumVersionId, null, "dimension", "1", 1);
+  const dim2 = await nodeUji(tahun.curriculumVersionId, null, "dimension", "2", 2);
+  const dimVersiLain = await nodeUji(tahunLain.curriculumVersionId, null, "dimension", "1", 1);
+  const butirTumbuh = await nodeUji(tahun.curriculumVersionId, null, "growth_item", "1", 1);
 
   return {
     lembaga,
@@ -98,6 +108,10 @@ async function bangunDunia(): Promise<Dunia> {
     tp1,
     tp2,
     tpVersiLain,
+    dim1,
+    dim2,
+    dimVersiLain,
+    butirTumbuh,
     anak1: await anakUji(lembaga, kelas, tahun.id, "Aisyah Putri", "aktif"),
     anak2: await anakUji(lembaga, kelas, tahun.id, "Bima Saputra", "aktif"),
     anakKeluar: await anakUji(lembaga, kelas, tahun.id, "Citra Lestari", "keluar"),
@@ -112,6 +126,22 @@ async function bangunDunia(): Promise<Dunia> {
 }
 
 const t = (detik: number): string => new Date(Date.UTC(2026, 9, 1, 8, 0, detik)).toISOString();
+
+/** Semua angka yang menyebut TP (G1, peta G3, persen G2, matriks G3), untuk dibandingkan sebelum dan sesudah sel dimensi. */
+async function hitunganTp(d: Dunia) {
+  const dasar = { classId: d.kelas, semesterId: d.semester1 };
+  const ringkas = await bacaRingkasCeklisKelas(d.guru, dasar);
+  const peta = await bacaPetaCeklis(d.guru, dasar);
+  const anak = await bacaCeklisAnak(d.guru, { enrollmentId: d.anak1, semesterId: d.semester1 });
+  const matriks = await bacaMatriksCeklis(d.guru, { ...dasar, subelementId: d.subelemen });
+  if (!ringkas.ok || !peta.ok || !anak.ok || !matriks.ok) throw new Error("pembacaan ceklis gagal");
+  return {
+    ringkas: ringkas.data.anak.map((a) => [a.enrollmentId, a.terisi]),
+    kosong: peta.data.elemen.flatMap((e) => e.subelemen.flatMap((s) => s.tp.map((tp) => [tp.id, tp.kosong]))),
+    persen: anak.data.elemen.map((e) => [e.kode, e.persen]),
+    sel: matriks.data.sel,
+  };
+}
 
 describe.skipIf(!dbSiap)("layanan ceklis (L05-1)", () => {
   let d: Dunia;
@@ -368,6 +398,101 @@ describe.skipIf(!dbSiap)("layanan ceklis (L05-1)", () => {
     expect(catat.ok ? "ok" : catat.code).toBe("FORBIDDEN");
     const ringkas = await bacaRingkasCeklisKelas(bukanPengajar, { classId: d.kelas, semesterId: d.semester1 });
     expect(ringkas.ok ? "ok" : ringkas.code).toBe("FORBIDDEN");
+  });
+
+  /*
+   * Rancangan L06-2 butir 3 dan 4: dimensi kokurikuler memakai tabel dan jalur simpan yang sama
+   * dengan TP, tetapi hanya simpul kind dimension (versi kurikulum kelas itu) yang sah.
+   */
+  it("dimensi kokurikuler tersimpan; growth_item, dimensi versi lain, dan anak keluar ditolak per sel", async () => {
+    const hasil = await simpanSelCeklis(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      sel: [
+        { enrollmentId: d.anak1, nodeId: d.dim1, level: "SM", clientUpdatedAt: t(1) },
+        { enrollmentId: d.anak1, nodeId: d.butirTumbuh, level: "K", clientUpdatedAt: t(1) },
+        { enrollmentId: d.anak1, nodeId: d.dimVersiLain, level: "K", clientUpdatedAt: t(1) },
+        { enrollmentId: d.anakKeluar, nodeId: d.dim1, level: "K", clientUpdatedAt: t(1) },
+      ],
+    });
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+    expect(hasil.data.sel.map((s) => [s.status, s.alasan])).toEqual([
+      ["tersimpan", null],
+      ["ditolak", "tp_tidak_dikenal"],
+      ["ditolak", "tp_tidak_dikenal"],
+      ["ditolak", "anak_tidak_aktif"],
+    ]);
+    const baris = await dbPemilik.select({ nodeId: checklistEntries.nodeId }).from(checklistEntries).where(eq(checklistEntries.institutionId, d.lembaga));
+    expect(baris.map((x) => x.nodeId)).toEqual([d.dim1]);
+  });
+
+  it("dimensi: perubahan terakhir menang, dikosongkan menyimpan penanda kosong seperti TP", async () => {
+    const kirim = async (level: "KM" | "SM" | "K" | null, detik: number) => {
+      const hasil = await simpanSelCeklis(d.guru, {
+        classId: d.kelas,
+        semesterId: d.semester1,
+        sel: [{ enrollmentId: d.anak1, nodeId: d.dim1, level, clientUpdatedAt: t(detik) }],
+      });
+      if (!hasil.ok) throw new Error(hasil.message);
+      return hasil.data.sel[0];
+    };
+    expect(await kirim("SM", 5)).toMatchObject({ status: "tersimpan", level: "SM" });
+    expect(await kirim("K", 3)).toMatchObject({ status: "usang", level: "SM" });
+    expect(await kirim(null, 9)).toMatchObject({ status: "tersimpan", level: null });
+    expect(await kirim("KM", 7)).toMatchObject({ status: "usang", level: null });
+  });
+
+  it("sel dimensi TIDAK mengubah hitungan TP: G1, peta G3, persen G2, matriks; hanya membaca kokurikuler anak", async () => {
+    await simpanSelCeklis(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      sel: [
+        { enrollmentId: d.anak1, nodeId: d.tp1, level: "K", clientUpdatedAt: t(1) },
+        { enrollmentId: d.anak2, nodeId: d.tp2, level: "SM", clientUpdatedAt: t(1) },
+      ],
+    });
+    const sebelum = await hitunganTp(d);
+    expect(sebelum.ringkas).toEqual([
+      [d.anak1, 1],
+      [d.anak2, 1],
+    ]);
+
+    const simpan = await simpanSelCeklis(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      sel: [
+        { enrollmentId: d.anak1, nodeId: d.dim1, level: "SM", clientUpdatedAt: t(2) },
+        { enrollmentId: d.anak1, nodeId: d.dim2, level: "K", clientUpdatedAt: t(2) },
+        { enrollmentId: d.anak2, nodeId: d.dim1, level: "KM", clientUpdatedAt: t(2) },
+        { enrollmentId: d.anak2, nodeId: d.dim2, level: "KM", clientUpdatedAt: t(2) },
+      ],
+    });
+    expect(simpan.ok && simpan.data.sel.every((s) => s.status === "tersimpan")).toBe(true);
+    expect(await hitunganTp(d)).toEqual(sebelum);
+
+    /* Yang berubah hanya daftar kokurikuler, urut sort_order, juga lewat pembaca G2. */
+    const anak = await bacaCeklisAnak(d.guru, { enrollmentId: d.anak1, semesterId: d.semester1 });
+    expect(anak.ok && anak.data.kokurikuler.map((x) => [x.id, x.kode, x.level])).toEqual([
+      [d.dim1, "1", "SM"],
+      [d.dim2, "2", "K"],
+    ]);
+    const [anakDb] = await dbPemilik.select({ studentId: enrollments.studentId }).from(enrollments).where(eq(enrollments.id, d.anak1));
+    const diKelas = await bacaCeklisAnakDiKelas(d.guru, { classId: d.kelas, studentId: anakDb?.studentId ?? "", semesterId: d.semester1 });
+    expect(diKelas.ok && diKelas.data.kokurikuler.map((x) => x.level)).toEqual(["SM", "K"]);
+    /* Anak keluar tetap terbaca (kosong), tanpa melempar. */
+    const keluar = await bacaCeklisAnak(d.guru, { enrollmentId: d.anakKeluar, semesterId: d.semester1 });
+    expect(keluar.ok && keluar.data.kokurikuler.map((x) => x.level)).toEqual([null, null]);
+
+    /* "Isi kosong dengan SM" hanya untuk TP: simpul dimensi ditolak VALIDATION. */
+    const isiKosong = await catatIsiKosongSM(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      nodeId: d.dim1,
+      jumlah: 1,
+      urungkan: false,
+    });
+    expect(isiKosong.ok ? "ok" : isiKosong.code).toBe("VALIDATION");
   });
 
   it("kepala satuan lembaga lain dan classId acak ditolak FORBIDDEN (T-043b)", async () => {
