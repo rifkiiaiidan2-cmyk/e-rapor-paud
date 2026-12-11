@@ -871,4 +871,20 @@ export const TEKS = {
       "Verifikasi dua langkah belum dinyalakan di server. Layar ini siap dipakai setelah plugin two-factor Better Auth dipasang pada langkah 12.",
     keMasuk: "Kembali ke halaman masuk",
   },
+  /** Data semester G2-D (Rancangan L06-1): galat isian dan peringatan rentang wajar. */
+  dataSemester: {
+    galat: {
+      bukanAngka: "Isi dengan angka, misalnya 18,4.",
+      terlaluBanyakDesimal: "Satu angka di belakang koma saja, misalnya 18,4.",
+      negatif: "Tidak boleh negatif.",
+      terlaluBesar: (maks: string) => `Terlalu besar. Paling besar ${maks}.`,
+      hariBukanBulat: "Isi dengan bilangan bulat, misalnya 2.",
+      hariTerlaluBesar: (maks: number) => `Paling banyak ${maks} hari.`,
+    },
+    peringatan: {
+      ukuran: (nilai: string, satuan: string, saran: string | null) =>
+        `${nilai} ${satuan} di luar kewajaran. Periksa lagi${saran === null ? "" : `, misalnya ${saran}`}. Boleh tetap disimpan.`,
+      hari: (nilai: string) => `${nilai} hari terlalu banyak untuk satu semester. Periksa lagi. Boleh tetap disimpan.`,
+    },
+  },
 } as const;

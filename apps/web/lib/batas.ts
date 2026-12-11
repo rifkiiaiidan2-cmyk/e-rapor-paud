@@ -106,6 +106,14 @@ export const BATAS = {
    * lebih dari ini ditolak VALIDATION dan sisa sel dikirim pada kiriman berikutnya.
    */
   selCeklisPerKirim: 200,
+
+  /* ---------------------------------------------------------------- *
+   * Data semester (G2-D, Rancangan L06-1)
+   * ---------------------------------------------------------------- */
+  /** angka ukuran badan yang diketik: "9999,9" = 6 karakter, satu cadangan */
+  angkaUkuran: 7,
+  /** hari tidak hadir 0 sampai 366 = 3 angka */
+  hari: 3,
 } as const;
 
 export type NamaBatas = keyof typeof BATAS;
