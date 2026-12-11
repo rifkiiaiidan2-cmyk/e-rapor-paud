@@ -3,9 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bukaAntrean, type AntreanPerangkat } from "@/lib/ceklis/antrean-perangkat";
 import { kirimSemuaTertunda } from "@/lib/ceklis/kirim-antrean";
+import { bukaAntreanIsian, type AntreanIsian } from "@/lib/semester/antrean-isian";
+import { kirimSemuaIsian } from "@/lib/semester/kirim-isian";
+import { simpanIsianSemesterAction } from "@/server/actions/isian-semester";
 
 /**
- * Pengirim isian ceklis dari halaman guru MANA PUN (Rancangan L05-4 misi 4).
+ * Pengirim isian ceklis dan isian data semester dari halaman guru MANA PUN (Rancangan L05-4 misi 4;
+ * isian semester ditambahkan L06-1 misi 7).
  *
  * Layar G3 punya pengirimnya sendiri (app/kelas/[kelasId]/ceklis/pengirim.ts), tetapi guru bisa
  * meninggalkan G3 dengan isian yang belum terkirim: sinyal putus saat mengisi, lalu halaman
@@ -20,33 +24,52 @@ import { kirimSemuaTertunda } from "@/lib/ceklis/kirim-antrean";
  * termasuk kuncinya: satu kiriman serentak per tab, jadi kiriman di sini tidak pernah berjalan
  * bersamaan dengan kiriman G3.
  *
- * Komponen ini TIDAK menampilkan apa pun. Keadaan simpan hanya ditampilkan di layar isian (G3)
+ * Isian data semester (ukuran badan, ketidakhadiran, tumbuh kembang; tab "Data semester" di G2)
+ * punya antrean sendiri (lib/semester/antrean-isian.ts) dan kunci kiriman sendiri, jadi dikirim
+ * di jalur terpisah. Dua jalur itu dijalankan serentak dan dinilai sendiri-sendiri: galat di satu
+ * antrean (misalnya penyimpanan perangkat yang diblokir) tidak boleh menghentikan yang lain.
+ *
+ * Komponen ini TIDAK menampilkan apa pun. Keadaan simpan hanya ditampilkan di layar isian (G3, G2)
  * lewat StatusSimpan; kaki menu ada di Kerangka dan tidak boleh diubah.
  */
 
 /** Jeda percobaan ulang selama antrean masih berisi (keputusan 7). */
 const JEDA_ULANG_MS = 15_000;
 
+/** Sisa isian satu jalur kirim; jalur yang galat dianggap masih berisi. */
+function sisaDari(hasil: PromiseSettledResult<{ sisa: number }>): number {
+  return hasil.status === "fulfilled" ? hasil.value.sisa : 1;
+}
+
 export function SinkronCeklis({ pemilik }: { pemilik: string }) {
   /** Ada isian tertunda milik pemilik ini; selama true, kiriman diulang tiap 15 detik. */
   const [tertunda, setTertunda] = useState(false);
   /** Antrean dibuka sekali per pemilik, lalu dipakai semua kiriman. */
   const janjiAntrean = useRef<Promise<AntreanPerangkat> | null>(null);
+  const janjiAntreanIsian = useRef<Promise<AntreanIsian> | null>(null);
 
   const buka = useCallback((): Promise<AntreanPerangkat> => {
     janjiAntrean.current ??= bukaAntrean(pemilik);
     return janjiAntrean.current;
   }, [pemilik]);
 
+  const bukaIsian = useCallback((): Promise<AntreanIsian> => {
+    janjiAntreanIsian.current ??= bukaAntreanIsian(pemilik);
+    return janjiAntreanIsian.current;
+  }, [pemilik]);
+
   /**
    * Satu kali kirim. Antrean kosong berarti tidak ada yang perlu dikirim (dan tidak ada permintaan
-   * ke server sama sekali), jadi memanggilnya sesudah tiap pemicu tetap murah.
+   * ke server sama sekali), jadi memanggilnya sesudah tiap pemicu tetap murah. Jalur yang galat
+   * dianggap masih berisi (sisa 1) supaya dicoba lagi tiap 15 detik.
    */
   const kirim = useCallback(async () => {
-    const antrean = await buka();
-    const hasil = await kirimSemuaTertunda(antrean);
-    setTertunda(hasil.sisa > 0);
-  }, [buka]);
+    const [ceklis, isian] = await Promise.allSettled([
+      buka().then((antrean) => kirimSemuaTertunda(antrean)),
+      bukaIsian().then((antrean) => kirimSemuaIsian(antrean, simpanIsianSemesterAction)),
+    ]);
+    setTertunda(sisaDari(ceklis) > 0 || sisaDari(isian) > 0);
+  }, [buka, bukaIsian]);
 
   /* Saat area guru dibuka: kirim bila antreannya berisi (keputusan 7). */
   useEffect(() => {

@@ -30,9 +30,18 @@ Langkah PRD 6, bagian F08. Ditulis dan dikerjakan Claude (alur lama "Opus rancan
 - MISI 4 [058] server tumbuh kembang + baca: jenis "tumbuh" di layanan yang sama, `bacaIsianSemesterAnak` (ukuran, butir kurikulum, rating). Berkas: isian-semester.ts + .test.ts.
 - MISI 5 [059] antrean perangkat: `lib/semester/antrean-isian.ts` (Dexie `erapor-semester` + cadangan memori, satuan = satu bidang/butir) + tes fake-indexeddb. Berkas: dua itu.
 - MISI 6 [060] pengiriman ke server: `lib/semester/kirim-isian.ts` (`kelompokkanIsian`, `keInputServer`, `kirimSemuaIsian` dengan kunci sendiri dan pengirim disuntikkan) + tes. Berkas: dua itu.
-- MISI 7 [061] pengirim React: `usePengirimIsian` (600 ms, `online`, 15 dtk, `selesaikan`, `timpaDenganAntrean` isian) dan `SinkronCeklis` ikut mengirim antrean isian. Berkas: app/kelas/[kelasId]/anak/[anakId]/pengirim-isian.ts (+ tes aturan murni), components/sinkron/SinkronCeklis.tsx.
+- MISI 7 [061] pengirim React: `usePengirimIsian` (600 ms, `online`, 15 dtk, `selesaikan`, `timpaIsianDenganAntrean`) dan `SinkronCeklis` ikut mengirim antrean isian. Aturan murni dipisah ke `aturan-isian.ts` supaya tesnya tidak menarik server action (padanan ceklis/antrean.ts). Berkas: app/kelas/[kelasId]/anak/[anakId]/aturan-isian.ts + aturan-isian.test.ts, pengirim-isian.ts, components/sinkron/SinkronCeklis.tsx.
 - MISI 8 [062] layar: tab Data semester (HP + laptop), peringatan, `PilihSegmen` K/C/B, kertas ringkas kanan, hitungan tab n/10. Berkas: page.tsx, layar.tsx, data-semester.tsx, messages/id.ts.
 - MISI 9 [063] e2e (laptop + hp-375) termasuk luring, foto, laporan penutup. Berkas: e2e/data-semester.spec.ts, STATUS.md.
+
+## Syarat UI misi 7-9 (hasil tinjauan 11 Des, diverifikasi di layar.tsx)
+
+1. Papan ketik 1/2/3 G2 hanya dipasang di panel TabelCeklis (`onKeyDown={papanKetik}`), saudara panel Data, jadi tidak menangkap ketikan di input Data. Tetap ada e2e laptop: ketik "12" di Berat, `checklist_entries` anak itu tidak berubah.
+2. `elemenAktif = find(...) ?? elemen[0]` jatuh ke elemen pertama bila `tabAktif` bukan elemen. Misi 8 menjadikan `tabAktif` sumber kebenaran (`aktif={tabAktif}`, konstanta `TAB_DATA`), `elemenAktif` hanya untuk tab elemen, dan chip tab HP tetap tampil di tab Data.
+3. Teks setiap input disimpan TERPISAH dari angkanya. Masuk antrean hanya bila `uraiAngka`/`uraiHari` berhasil (jeda 600 ms + saat blur). Hasil server TIDAK menimpa teks input yang sedang difokus ("18," tidak boleh berubah jadi "18,4" saat mengetik). Aturan ini fungsi murni + tes, seperti `nilaiLayarDariHasil`.
+4. Memulihkan antrean ke layar (`muat`) berjalan di dalam `denganKunciKirimIsian` (SinkronCeklis dipasang sesudah anak dan akan menguras antrean lebih dulu). `pindahAnak` menunggu `selesaikan()` KEDUA pengirim; antrean memori yang tidak beres menahan pindah. Isian yang belum bisa diurai ("abc") saat guru menekan "Anak berikutnya": layar TIDAK berpindah dan menampilkan Catatan "Perbaiki isian yang bertanda merah dulu". Hook memegang teks, galat, dan fokus kolom; sesudah `selesaikan()` bernilai false layar memilih Catatan lewat `takTerurai()` (dibaca dari ref), BUKAN `adaGalat` (nilainya di closure sudah basi saat itu). Layar memakai `teksInput` (tanpa titik ribuan), bukan `formatAngka`, untuk isi kolom; `formatAngka` hanya untuk teks peringatan.
+5. Satu StatusSimpan per layar: keadaan TERBERAT dari kedua pengirim (gagal > luring > menyimpan > tersimpan), tampil di semua tab.
+6. Skenario luring e2e dijalankan di proyek laptop saja (disengaja sejak L05-4 misi 5); hp-375 hanya menjalankan skenario bersinyal. Laporan [063] menyebutnya, supaya tidak ada tes dilewati tanpa diketahui.
 
 ## Kasus tepi (keadaan -> perilaku)
 
