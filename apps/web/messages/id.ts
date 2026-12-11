@@ -906,6 +906,8 @@ export const TEKS = {
     hadirKet: "Dalam hari.",
     tumbuhJudul: "Evaluasi tumbuh kembang",
     tumbuhKet: "K = Kurang, C = Cukup, B = Baik",
+    /** huruf pada segmen penilaian tumbuh kembang, urut K, C, B */
+    opsiTumbuh: { K: "K", C: "C", B: "B" },
     /** baris label di atas kertas halaman 7 (kolom kanan laptop dan lembar HP) */
     kertas: "Halaman 7, seperti yang dicetak",
     judulKertas: "Data semester",

@@ -32,7 +32,7 @@ Langkah PRD 6, bagian F08. Ditulis dan dikerjakan Claude (alur lama "Opus rancan
 - MISI 6 [060] pengiriman ke server: `lib/semester/kirim-isian.ts` (`kelompokkanIsian`, `keInputServer`, `kirimSemuaIsian` dengan kunci sendiri dan pengirim disuntikkan) + tes. Berkas: dua itu.
 - MISI 7 [061] pengirim React: `usePengirimIsian` (600 ms, `online`, 15 dtk, `selesaikan`, `timpaIsianDenganAntrean`) dan `SinkronCeklis` ikut mengirim antrean isian. Aturan murni dipisah ke `aturan-isian.ts` supaya tesnya tidak menarik server action (padanan ceklis/antrean.ts). Berkas: app/kelas/[kelasId]/anak/[anakId]/aturan-isian.ts + aturan-isian.test.ts, pengirim-isian.ts, components/sinkron/SinkronCeklis.tsx.
 - MISI 8 [062] layar: tab Data semester (HP + laptop), peringatan, `PilihSegmen` K/C/B, kertas ringkas kanan, hitungan tab n/10. Berkas: page.tsx, layar.tsx, data-semester.tsx, messages/id.ts; tambahan yang ternyata perlu: aturan-isian.ts + tesnya (`hitungDataSemester`), pengirim-isian.ts (mengekspor `nilai`), apps/web/scripts/siapkan-foto.mjs (`--bersihkan` harus menghapus dua tabel baru, kalau tidak gagal karena kunci asing).
-- MISI 9 [063] e2e (laptop + hp-375) termasuk luring, foto, laporan penutup. Berkas: e2e/data-semester.spec.ts, STATUS.md.
+- MISI 9 [063] e2e (laptop + hp-375) termasuk luring, foto, laporan penutup. Berkas: e2e/data-semester.spec.ts, STATUS.md; tambahan: messages/id.ts + data-semester.tsx (huruf K/C/B ke messages, AGENTS 10). Foto tab Data diambil dengan skrip sekali pakai (pnpm foto tidak bisa mengeklik tab), bukan lewat e2e.
 
 ## Syarat UI misi 7-9 (hasil tinjauan 11 Des, diverifikasi di layar.tsx)
 

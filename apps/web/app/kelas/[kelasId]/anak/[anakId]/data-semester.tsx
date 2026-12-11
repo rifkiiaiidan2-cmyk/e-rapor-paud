@@ -25,13 +25,13 @@ import type { PengirimIsian } from "./pengirim-isian";
  * berakhiran "Boleh tetap disimpan." Galat yang sebenarnya (teks tak terbaca) menang atas peringatan.
  */
 
-const OPSI_TUMBUH: OpsiSegmen[] = [
-  { nilai: "K", label: "K" },
-  { nilai: "C", label: "C" },
-  { nilai: "B", label: "B" },
-];
-
 const T = TEKS.dataSemester;
+
+const OPSI_TUMBUH: OpsiSegmen[] = [
+  { nilai: "K", label: T.opsiTumbuh.K },
+  { nilai: "C", label: T.opsiTumbuh.C },
+  { nilai: "B", label: T.opsiTumbuh.B },
+];
 
 /** Kolom ukuran badan dan ketidakhadiran, urut seperti gambar. */
 const KOLOM_UKURAN: { bidang: BidangUkuranSemester; label: string; bantuan?: string }[] = [
