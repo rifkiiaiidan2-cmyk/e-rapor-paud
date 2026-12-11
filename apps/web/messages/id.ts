@@ -876,6 +876,23 @@ export const TEKS = {
       "Verifikasi dua langkah belum dinyalakan di server. Layar ini siap dipakai setelah plugin two-factor Better Auth dipasang pada langkah 12.",
     keMasuk: "Kembali ke halaman masuk",
   },
+  /** Tab Kokurikuler di G2 (Rancangan L06-2 misi 3, gambar G2-K): delapan dimensi KM/SM/K per anak. */
+  kokurikuler: {
+    tab: "Kokurikuler",
+    /** judul kolom kedua tabel laptop dan nama butir untuk pembaca layar ("Dimensi 3: ...") */
+    kolom: "Dimensi",
+    /** pita di atas daftar; jumlahnya dari kurikulum, bukan angka tertulis */
+    pita: (jumlah: number) => `${jumlah} dimensi profil lulusan`,
+    /** nama tabel untuk pembaca layar */
+    judulTabel: "Dimensi profil lulusan",
+    bantuanPapanKetik: "Papan ketik: 1 = KM, 2 = SM, 3 = K, panah atas/bawah pindah dimensi, Backspace menghapus.",
+    /** kertas kanan dan lembar "Lihat rapor" HP: halaman 7 buku. Sampai langkah 7 isinya kemajuan, bukan narasi. */
+    kertas: "Halaman 7, seperti yang dicetak",
+    judulKertas: "Data semester",
+    judulKotak: "Kokurikuler",
+    kemajuan: (terisi: number, total: number) => `${terisi} dari ${total} dimensi terisi`,
+    kemajuanKet: "Narasi kokurikuler tersusun otomatis setelah bank kalimat disetujui.",
+  },
   /** Data semester G2-D (Rancangan L06-1): galat isian dan peringatan rentang wajar. */
   dataSemester: {
     galat: {

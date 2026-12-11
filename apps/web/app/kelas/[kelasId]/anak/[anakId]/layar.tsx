@@ -13,11 +13,12 @@ import { Catatan, StatusSimpan } from "@/components/ui/Umpan";
 import type { CeklisAnakDiKelas } from "@/server/layanan/ceklis";
 import type { IsianSemesterAnak } from "@/server/layanan/isian-semester";
 import { TEKS } from "@/messages/id";
-import { kunciSel } from "../../ceklis/antrean";
 import { usePengirimCeklis } from "../../ceklis/pengirim";
 import { bukaDiTempatLain } from "../../ceklis/[tpId]/layar";
 import { hitungDataSemester, keadaanTerberat, nilaiAwal } from "./aturan-isian";
+import { awalCeklis, hitungKokurikuler } from "./aturan-kokurikuler";
 import { FormDataSemester, KertasDataSemester } from "./data-semester";
+import { DimensiHP, DimensiLaptop, KertasKokurikuler } from "./kokurikuler";
 import { usePengirimIsian } from "./pengirim-isian";
 import { RaporKemajuan, type KemajuanElemen } from "./rapor-kemajuan";
 
@@ -38,13 +39,20 @@ import { RaporKemajuan, type KemajuanElemen } from "./rapor-kemajuan";
  * antrean perangkat sendiri) dan kertas kanannya halaman 7. `tabAktif` adalah satu-satunya sumber
  * kebenaran tab yang terbuka; elemen yang aktif hanya dicari bila tabnya memang elemen.
  *
+ * Tab "Kokurikuler" (delapan dimensi KM/SM/K, Rancangan L06-2 misi 3) duduk di antara tab elemen dan
+ * Data semester. Dimensi memakai pengirim ceklis yang SAMA dengan TP (id tab TAB_KOKURIKULER, tampilannya
+ * di kokurikuler.tsx), jadi tidak ada antrean atau jalur simpan baru; tab hanya tampil bila
+ * kurikulumnya memuat dimensi.
+ *
  * Yang BELUM ada di sini dan jangan ditambahkan sebelum langkahnya: narasi dan tombol Ganti
- * kalimat/Ajukan (langkah 7-8), komentar kepala sekolah dan TandaStatus (langkah 8), tab
- * Kokurikuler (L06-2), tautan dari G1 (L05-6).
+ * kalimat/Ajukan (langkah 7-8), komentar kepala sekolah dan TandaStatus (langkah 8), nama kegiatan
+ * kokurikuler (ditunda pemilik produk), tautan dari G1 (L05-6).
  */
 
 /** Id tab "Data semester" di `tabAktif`; bukan id elemen kurikulum mana pun (id elemen berupa UUID). */
 const TAB_DATA = "data-semester";
+/** Id tab "Kokurikuler" di `tabAktif`, juga bukan id elemen kurikulum mana pun. */
+const TAB_KOKURIKULER = "kokurikuler";
 
 /**
  * Tombol angka papan ketik laptop: 1 = KM, 2 = SM, 3 = K (Rancangan L05-3 keputusan 7, dipakai
@@ -101,15 +109,7 @@ export function LayarAnak({
    * Dikirim seluruhnya sekaligus karena pindah tab TIDAK memuat server: seluruh TP sudah ada di
    * layar sejak halaman dibuka, jadi guru bisa berpindah elemen walau sinyalnya sedang putus.
    */
-  const awal = useMemo(() => {
-    const peta: Record<string, Tingkat | null> = {};
-    for (const elemen of anak.elemen) {
-      for (const sub of elemen.subelemen) {
-        for (const tp of sub.tp) peta[kunciSel(anak.enrollmentId, tp.id)] = tp.level;
-      }
-    }
-    return peta;
-  }, [anak]);
+  const awal = useMemo(() => awalCeklis(anak), [anak]);
 
   const router = useRouter();
   const { nilai, ubah, keadaan, ditolak, selesaikan, jenis } = usePengirimCeklis({ classId, semesterId, awal, pemilik });
@@ -148,6 +148,7 @@ export function LayarAnak({
   /** Tab yang terbuka: id elemen atau TAB_DATA. Satu-satunya sumber kebenaran (chip HP dan tab laptop memakainya). */
   const [tabAktif, setTabAktif] = useState(anak.elemen[0]?.id ?? "");
   const diTabData = tabAktif === TAB_DATA;
+  const diTabKoku = tabAktif === TAB_KOKURIKULER;
 
   /** Pindah anak ditahan karena ada kolom Data semester yang tak terbaca; Catatan tampil sampai diperbaiki. */
   const [perbaikiIsian, setPerbaikiIsian] = useState(false);
@@ -163,8 +164,9 @@ export function LayarAnak({
    * Dialog ragam penuh. Isinya memakai `kemajuan`, jadi angkanya hidup tanpa memuat ulang halaman.
    */
   const [lihatRapor, setLihatRapor] = useState(false);
-  /* Hanya untuk tab elemen: di tab Data semester tidak ada elemen aktif (tanpa ini jatuh ke elemen pertama). */
-  const elemenAktif = diTabData ? undefined : (anak.elemen.find((e) => e.id === tabAktif) ?? anak.elemen[0]);
+  /* Hanya untuk tab elemen: di tab Kokurikuler dan Data semester tidak ada elemen aktif (tanpa ini jatuh ke elemen pertama). */
+  const elemenAktif =
+    diTabData || diTabKoku ? undefined : (anak.elemen.find((e) => e.id === tabAktif) ?? anak.elemen[0]);
 
   /**
    * Kurikulum tahun ajaran ini tanpa TP sama sekali (butir tinjauan T-052): tab, tabel, dan kertas
@@ -207,8 +209,13 @@ export function LayarAnak({
     pengirimIsian.nilai,
     isian.butir.map((b) => b.id),
   );
+  /** Tab Kokurikuler: dimensi yang berisi dari nilai di layar; hanya tampil bila kurikulumnya memuat dimensi. */
+  const hitungKoku = hitungKokurikuler(anak.kokurikuler, (id) => nilai(anak.enrollmentId, id));
   const bagian: Bagian[] = [
     ...bagianElemen,
+    ...(anak.kokurikuler.length > 0
+      ? [{ id: TAB_KOKURIKULER, label: TEKS.kokurikuler.tab, labelPendek: TEKS.kokurikuler.tab, ...hitungKoku }]
+      : []),
     { id: TAB_DATA, label: TEKS.dataSemester.tab, labelPendek: TEKS.dataSemester.tab, ...hitungData },
   ];
 
@@ -293,7 +300,15 @@ export function LayarAnak({
    * `nomorAwal` + urutan TP di sub-elemen, jadi tidak perlu membersihkan daftarnya tiap render.
    */
   const barisRef = useRef<(HTMLDivElement | null)[]>([]);
-  const tpTabel = elemenAktif ? elemenAktif.subelemen.flatMap((s) => s.tp) : [];
+  /* Baris tab yang terbuka: dimensi di tab Kokurikuler, TP di tab elemen; papan ketik memakai keduanya sama. */
+  const tpTabel: { id: string }[] = diTabKoku
+    ? anak.kokurikuler
+    : elemenAktif
+      ? elemenAktif.subelemen.flatMap((s) => s.tp)
+      : [];
+  const catatBaris = (indeks: number, el: HTMLDivElement | null) => {
+    barisRef.current[indeks] = el;
+  };
   /** Nomor baris TP PERTAMA tiap sub-elemen di tabel: indeks awal sub-elemen itu di `tpTabel`. */
   const nomorAwal: number[] = [];
   let jumlahBaris = 0;
@@ -443,11 +458,19 @@ export function LayarAnak({
       <Dialog
         buka={lihatRapor}
         onBukaBerubah={setLihatRapor}
-        judul={diTabData ? TEKS.dataSemester.kertas : TEKS.ceklisAnak.kertas}
+        judul={diTabData ? TEKS.dataSemester.kertas : diTabKoku ? TEKS.kokurikuler.kertas : TEKS.ceklisAnak.kertas}
         ragam="penuh"
       >
         {diTabData ? (
           <KertasDataSemester lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} pengirim={pengirimIsian} />
+        ) : diTabKoku ? (
+          <KertasKokurikuler
+            lembaga={namaLembaga}
+            nama={anak.nama}
+            semester={semesterLabel}
+            nomor={anak.elemen.length + 1}
+            {...hitungKoku}
+          />
         ) : (
           <RaporKemajuan lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} elemen={kemajuan} />
         )}
@@ -598,6 +621,62 @@ export function LayarAnak({
                 <StatusSimpan keadaan={keadaanGabung} />
               </div>
               <RaporKemajuan lembaga={namaLembaga} nama={anak.nama} semester={semesterLabel} elemen={kemajuan} />
+            </section>
+          </div>
+        )}
+
+        {/*
+         * Tab Kokurikuler (G2-K): delapan dimensi di kiri, kertas halaman 7 di kanan (laptop); kertasnya
+         * di HP lewat "Lihat rapor". Papan ketik, sorot baris, dan pengirimnya sama dengan tab elemen.
+         */}
+        {adaTp && diTabKoku && (
+          <div
+            id={"panel-" + TAB_KOKURIKULER}
+            role="tabpanel"
+            aria-labelledby={"tab-" + TAB_KOKURIKULER}
+            className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-5"
+          >
+            <div
+              className="hidden lg:col-span-7 lg:block"
+              onKeyDown={papanKetik}
+              onFocusCapture={sorotBaris}
+              onBlurCapture={lepasSorot}
+            >
+              <DimensiLaptop
+                dimensi={anak.kokurikuler}
+                nilai={(id) => nilai(anak.enrollmentId, id)}
+                ubah={(id, tingkat) => ubah(anak.enrollmentId, id, tingkat)}
+                bisaDiubah={anak.bisaDiubah}
+                catatBaris={catatBaris}
+                barisFokus={barisFokus}
+              />
+              <p className="mt-2 text-keterangan text-tinta-redup">{TEKS.kokurikuler.bantuanPapanKetik}</p>
+            </div>
+
+            <div className="border-t border-garis bg-kertas lg:hidden">
+              <DimensiHP
+                dimensi={anak.kokurikuler}
+                nilai={(id) => nilai(anak.enrollmentId, id)}
+                ubah={(id, tingkat) => ubah(anak.enrollmentId, id, tingkat)}
+                bisaDiubah={anak.bisaDiubah}
+              />
+            </div>
+
+            <section
+              aria-label={TEKS.kokurikuler.kertas}
+              className="mt-4 hidden flex-col gap-2.5 lg:col-span-5 lg:mt-0 lg:flex"
+            >
+              <div className="flex items-center justify-between gap-3 text-kecil text-tinta-redup">
+                <span>{TEKS.kokurikuler.kertas}</span>
+                <StatusSimpan keadaan={keadaanGabung} />
+              </div>
+              <KertasKokurikuler
+                lembaga={namaLembaga}
+                nama={anak.nama}
+                semester={semesterLabel}
+                nomor={anak.elemen.length + 1}
+                {...hitungKoku}
+              />
             </section>
           </div>
         )}
