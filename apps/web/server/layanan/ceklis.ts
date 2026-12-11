@@ -221,7 +221,7 @@ const BATAS_JAM_MAJU_MS = 5 * 60 * 1000;
  * Waktu kiriman dalam bentuk Date, dipotong ke jam server bila terlalu maju.
  * "Terlalu maju" = lebih dari 5 menit di depan jam server; potongannya = jam server saat ini.
  */
-function waktuKiriman(iso: string, jamServer: number): Date {
+export function waktuKiriman(iso: string, jamServer: number): Date {
   const waktu = Date.parse(iso);
   return waktu > jamServer + BATAS_JAM_MAJU_MS ? new Date(jamServer) : new Date(waktu);
 }
@@ -240,7 +240,7 @@ function kunciSel(enrollmentId: string, nodeId: string): string {
  * Kelas, tahun ajarannya, dan versi kurikulumnya. Kelas sudah dipastikan terlihat pemanggil
  * (wajibKelasTerlihat); pembacaan ulang ini hanya mengambil tahun ajaran dan versi kurikulumnya.
  */
-async function kelasDanVersi(
+export async function kelasDanVersi(
   db: PangkalanData,
   institutionId: string,
   classId: string,
@@ -259,7 +259,7 @@ async function kelasDanVersi(
  * diperiksa HANYA kepemilikan tahun ajarannya, bukan tanggal; kedua semester selalu boleh diisi).
  * Selain itu VALIDATION untuk SELURUH kiriman, bukan per sel.
  */
-async function wajibSemesterTahunAjaran(
+export async function wajibSemesterTahunAjaran(
   db: PangkalanData,
   institutionId: string,
   semesterId: string,
@@ -282,7 +282,7 @@ async function wajibSemesterTahunAjaran(
 }
 
 /** Id pengguna sesi; wajibBoleh sudah memastikan sesinya ada. */
-function penggunaSesi(ctx: Konteks): string {
+export function penggunaSesi(ctx: Konteks): string {
   const id = ctx.pengguna?.id;
   if (!id) lempar(galat("FORBIDDEN", TEKS.galat.belumMasuk));
   return id;

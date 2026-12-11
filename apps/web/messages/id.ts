@@ -96,6 +96,9 @@ export const TEKS = {
     subelemenCeklisTidakAda:
       "Sub-elemen itu tidak ada di kurikulum tahun ajaran kelas ini. Muat ulang layar lalu coba lagi.",
     levelCeklisTidakSah: "Nilai ceklis hanya KM, SM, atau K.",
+    bidangIsianTidakSah: "Bidang isian data semester tidak dikenal.",
+    isianSemesterKosong: "Belum ada isian data semester yang dikirim.",
+    isianSemesterTerlaluBanyak: (batas: number) => `Terlalu banyak isian sekaligus. Paling banyak ${batas} per kirim.`,
     waktuCeklisTidakSah: "Waktu simpan ceklis belum benar. Muat ulang layar lalu coba lagi.",
   },
   token: {
