@@ -16,13 +16,24 @@ const PENDEK: Record<Tingkat, string> = { KM: "Kadang", SM: "Sering", K: "Konsis
 
 const KOLOM = "grid grid-cols-[36px_minmax(0,1fr)_52px_52px_52px] items-center px-3";
 
-/** Bingkai tabel ceklis di laptop, dengan kepala kolom navy. */
-export function TabelCeklis({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * Bingkai tabel ceklis di laptop, dengan kepala kolom navy. `kolomNama` = judul kolom kedua;
+ * bawaannya "Tujuan pembelajaran", tab Kokurikuler memberi "Dimensi" (G2-K).
+ */
+export function TabelCeklis({
+  label,
+  kolomNama = "Tujuan pembelajaran",
+  children,
+}: {
+  label: string;
+  kolomNama?: string;
+  children: ReactNode;
+}) {
   return (
     <section aria-label={label} className="overflow-hidden rounded-sedang border border-garis bg-kertas">
       <div className={cn(KOLOM, "bg-map py-2 text-keterangan font-semibold text-putih")} aria-hidden="true">
         <span>No</span>
-        <span>Tujuan pembelajaran</span>
+        <span>{kolomNama}</span>
         <span className="text-center" title="Kadang Muncul">KM</span>
         <span className="text-center" title="Sering Muncul">SM</span>
         <span className="text-center" title="Konsisten">K</span>
@@ -32,19 +43,24 @@ export function TabelCeklis({ label, children }: { label: string; children: Reac
   );
 }
 
-/** Pita biru sub-elemen, seperti di buku. kode = "A.I", nama = nama sub-elemen. */
-export function PitaSubElemen({ kode, nama }: { kode: string; nama: string }) {
+/**
+ * Pita biru sub-elemen, seperti di buku. kode = "A.I", nama = nama sub-elemen. `kode` boleh
+ * dihilangkan untuk pita tanpa kode, mis. "8 dimensi profil lulusan" di tab Kokurikuler.
+ */
+export function PitaSubElemen({ kode, nama }: { kode?: string; nama: string }) {
   return (
     <h3 className="border-b border-pita-garis bg-pita-muda px-3 py-2 text-kecil font-semibold text-map md:px-3">
-      <span className="mr-2">{kode}</span>
+      {kode && <span className="mr-2">{kode}</span>}
       {nama}
     </h3>
   );
 }
 
 interface PilihProps {
-  /** nomor TP di dalam sub-elemen, dimulai dari 1 */
+  /** nomor TP di dalam sub-elemen, dimulai dari 1 (di tab Kokurikuler: nomor dimensi) */
   no: number;
+  /** nama butir untuk pembaca layar, "TP 3: ..." atau "Dimensi 3: ..."; bawaannya "TP" */
+  jenis?: string;
   teks: string;
   /** nama grup radio, unik per TP per anak, mis. `${anakId}-${tpId}` */
   name: string;
@@ -54,9 +70,9 @@ interface PilihProps {
 }
 
 /** Satu baris TP di tabel laptop. Lingkaran kosong bertepi garis-kontrol, terpilih = lingkaran map penuh. */
-export function BarisCeklis({ no, teks, name, nilai, onPilih, disabled }: PilihProps) {
+export function BarisCeklis({ no, jenis = "TP", teks, name, nilai, onPilih, disabled }: PilihProps) {
   return (
-    <div role="radiogroup" aria-label={`TP ${no}: ${teks}`} className={cn(KOLOM, "min-h-sentuh border-b border-garis-muda py-1")}>
+    <div role="radiogroup" aria-label={`${jenis} ${no}: ${teks}`} className={cn(KOLOM, "min-h-sentuh border-b border-garis-muda py-1")}>
       <span className="angka text-tinta-redup">{no}</span>
       <span className="pr-2">{teks}</span>
       {TINGKAT.map((t) => (
@@ -185,14 +201,14 @@ export function ButirCeklisAnakHP({ nama, name, nilai, onPilih, disabled }: Anak
 }
 
 /** Satu TP di HP: teks di atas, tombol segmen tiga bagian di bawahnya. */
-export function ButirCeklisHP({ no, teks, name, nilai, onPilih, disabled }: PilihProps) {
+export function ButirCeklisHP({ no, jenis = "TP", teks, name, nilai, onPilih, disabled }: PilihProps) {
   return (
     <div className="flex flex-col gap-2.5 border-b border-garis bg-kertas px-4 pb-3.5 pt-3">
       <p className="flex gap-2.5 text-isi-hp">
         <span className="angka min-w-4 text-tinta-redup">{no}</span>
         <span>{teks}</span>
       </p>
-      <div role="radiogroup" aria-label={`Tingkat TP ${no}`} className="grid grid-cols-3 overflow-hidden rounded-sedang border-[1.5px] border-garis-kontrol">
+      <div role="radiogroup" aria-label={`Tingkat ${jenis} ${no}`} className="grid grid-cols-3 overflow-hidden rounded-sedang border-[1.5px] border-garis-kontrol">
         {TINGKAT.map((t, i) => (
           <label key={t} className={cn("relative", i > 0 && "border-l-[1.5px] border-garis-kontrol")}>
             <input
