@@ -1,12 +1,13 @@
 // tujuan: apps/web/server/layanan/isian-semester.test.ts
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { classTeachers, semesterRecords } from "@/db/schema";
+import { classTeachers, growthRatings, semesterRecords } from "@/db/schema";
 import {
   buatAnakUji,
   buatKelasUji,
   buatLembagaUji,
   buatPengguna,
+  buatSimpulUji,
   buatTahunAjaranUji,
   dbPemilik,
   dbSiap,
@@ -15,10 +16,16 @@ import {
   siapkanDb,
 } from "@/db/uji";
 import type { Konteks } from "@/server/konteks";
-import { simpanIsianSemester, type BidangUkuranSemester } from "@/server/layanan/isian-semester";
+import {
+  bacaIsianSemesterAnak,
+  simpanIsianSemester,
+  type BidangUkuranSemester,
+  type RatingTumbuh,
+} from "@/server/layanan/isian-semester";
 
 /**
- * Rancangan L06-1 misi 3: simpan ukuran badan dan ketidakhadiran per bidang (PRD F08).
+ * Rancangan L06-1 misi 3 dan 4: simpan ukuran badan, ketidakhadiran, dan tumbuh kembang per
+ * isian, serta baca semuanya untuk satu anak (PRD F08).
  * Layanan dipanggil TANPA argumen db (erapor_app, di bawah RLS); fixture lewat dbPemilik.
  */
 
@@ -27,11 +34,16 @@ interface Dunia {
   kelas: string;
   kelasLain: string;
   semester1: string;
+  semester2: string;
   semesterTahunLain: string;
   anak1: string;
   anak2: string;
   anakKeluar: string;
   anakKelasLain: string;
+  butir1: string;
+  butir2: string;
+  butirVersiLain: string;
+  bukanButir: string;
   guru: Konteks;
   guruKelasLain: Konteks;
   admin: Konteks;
@@ -54,6 +66,11 @@ async function bangunDunia(): Promise<Dunia> {
   const guruBId = await buatPengguna();
   await dbPemilik.insert(classTeachers).values({ classId: kelasB, userId: guruBId, role: "wali" });
 
+  const butir1 = await buatSimpulUji(tahun.curriculumVersionId, null, "growth_item", "1", 1);
+  const butir2 = await buatSimpulUji(tahun.curriculumVersionId, null, "growth_item", "2", 2);
+  const butirVersiLain = await buatSimpulUji(tahunLain.curriculumVersionId, null, "growth_item", "1", 1);
+  const bukanButir = await buatSimpulUji(tahun.curriculumVersionId, null, "objective", "1", 1);
+
   const sebagai = (id: string, peran: "guru" | "admin", lembagaId: string, kelasGuru: string[]): Konteks =>
     konteksUji({
       pengguna: { id, email: id + "@example.invalid", nama: "Pengguna" },
@@ -67,11 +84,16 @@ async function bangunDunia(): Promise<Dunia> {
     kelas,
     kelasLain,
     semester1: tahun.semester[0] ?? "",
+    semester2: tahun.semester[1] ?? "",
     semesterTahunLain: tahunLain.semester[0] ?? "",
     anak1: await buatAnakUji(lembaga, kelas, tahun.id, "Aisyah Putri"),
     anak2: await buatAnakUji(lembaga, kelas, tahun.id, "Bima Saputra"),
     anakKeluar: await buatAnakUji(lembaga, kelas, tahun.id, "Citra Lestari", "keluar"),
     anakKelasLain: await buatAnakUji(lembaga, kelasLain, tahun.id, "Dewi Anggraini"),
+    butir1,
+    butir2,
+    butirVersiLain,
+    bukanButir,
     guru: sebagai(guruId, "guru", lembaga, [kelas]),
     guruKelasLain: sebagai(guruLainId, "guru", lembaga, [kelasLain]),
     admin: sebagai(await buatPengguna(), "admin", lembaga, []),
@@ -81,7 +103,7 @@ async function bangunDunia(): Promise<Dunia> {
 
 const t = (detik: number): string => new Date(Date.UTC(2026, 9, 1, 8, 0, detik)).toISOString();
 
-describe.skipIf(!dbSiap)("layanan isian semester: ukuran dan ketidakhadiran (L06-1 misi 3)", () => {
+describe.skipIf(!dbSiap)("layanan isian semester (L06-1 misi 3 dan 4)", () => {
   let d: Dunia;
 
   beforeAll(async () => {
@@ -123,7 +145,7 @@ describe.skipIf(!dbSiap)("layanan isian semester: ukuran dan ketidakhadiran (L06
         { jenis: "ukuran", enrollmentId: d.anak1, bidang: "kepala", nilai: 50, clientUpdatedAt: t(3) },
       ],
     });
-    expect(hasil.ok && hasil.data.isian.map((h) => [h.bidang, h.status, h.nilai])).toEqual([
+    expect(hasil.ok && hasil.data.isian.map((h) => (h.jenis === "ukuran" ? [h.bidang, h.status, h.nilai] : null))).toEqual([
       ["berat", "tersimpan", 18.4],
       ["tinggi", "tersimpan", 108],
       ["kepala", "tersimpan", 50],
@@ -213,7 +235,7 @@ describe.skipIf(!dbSiap)("layanan isian semester: ukuran dan ketidakhadiran (L06
         { jenis: "ukuran", enrollmentId: d.anak1, bidang: "berat", nilai: 18, clientUpdatedAt: t(10) },
       ],
     });
-    expect(hasil.ok && hasil.data.isian.map((h) => [h.status, h.nilai])).toEqual([
+    expect(hasil.ok && hasil.data.isian.map((h) => (h.jenis === "ukuran" ? [h.status, h.nilai] : null))).toEqual([
       ["tersimpan", 17],
       ["tersimpan", 17],
     ]);
@@ -256,5 +278,177 @@ describe.skipIf(!dbSiap)("layanan isian semester: ukuran dan ketidakhadiran (L06
       expect(h.ok ? "ok" : h.code).toBe("FORBIDDEN");
     }
     expect(await bacaBaris(d.anak1)).toBeUndefined();
+  });
+
+  /* ---------------------------------------------------------------- *
+   * Tumbuh kembang (misi 4)
+   * ---------------------------------------------------------------- */
+
+  const kirimTumbuh = (
+    nodeId: string,
+    rating: RatingTumbuh | null,
+    detik: number,
+    opsi: { anak?: string; ctx?: Konteks } = {},
+  ) =>
+    simpanIsianSemester(opsi.ctx ?? d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      isian: [{ jenis: "tumbuh", enrollmentId: opsi.anak ?? d.anak1, nodeId, rating, clientUpdatedAt: t(detik) }],
+    });
+
+  const bacaRating = async (anak: string, nodeId: string) => {
+    const [b] = await dbPemilik
+      .select()
+      .from(growthRatings)
+      .where(and(eq(growthRatings.enrollmentId, anak), eq(growthRatings.semesterId, d.semester1), eq(growthRatings.nodeId, nodeId)));
+    return b;
+  };
+
+  it("tumbuh kembang: K, C, B tersimpan per butir", async () => {
+    const hasil = await simpanIsianSemester(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      isian: [
+        { jenis: "tumbuh", enrollmentId: d.anak1, nodeId: d.butir1, rating: "B", clientUpdatedAt: t(1) },
+        { jenis: "tumbuh", enrollmentId: d.anak1, nodeId: d.butir2, rating: "K", clientUpdatedAt: t(2) },
+      ],
+    });
+    expect(hasil.ok && hasil.data.isian.map((h) => (h.jenis === "tumbuh" ? [h.status, h.rating] : null))).toEqual([
+      ["tersimpan", "B"],
+      ["tersimpan", "K"],
+    ]);
+    expect((await bacaRating(d.anak1, d.butir1))?.rating).toBe("B");
+    expect((await bacaRating(d.anak1, d.butir2))?.rating).toBe("K");
+  });
+
+  it("tumbuh kembang: terbaru menang per butir; yang lebih lama usang dan membawa nilai server", async () => {
+    await kirimTumbuh(d.butir1, "C", 10);
+    await kirimTumbuh(d.butir1, "B", 20);
+    const lama = await kirimTumbuh(d.butir1, "K", 15);
+    expect(lama.ok && lama.data.isian[0]).toMatchObject({ jenis: "tumbuh", status: "usang", rating: "B", alasan: null });
+    const sama = await kirimTumbuh(d.butir1, "K", 20);
+    expect(sama.ok && sama.data.isian[0]?.status).toBe("usang");
+    /* butir lain tidak terpengaruh stempel butir ini */
+    const lain = await kirimTumbuh(d.butir2, "C", 5);
+    expect(lain.ok && lain.data.isian[0]?.status).toBe("tersimpan");
+  });
+
+  it("tumbuh kembang: dikosongkan menyimpan NULL dan kiriman lama tidak menghidupkannya lagi", async () => {
+    await kirimTumbuh(d.butir1, "B", 10);
+    const kosong = await kirimTumbuh(d.butir1, null, 20);
+    expect(kosong.ok && kosong.data.isian[0]).toMatchObject({ status: "tersimpan", rating: null });
+    const lama = await kirimTumbuh(d.butir1, "C", 15);
+    expect(lama.ok && lama.data.isian[0]).toMatchObject({ status: "usang", rating: null });
+    expect((await bacaRating(d.anak1, d.butir1))?.rating).toBeNull();
+  });
+
+  it("tumbuh kembang: simpul bukan growth_item, butir versi kurikulum lain, dan id acak ditolak butir_tidak_dikenal", async () => {
+    for (const node of [d.bukanButir, d.butirVersiLain, "7b1d9c0e-5a3f-4c8e-9b2a-1f0e6d4c3b2a"]) {
+      const h = await kirimTumbuh(node, "B", 1);
+      expect(h.ok && h.data.isian[0], node).toMatchObject({ status: "ditolak", alasan: "butir_tidak_dikenal", rating: null });
+    }
+    expect(await bacaRating(d.anak1, d.bukanButir)).toBeUndefined();
+  });
+
+  it("tumbuh kembang: nilai selain K, C, B ditolak VALIDATION untuk seluruh kiriman", async () => {
+    const h = await kirimTumbuh(d.butir1, "BSH" as RatingTumbuh, 1);
+    expect(h.ok ? "ok" : h.code).toBe("VALIDATION");
+  });
+
+  it("tumbuh kembang: anak keluar dan anak kelas lain ditolak per butir", async () => {
+    const hasil = await simpanIsianSemester(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      isian: [
+        { jenis: "tumbuh", enrollmentId: d.anakKeluar, nodeId: d.butir1, rating: "B", clientUpdatedAt: t(1) },
+        { jenis: "tumbuh", enrollmentId: d.anakKelasLain, nodeId: d.butir1, rating: "B", clientUpdatedAt: t(1) },
+        { jenis: "tumbuh", enrollmentId: d.anak2, nodeId: d.butir1, rating: "C", clientUpdatedAt: t(1) },
+      ],
+    });
+    expect(hasil.ok && hasil.data.isian.map((h) => [h.status, h.alasan])).toEqual([
+      ["ditolak", "anak_tidak_aktif"],
+      ["ditolak", "anak_bukan_kelas_ini"],
+      ["tersimpan", null],
+    ]);
+    expect(await bacaRating(d.anakKeluar, d.butir1)).toBeUndefined();
+  });
+
+  it("satu kiriman campuran ukuran dan tumbuh kembang: hasil mengikuti urutan kiriman", async () => {
+    const hasil = await simpanIsianSemester(d.guru, {
+      classId: d.kelas,
+      semesterId: d.semester1,
+      isian: [
+        { jenis: "tumbuh", enrollmentId: d.anak1, nodeId: d.butir1, rating: "C", clientUpdatedAt: t(1) },
+        { jenis: "ukuran", enrollmentId: d.anak1, bidang: "berat", nilai: 18.4, clientUpdatedAt: t(2) },
+        { jenis: "tumbuh", enrollmentId: d.anak1, nodeId: d.butir1, rating: "B", clientUpdatedAt: t(3) },
+      ],
+    });
+    expect(hasil.ok && hasil.data.isian.map((h) => h.jenis)).toEqual(["tumbuh", "ukuran", "tumbuh"]);
+    expect(hasil.ok && hasil.data.isian.map((h) => h.status)).toEqual(["tersimpan", "tersimpan", "tersimpan"]);
+    /* kembar: yang terbaru (B) menang dan keduanya melaporkan B */
+    expect(hasil.ok && [hasil.data.isian[0], hasil.data.isian[2]].map((h) => (h?.jenis === "tumbuh" ? h.rating : null))).toEqual(["B", "B"]);
+    expect((await bacaRating(d.anak1, d.butir1))?.rating).toBe("B");
+    expect((await bacaBaris(d.anak1))?.weightKg).toBe(18.4);
+  });
+
+  it("tumbuh kembang: guru kelas lain, admin saja, dan guru lembaga lain ditolak FORBIDDEN", async () => {
+    for (const ctx of [d.guruKelasLain, d.admin, d.guruLembagaLain]) {
+      const h = await kirimTumbuh(d.butir1, "B", 1, { ctx });
+      expect(h.ok ? "ok" : h.code).toBe("FORBIDDEN");
+    }
+    expect(await bacaRating(d.anak1, d.butir1)).toBeUndefined();
+  });
+
+  /* ---------------------------------------------------------------- *
+   * Baca satu anak (misi 4)
+   * ---------------------------------------------------------------- */
+
+  const baca = (opsi: { anak?: string; ctx?: Konteks; kelas?: string; semester?: string } = {}) =>
+    bacaIsianSemesterAnak(opsi.ctx ?? d.guru, {
+      classId: opsi.kelas ?? d.kelas,
+      enrollmentId: opsi.anak ?? d.anak1,
+      semesterId: opsi.semester ?? d.semester1,
+    });
+
+  it("baca: anak tanpa data = ukuran kosong, hari 0, butir urut buku dengan nilai null", async () => {
+    const hasil = await baca();
+    expect(hasil.ok && hasil.data).toEqual({
+      bisaDiubah: true,
+      ukuran: { berat: null, tinggi: null, kepala: null, sakit: 0, izin: 0, tanpa_keterangan: 0 },
+      butir: [
+        { id: d.butir1, kode: "1", judul: "growth_item 1", rating: null },
+        { id: d.butir2, kode: "2", judul: "growth_item 2", rating: null },
+      ],
+    });
+  });
+
+  it("baca: mengembalikan apa yang disimpan, hanya milik anak dan semester itu", async () => {
+    await kirim("berat", 18.4, 1);
+    await kirim("tinggi", 1080, 2);
+    await kirim("sakit", 2, 3);
+    await kirim("berat", 99, 4, { anak: d.anak2 });
+    await kirimTumbuh(d.butir2, "C", 5);
+    const hasil = await baca();
+    expect(hasil.ok && hasil.data.ukuran).toEqual({ berat: 18.4, tinggi: 1080, kepala: null, sakit: 2, izin: 0, tanpa_keterangan: 0 });
+    expect(hasil.ok && hasil.data.butir.map((b) => b.rating)).toEqual([null, "C"]);
+    const semester2 = await baca({ semester: d.semester2 });
+    expect(semester2.ok && semester2.data.ukuran.berat).toBeNull();
+    expect(semester2.ok && semester2.data.butir.map((b) => b.rating)).toEqual([null, null]);
+  });
+
+  it("baca: anak keluar tetap terbaca tetapi bisaDiubah false", async () => {
+    const hasil = await baca({ anak: d.anakKeluar });
+    expect(hasil.ok && hasil.data.bisaDiubah).toBe(false);
+  });
+
+  it("baca: enrollment anak kelas lain, guru kelas lain, admin, dan lembaga lain ditolak FORBIDDEN; semester tahun lain VALIDATION", async () => {
+    const anakLain = await baca({ anak: d.anakKelasLain });
+    expect(anakLain.ok ? "ok" : anakLain.code).toBe("FORBIDDEN");
+    for (const ctx of [d.guruKelasLain, d.admin, d.guruLembagaLain]) {
+      const h = await baca({ ctx });
+      expect(h.ok ? "ok" : h.code).toBe("FORBIDDEN");
+    }
+    const lain = await baca({ semester: d.semesterTahunLain });
+    expect(lain.ok ? "ok" : lain.code).toBe("VALIDATION");
   });
 });

@@ -3,7 +3,7 @@
 import {
   simpanIsianSemester,
   type InputSimpanIsianSemester,
-  type IsianUkuranHasil,
+  type IsianHasil,
 } from "@/server/layanan/isian-semester";
 import type { Hasil } from "@/server/galat";
 import { konteksSesi } from "@/server/sesi";
@@ -14,9 +14,9 @@ import { konteksSesi } from "@/server/sesi";
  * menyaring institution_id dari sesi. Dipakai pengirim antrean isian semester (misi 5 dan 6).
  */
 
-/** Menyimpan sekumpulan bidang ukuran/ketidakhadiran; hasilnya per bidang, urutannya sama dengan kiriman. */
+/** Menyimpan sekumpulan isian (ukuran, ketidakhadiran, tumbuh kembang); hasilnya per isian, urutannya sama dengan kiriman. */
 export async function simpanIsianSemesterAction(
   input: InputSimpanIsianSemester,
-): Promise<Hasil<{ isian: IsianUkuranHasil[] }>> {
+): Promise<Hasil<{ isian: IsianHasil[] }>> {
   return simpanIsianSemester(await konteksSesi(), input);
 }
