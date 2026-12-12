@@ -1,0 +1,278 @@
+{
+  "elemen": "3",
+  "judul": "Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni (bagian Sains, Teknologi, Rekayasa, dan Seni)",
+  "slot": [
+    {
+      "kode": "3.C.I",
+      "judul": "Mengamati, Menyebutkan Alasan, Pilihan, atau Keputusannya",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengamati benda dan peristiwa dengan teliti, lalu menyebutkan ciri, persamaan, dan perbedaannya.",
+        "Ananda {panggilan} memiliki rasa ingin tahu yang besar dan sering mengajukan pertanyaan tentang hal-hal yang ia amati.",
+        "Ananda {panggilan} konsisten menyampaikan pilihan atau keputusannya disertai alasan yang masuk akal.",
+        "Ananda {panggilan} dapat mengomunikasikan hasil pengamatannya kepada teman dan guru dengan cara yang mudah dipahami."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengamati benda dan kejadian di sekitarnya dengan penuh perhatian.",
+        "Ananda {panggilan} sudah sering menyebutkan ciri-ciri benda yang ia amati, walau masih perlu dipancing dengan pertanyaan.",
+        "Ananda {panggilan} kerap mengajukan pertanyaan tentang hal-hal baru yang ia temui.",
+        "Ananda {panggilan} sering menyampaikan pilihannya dan mulai menjelaskan alasannya secara sederhana."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengamati benda dan peristiwa di sekitarnya dengan saksama.",
+        "Ananda sesekali sudah menunjukkan rasa ingin tahu, tetapi belum terbiasa mengungkapkannya dalam bentuk pertanyaan.",
+        "Ananda masih belajar menyampaikan pilihan beserta alasannya dan sering cukup menjawab dengan satu kata."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda mengamati hal-hal kecil di sekitar rumah, seperti semut atau daun, lalu membicarakan cirinya.",
+        "Di rumah, Ayah/Bunda dapat menanggapi setiap pertanyaan Ananda dengan sabar dan balik bertanya \"Menurutmu kenapa?\"",
+        "Ayah/Bunda dapat memberi Ananda dua pilihan sederhana dan memintanya menjelaskan alasan pilihannya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengamati dengan baik, namun masih perlu dilatih menjelaskan hasil pengamatannya kepada orang lain.",
+        "Ananda cukup berani menyampaikan pilihan, tetapi masih perlu dibiasakan memberi alasan yang jelas."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda membuat buku pengamatan bergambar tentang tanaman atau hewan di sekitar rumah.",
+        "Di rumah, Ayah/Bunda dapat meminta Ananda menceritakan apa yang ia lihat saat bepergian bersama keluarga."
+      ]
+    },
+    {
+      "kode": "3.C.II",
+      "judul": "Memecahkan Masalah Sederhana",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengenali masalah sederhana, memikirkan beberapa cara penyelesaian, lalu memilih dan mencobanya.",
+        "Ananda {panggilan} tekun mencari jalan keluar ketika menghadapi kesulitan saat bermain dan tidak mudah menyerah.",
+        "Ananda {panggilan} konsisten menjelaskan alasan cara yang ia pilih dan hasil dari usahanya menyelesaikan masalah.",
+        "Ananda {panggilan} kreatif mengemukakan ide untuk mengatasi masalah, baik sendiri maupun bersama teman."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali masalah yang ia hadapi saat bermain dan mencoba mencari jalan keluarnya.",
+        "Ananda {panggilan} sudah sering mengemukakan ide untuk mengatasi kesulitan, walau masih perlu dibantu memilih cara yang tepat.",
+        "Ananda {panggilan} kerap mencoba beberapa cara sebelum meminta bantuan orang dewasa.",
+        "Ananda {panggilan} sering menyampaikan apa yang menjadi masalahnya dengan kata-kata yang jelas."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali masalah sederhana yang ia hadapi saat bermain.",
+        "Ananda sesekali sudah mencoba menyelesaikan masalah, tetapi masih cepat meminta bantuan atau menyerah.",
+        "Ananda masih belajar memikirkan beberapa pilihan cara dan memerlukan pertanyaan pemandu dari orang dewasa."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menahan diri untuk tidak langsung membantu, dan memberi Ananda kesempatan mencoba lebih dulu.",
+        "Di rumah, Ayah/Bunda dapat bertanya \"Apa yang bisa kamu coba?\" ketika Ananda menghadapi kesulitan.",
+        "Ayah/Bunda dapat memberikan puzzle atau permainan bongkar pasang yang sesuai usia untuk melatih ketekunan Ananda."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mencoba menyelesaikan masalah, namun masih perlu dilatih menjelaskan alasan cara yang dipilihnya.",
+        "Ananda cukup gigih, tetapi masih perlu dibiasakan mencoba cara lain ketika cara pertama tidak berhasil."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat melibatkan Ananda memecahkan masalah kecil di rumah, misalnya cara memindahkan barang yang berat bersama-sama.",
+        "Di rumah, Ayah/Bunda dapat memuji usaha Ananda, bukan hanya hasilnya, setiap kali ia berhasil mengatasi kesulitan."
+      ]
+    },
+    {
+      "kode": "3.C.III",
+      "judul": "Mengetahui Hubungan Sebab Akibat dari Suatu Kondisi atau Situasi yang Dipengaruhi oleh Hukum Alam dan Kondisi Sosial",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menjelaskan hubungan sebab-akibat dari peristiwa yang ia amati, seperti es yang mencair karena panas.",
+        "Ananda {panggilan} antusias terlibat dalam percobaan sederhana dan dapat menceritakan apa yang terjadi beserta penyebabnya.",
+        "Ananda {panggilan} konsisten menyebutkan dampak dari suatu tindakan terhadap lingkungan alam maupun orang lain.",
+        "Ananda {panggilan} senang mengamati perubahan di sekitarnya dan menghubungkannya dengan penyebab yang masuk akal."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengamati perubahan pada benda dan lingkungan dengan rasa ingin tahu.",
+        "Ananda {panggilan} sudah sering mengenali sebab-akibat sederhana, misalnya tanaman layu karena tidak disiram.",
+        "Ananda {panggilan} kerap ikut serta dalam percobaan sederhana di kelas dengan semangat.",
+        "Ananda {panggilan} sering menyebutkan alasan sederhana mengapa sesuatu terjadi, walau belum selalu tepat."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengamati perubahan yang terjadi pada benda di sekitarnya.",
+        "Ananda sesekali sudah tertarik pada percobaan sederhana, tetapi belum dapat menjelaskan sebab dan akibatnya.",
+        "Ananda masih belajar menghubungkan suatu kejadian dengan penyebabnya dan memerlukan pengalaman langsung."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda melakukan percobaan sederhana di rumah, seperti mencampur warna atau mengamati es mencair.",
+        "Di rumah, Ayah/Bunda dapat bertanya \"Apa yang terjadi kalau...?\" saat bermain atau memasak bersama Ananda.",
+        "Ayah/Bunda dapat mengajak Ananda menanam biji dan mengamati pertumbuhannya setiap hari."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengamati sebab-akibat, namun masih perlu dilatih menjelaskannya berdasarkan hasil pengamatan.",
+        "Ananda cukup memahami perubahan di sekitarnya, tetapi masih perlu dibiasakan memikirkan dampak dari tindakannya."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda menebak hasil sebuah percobaan sebelum melakukannya, lalu membandingkan dengan hasilnya.",
+        "Di rumah, Ayah/Bunda dapat membicarakan bersama Ananda akibat dari kebiasaan sehari-hari, misalnya membuang sampah sembarangan."
+      ]
+    },
+    {
+      "kode": "3.D.I",
+      "judul": "Kemampuan Awal Menggunakan Teknologi Sederhana",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mengenal berbagai alat dan teknologi sederhana di sekitarnya serta memahami fungsinya.",
+        "Ananda {panggilan} mampu menggunakan teknologi secara aman dan bertanggung jawab, baik sendiri maupun dalam kelompok.",
+        "Ananda {panggilan} konsisten memanfaatkan alat sederhana untuk memudahkan kegiatannya, misalnya gunting, stapler, atau senter.",
+        "Ananda {panggilan} kreatif menggunakan teknologi untuk mencari informasi dan gagasan baru dengan pendampingan."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali alat-alat sederhana di kelas dan menyebutkan kegunaannya.",
+        "Ananda {panggilan} sudah sering menggunakan alat sederhana dengan benar, walau sesekali masih perlu diawasi.",
+        "Ananda {panggilan} kerap memahami bahwa alat dibuat untuk memudahkan pekerjaan manusia.",
+        "Ananda {panggilan} sering mengikuti aturan keamanan saat menggunakan alat atau perangkat di sekolah."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenal alat-alat sederhana dan kegunaannya.",
+        "Ananda sesekali sudah mencoba menggunakan alat sederhana, tetapi belum memahami cara pemakaian yang aman.",
+        "Ananda masih belajar menggunakan teknologi secara bertanggung jawab dan memerlukan pendampingan yang dekat."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat memperkenalkan alat rumah tangga sederhana kepada Ananda dan menjelaskan kegunaannya.",
+        "Di rumah, Ayah/Bunda dapat membuat kesepakatan waktu penggunaan gawai bersama Ananda dan menaatinya bersama.",
+        "Ayah/Bunda dapat melibatkan Ananda menggunakan alat sederhana yang aman, seperti pengocok telur atau penyiram tanaman."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menggunakan alat sederhana, namun masih perlu dilatih menggunakannya secara aman tanpa diingatkan.",
+        "Ananda cukup mengenal teknologi di sekitarnya, tetapi masih perlu dibiasakan menggunakannya untuk mencari informasi dengan bijak."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mendampingi Ananda mencari jawaban atas pertanyaannya melalui buku atau internet bersama-sama.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda membicarakan cara menggunakan alat dengan aman sebelum memakainya."
+      ]
+    },
+    {
+      "kode": "3.D.II",
+      "judul": "Kemampuan Awal Merekayasa Teknologi",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu memanfaatkan alat dan bahan di sekitarnya untuk merancang dan membuat solusi atas masalah sederhana.",
+        "Ananda {panggilan} kreatif merekayasa benda sederhana, misalnya membuat jembatan dari balok atau mobil-mobilan dari kardus bekas.",
+        "Ananda {panggilan} konsisten merencanakan langkah kerja sebelum membuat sesuatu dan menceritakan strateginya kepada teman.",
+        "Ananda {panggilan} senang berbagi hasil rancangannya dan menjelaskan cara kerjanya dengan bangga."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mencoba menggunakan beberapa alat dan bahan untuk menyelesaikan masalah sederhana.",
+        "Ananda {panggilan} sudah sering membuat bangunan atau benda sederhana dari bahan yang tersedia.",
+        "Ananda {panggilan} kerap memperbaiki hasil buatannya ketika belum berhasil pada percobaan pertama.",
+        "Ananda {panggilan} sering menceritakan apa yang ia buat, walau belum selalu menjelaskan cara kerjanya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menggunakan alat dan bahan dalam membuat sesuatu.",
+        "Ananda sesekali sudah mencoba merangkai bahan, tetapi masih cepat berhenti ketika hasilnya belum sesuai harapan.",
+        "Ananda masih belajar merencanakan apa yang akan dibuat dan memerlukan contoh serta pertanyaan pemandu."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menyimpan kardus, botol, dan tutup bekas agar Ananda bisa berkreasi membuat benda sendiri.",
+        "Di rumah, Ayah/Bunda dapat menantang Ananda membuat sesuatu, misalnya menara setinggi mungkin dari gelas plastik.",
+        "Ayah/Bunda dapat ikut membangun bersama Ananda sambil bertanya \"Bagaimana supaya tidak roboh?\""
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering berkreasi dengan bahan sekitar, namun masih perlu dilatih merancang langkah kerjanya lebih dulu.",
+        "Ananda cukup terampil membuat sesuatu, tetapi masih perlu dibiasakan menjelaskan cara kerja hasil buatannya."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda menggambar rencana sebelum membuat prakarya, lalu membandingkan dengan hasilnya.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda kesempatan menunjukkan dan menjelaskan karyanya kepada anggota keluarga."
+      ]
+    },
+    {
+      "kode": "3.E.I",
+      "judul": "Mengeksplorasi Berbagai Proses Seni",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menjelajahi berbagai media seni, seperti menggambar, musik, tari, dan drama, dengan penuh semangat.",
+        "Ananda {panggilan} kreatif mencoba beragam teknik, alat, dan bahan untuk menemukan cara baru dalam berkarya.",
+        "Ananda {panggilan} konsisten bereksperimen menggabungkan bunyi, gerakan, dan warna saat kegiatan seni.",
+        "Ananda {panggilan} terbuka mencoba kegiatan seni yang baru dan menikmati setiap prosesnya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mencoba berbagai media seni saat bermain, seperti krayon, cat air, dan alat musik sederhana.",
+        "Ananda {panggilan} sudah sering mengikuti kegiatan menari dan bernyanyi dengan gembira.",
+        "Ananda {panggilan} kerap mencoba teknik baru ketika diperkenalkan oleh guru.",
+        "Ananda {panggilan} sering menjelajahi bahan seni yang tersedia, walau masih lebih menyukai satu jenis kegiatan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu didorong untuk mencoba berbagai media dan kegiatan seni.",
+        "Ananda sesekali sudah ikut kegiatan seni, tetapi masih ragu mencoba alat atau bahan yang belum ia kenal.",
+        "Ananda masih belajar menikmati proses berkarya dan memerlukan suasana yang santai dan menyenangkan."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menyediakan berbagai bahan seni sederhana, seperti krayon, kertas bekas, dan lem, untuk dijelajahi Ananda.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda bernyanyi dan menari bersama mengikuti lagu anak-anak.",
+        "Ayah/Bunda dapat membiarkan Ananda berkarya bebas tanpa menuntut hasil yang rapi atau sempurna."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mencoba kegiatan seni, namun masih perlu dilatih menggabungkan bahan dan teknik yang berbeda.",
+        "Ananda cukup antusias berkarya, tetapi masih perlu dibiasakan mencoba jenis seni yang belum ia sukai."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda membuat alat musik sederhana dari botol atau kaleng bekas.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda bermain drama sederhana dari cerita yang pernah dibacakan."
+      ]
+    },
+    {
+      "kode": "3.E.II",
+      "judul": "Mengekspresikan Karya Seni",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengungkapkan pikiran dan perasaannya melalui berbagai bentuk karya seni dengan percaya diri.",
+        "Ananda {panggilan} dapat memilih media dan cara yang sesuai untuk menuangkan idenya ke dalam karya.",
+        "Ananda {panggilan} konsisten mengembangkan karya berdasarkan imajinasi dan pengalamannya sendiri.",
+        "Ananda {panggilan} kreatif memodifikasi karyanya sehingga hasilnya unik dan mencerminkan dirinya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menuangkan perasaannya melalui gambar, nyanyian, atau gerakan.",
+        "Ananda {panggilan} sudah sering membuat karya seni dari idenya sendiri, walau masih sesekali meniru karya teman.",
+        "Ananda {panggilan} kerap memilih bahan yang ia sukai untuk mengekspresikan idenya.",
+        "Ananda {panggilan} sering menceritakan makna dari karya yang ia buat."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menuangkan ide dan perasaannya ke dalam karya seni.",
+        "Ananda sesekali sudah berkarya, tetapi masih sering menunggu contoh atau meniru karya orang lain.",
+        "Ananda masih belajar memilih media yang sesuai dengan idenya dan memerlukan dorongan untuk berani berekspresi."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda menggambar pengalamannya hari itu dan menanyakan cerita di balik gambarnya.",
+        "Di rumah, Ayah/Bunda dapat memajang karya Ananda di dinding agar ia merasa karyanya berharga.",
+        "Ayah/Bunda dapat memberi pujian pada keberanian Ananda berkarya, bukan pada kerapian hasilnya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering berekspresi melalui seni, namun masih perlu dilatih mengembangkan idenya menjadi karya yang lebih lengkap.",
+        "Ananda cukup percaya diri berkarya, tetapi masih perlu dibiasakan memilih media sendiri."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat memberi Ananda tema bebas untuk berkarya, lalu mengajaknya menceritakan hasilnya kepada keluarga.",
+        "Di rumah, Ayah/Bunda dapat menyediakan kotak berkarya berisi aneka bahan yang bisa Ananda pilih sendiri."
+      ]
+    },
+    {
+      "kode": "3.E.III",
+      "judul": "Mengapresiasi Karya Seni",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menghargai karya seni sendiri maupun karya teman dengan memberi tanggapan yang baik.",
+        "Ananda {panggilan} dapat menyampaikan tanggapan sederhana tentang warna, bentuk, bunyi, atau gerakan dalam sebuah karya.",
+        "Ananda {panggilan} konsisten menjaga karya seni milik sendiri dan orang lain dengan hati-hati.",
+        "Ananda {panggilan} senang mendengarkan pendapat teman tentang karya seni dan menanggapinya dengan santun."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering memperhatikan karya seni teman dan memberi komentar yang menyenangkan.",
+        "Ananda {panggilan} sudah sering menyebutkan bagian yang ia sukai dari sebuah gambar atau pertunjukan.",
+        "Ananda {panggilan} kerap menjaga hasil karya teman, walau sesekali masih perlu diingatkan.",
+        "Ananda {panggilan} sering mendengarkan pendapat teman tentang karyanya dengan sikap terbuka."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk memperhatikan dan menghargai karya seni orang lain.",
+        "Ananda sesekali sudah mengomentari karya, tetapi belum terbiasa menyampaikan tanggapan yang membangun.",
+        "Ananda masih belajar menjaga karya seni milik orang lain dan memerlukan pengingat yang lembut."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda melihat pameran, pertunjukan, atau karya seni di sekitar dan membicarakannya bersama.",
+        "Di rumah, Ayah/Bunda dapat mencontohkan cara memuji karya orang lain, misalnya \"Warnanya cerah sekali.\"",
+        "Ayah/Bunda dapat mengajak Ananda menyimpan karya-karyanya dengan rapi dalam map atau kotak khusus."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menghargai karya seni, namun masih perlu dilatih menyampaikan tanggapan dengan lebih rinci.",
+        "Ananda cukup menghormati karya teman, tetapi masih perlu dibiasakan menerima pendapat orang lain tentang karyanya."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda menonton pertunjukan seni daerah dan membicarakan bagian yang paling ia sukai.",
+        "Di rumah, Ayah/Bunda dapat bergantian dengan Ananda memberi komentar baik tentang gambar yang dibuat bersama."
+      ]
+    }
+  ]
+}

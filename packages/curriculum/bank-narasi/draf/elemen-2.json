@@ -1,0 +1,482 @@
+{
+  "elemen": "2",
+  "judul": "Jati Diri",
+  "slot": [
+    {
+      "kode": "2.A.I",
+      "judul": "Mengenali Identitas Dirinya (nama, jenis kulit, bentuk rambut, gender, agama, budaya)",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menjelaskan identitas dirinya dengan lengkap, seperti nama, ciri fisik, jenis kelamin, agama, dan asal keluarganya.",
+        "Ananda {panggilan} dengan percaya diri menceritakan siapa dirinya dan mengaitkannya dengan lingkungan tempat ia tinggal.",
+        "Ananda {panggilan} konsisten menyebutkan nama lengkap, usia, dan ciri-ciri tubuhnya ketika memperkenalkan diri.",
+        "Ananda {panggilan} memahami perbedaan identitas dirinya dengan orang lain, termasuk perbedaan anak laki-laki dan perempuan."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menyebutkan nama dan ciri fisiknya sendiri ketika diminta memperkenalkan diri.",
+        "Ananda {panggilan} sudah sering menceritakan informasi tentang dirinya, walau sesekali masih perlu dipancing dengan pertanyaan.",
+        "Ananda {panggilan} kerap dapat membedakan dirinya dari teman berdasarkan jenis kelamin dan ciri tubuh.",
+        "Ananda {panggilan} sering mengenali identitas dirinya dan mulai menyebutkan asal daerah atau budaya keluarganya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menyebutkan nama lengkap dan informasi dasar tentang dirinya.",
+        "Ananda sesekali sudah mengenal ciri fisiknya, tetapi masih malu atau ragu ketika diminta memperkenalkan diri.",
+        "Ananda masih belajar memahami bagian-bagian identitas dirinya dan memerlukan kegiatan bercermin atau bercerita."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat bercermin bersama Ananda sambil menyebutkan ciri wajah, warna rambut, dan bentuk tubuhnya.",
+        "Di rumah, Ayah/Bunda dapat melatih Ananda menyebutkan nama lengkap, nama orang tua, dan alamat rumah lewat permainan tanya jawab.",
+        "Ayah/Bunda dapat membuka album foto keluarga dan bercerita kepada Ananda tentang asal-usul keluarganya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenal identitas dirinya, namun masih perlu dilatih menceritakannya dengan runtut.",
+        "Ananda cukup mampu memperkenalkan diri, tetapi masih perlu didorong untuk berbicara dengan lebih percaya diri."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda membuat buku \"Tentang Aku\" berisi foto dan gambar dirinya.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda kesempatan memperkenalkan diri ketika bertemu kerabat atau tamu."
+      ]
+    },
+    {
+      "kode": "2.A.II",
+      "judul": "Mengenal Minat dan Kebutuhan Dirinya",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menyebutkan kesukaan dan kebutuhannya, lalu menggunakannya untuk mengambil keputusan sederhana.",
+        "Ananda {panggilan} mengenal dengan baik hal-hal yang ia minati dan dapat menjelaskan alasannya kepada guru dan teman.",
+        "Ananda {panggilan} konsisten menyampaikan kebutuhannya dengan jelas dan memilih kegiatan sesuai minatnya.",
+        "Ananda {panggilan} mampu menghubungkan minatnya dengan kegiatan dan orang-orang di sekitarnya, misalnya mengajak teman bermain hal yang ia sukai."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menunjukkan ketertarikan pada kegiatan kesukaannya dan mulai menyebutkan alasannya.",
+        "Ananda {panggilan} sudah sering menyampaikan apa yang ia butuhkan, walau kadang masih perlu ditanya lebih dulu.",
+        "Ananda {panggilan} kerap memilih kegiatan sesuai minatnya ketika diberi beberapa pilihan.",
+        "Ananda {panggilan} sering menceritakan hal-hal yang ia sukai dengan antusias."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibantu mengenali kegiatan yang benar-benar ia sukai.",
+        "Ananda sesekali sudah menunjukkan minatnya, tetapi masih kesulitan menyampaikan kebutuhannya dengan kata-kata.",
+        "Ananda masih belajar membuat pilihan sederhana dan cenderung mengikuti pilihan teman."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menawarkan dua atau tiga pilihan kegiatan kepada Ananda dan membiarkannya memilih sendiri.",
+        "Di rumah, Ayah/Bunda dapat mengamati kegiatan yang membuat Ananda betah berlama-lama, lalu menyediakan lebih banyak kesempatan untuknya.",
+        "Ayah/Bunda dapat membiasakan Ananda mengatakan apa yang ia perlukan dengan kalimat lengkap, misalnya \"Aku mau minum.\""
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenal minatnya, namun masih perlu dilatih mengambil keputusan dan menanggung akibatnya.",
+        "Ananda cukup mampu menyampaikan kebutuhan, tetapi masih perlu dibiasakan menunggu saat kebutuhannya belum bisa dipenuhi."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda merencanakan kegiatan akhir pekan sesuai minatnya.",
+        "Di rumah, Ayah/Bunda dapat menanyakan alasan di balik pilihan Ananda dan mendengarkannya dengan sungguh-sungguh."
+      ]
+    },
+    {
+      "kode": "2.B.I",
+      "judul": "Mengenali Kebiasaan di Lingkungan Keluarga",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menjelaskan kebiasaan dan rutinitas di keluarganya, seperti makan bersama dan beribadah bersama.",
+        "Ananda {panggilan} memahami bahwa setiap keluarga punya kebiasaan berbeda dan dapat menceritakannya dengan bahasanya sendiri.",
+        "Ananda {panggilan} konsisten mengikuti rutinitas keluarganya dan mengaitkannya dengan nilai-nilai baik yang ia pelajari.",
+        "Ananda {panggilan} dengan senang hati bercerita tentang kegiatan sehari-hari di rumahnya secara runtut."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menceritakan rutinitas di rumahnya, seperti bangun pagi, mandi, dan sarapan.",
+        "Ananda {panggilan} sudah sering mengenali kebiasaan keluarganya dan mulai membandingkannya dengan keluarga teman.",
+        "Ananda {panggilan} kerap dapat menjelaskan satu atau dua kebiasaan di keluarganya ketika ditanya.",
+        "Ananda {panggilan} sering menunjukkan pemahaman tentang aturan sederhana di rumah melalui ceritanya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali dan menceritakan rutinitas sederhana di keluarganya.",
+        "Ananda sesekali sudah menyebutkan kegiatan di rumah, tetapi belum dapat menjelaskannya secara berurutan.",
+        "Ananda masih belajar memahami bahwa keluarga lain bisa memiliki kebiasaan yang berbeda."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membuat jadwal harian bergambar di rumah dan membacanya bersama Ananda setiap pagi.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda menceritakan kembali kegiatan keluarga hari itu menjelang tidur.",
+        "Ayah/Bunda dapat melibatkan Ananda dalam kebiasaan keluarga, misalnya menyiapkan meja makan bersama."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenal kebiasaan keluarganya, namun masih perlu dilatih menjelaskan alasan di balik kebiasaan itu.",
+        "Ananda cukup mampu bercerita tentang rumahnya, tetapi masih perlu dibiasakan menghargai kebiasaan keluarga lain."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat bercerita tentang tradisi keluarga, misalnya saat hari raya, dan mengajak Ananda ikut menyiapkannya.",
+        "Di rumah, Ayah/Bunda dapat menjelaskan kepada Ananda mengapa sebuah aturan keluarga dibuat."
+      ]
+    },
+    {
+      "kode": "2.B.II",
+      "judul": "Mengenali Kebiasaan di Lingkungan Pendidikan",
+      "capaian_K": [
+        "Ananda {panggilan} sudah terbiasa mengikuti rutinitas sekolah dengan tertib, mulai dari berbaris, berdoa, hingga merapikan mainan.",
+        "Ananda {panggilan} mampu menjelaskan kebiasaan di sekolah dan alasannya, misalnya mengapa harus antre dan menjaga kebersihan kelas.",
+        "Ananda {panggilan} konsisten menjalankan aturan kelas dan mengingatkan teman dengan cara yang baik.",
+        "Ananda {panggilan} memahami perbedaan kebiasaan di sekolah dan di rumah serta menyesuaikan diri dengan baik."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengikuti rutinitas sekolah dengan baik, walau sesekali masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering menyebutkan kegiatan yang biasa dilakukan di sekolah secara berurutan.",
+        "Ananda {panggilan} kerap mengikuti aturan kelas seperti antre dan merapikan alat main.",
+        "Ananda {panggilan} sering menunjukkan pemahaman tentang kebiasaan sekolah dan mulai menjelaskannya kepada teman."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengikuti rutinitas sekolah, seperti berbaris dan merapikan mainan.",
+        "Ananda sesekali sudah mengikuti aturan kelas, tetapi masih sering lupa ketika sedang asyik bermain.",
+        "Ananda masih belajar menyesuaikan diri dengan kebiasaan di sekolah yang berbeda dari kebiasaan di rumah."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat bertanya kepada Ananda tentang kegiatan di sekolah setiap hari, lalu membantu mengurutkannya.",
+        "Di rumah, Ayah/Bunda dapat menerapkan kebiasaan yang sama dengan sekolah, misalnya merapikan mainan setelah dipakai.",
+        "Ayah/Bunda dapat bermain sekolah-sekolahan bersama Ananda untuk melatih kebiasaan antre dan menunggu giliran."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengikuti kebiasaan sekolah, namun masih perlu dilatih melakukannya tanpa diingatkan guru.",
+        "Ananda cukup memahami aturan kelas, tetapi masih perlu dibiasakan menjelaskan mengapa aturan itu penting."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat meminta Ananda menceritakan satu aturan kelas dan alasannya setiap pulang sekolah.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda peran sebagai \"guru\" yang mengatur permainan bersama saudaranya."
+      ]
+    },
+    {
+      "kode": "2.B.III",
+      "judul": "Mengenali Kebiasaan di Lingkungan Masyarakat",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menjelaskan kebiasaan di lingkungan masyarakat, seperti bergotong royong dan menyapa tetangga.",
+        "Ananda {panggilan} memahami perbedaan kebiasaan di rumah dan di masyarakat, lalu menyesuaikan sikapnya dengan baik.",
+        "Ananda {panggilan} konsisten bersikap sopan di tempat umum, misalnya saat di pasar, tempat ibadah, atau kendaraan umum.",
+        "Ananda {panggilan} senang menceritakan kegiatan bersama warga di sekitar rumahnya dan memahami manfaatnya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali kebiasaan di lingkungan sekitar rumahnya dan menceritakannya kepada teman.",
+        "Ananda {panggilan} sudah sering bersikap sopan di tempat umum, walau kadang masih perlu diingatkan.",
+        "Ananda {panggilan} kerap dapat membedakan kebiasaan di rumah dengan kebiasaan di masyarakat ketika berdiskusi.",
+        "Ananda {panggilan} sering menyebutkan contoh kegiatan warga yang pernah ia lihat atau ikuti."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenal kebiasaan di lingkungan masyarakat sekitarnya.",
+        "Ananda sesekali sudah mengenali kegiatan warga, tetapi belum dapat menjelaskannya dengan kata-kata sendiri.",
+        "Ananda masih belajar menyesuaikan sikap di tempat umum dan memerlukan pendampingan orang dewasa."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda ikut kegiatan warga, seperti kerja bakti atau acara kampung, sambil menjelaskan maknanya.",
+        "Di rumah, Ayah/Bunda dapat membicarakan bersama Ananda cara bersikap yang baik sebelum pergi ke tempat umum.",
+        "Ayah/Bunda dapat membiasakan Ananda menyapa tetangga dan orang yang lebih tua ketika bertemu."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenal kebiasaan masyarakat, namun masih perlu dilatih menjelaskan perbedaannya dengan kebiasaan di rumah.",
+        "Ananda cukup sopan di tempat umum, tetapi masih perlu dibiasakan menunggu dan antre dengan sabar."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda berbelanja di warung dekat rumah dan membiarkannya menyapa serta membayar sendiri.",
+        "Di rumah, Ayah/Bunda dapat bercerita tentang pekerjaan orang-orang di sekitar rumah dan manfaatnya bagi warga."
+      ]
+    },
+    {
+      "kode": "2.C.I",
+      "judul": "Mengenal Berbagai Ragam Emosi",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengenali berbagai emosi, seperti senang, sedih, marah, dan takut, serta menjelaskan penyebabnya.",
+        "Ananda {panggilan} dapat membedakan ciri-ciri emosi pada dirinya maupun orang lain dengan tepat.",
+        "Ananda {panggilan} konsisten menyesuaikan diri ketika terjadi perubahan, misalnya saat jadwal kegiatan berubah atau berganti tempat duduk.",
+        "Ananda {panggilan} memahami sebab dan akibat dari perasaan yang ia alami dan senang membicarakannya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali emosi dasar pada dirinya, seperti senang, sedih, dan marah.",
+        "Ananda {panggilan} sudah sering membedakan raut wajah orang yang sedang senang atau sedih.",
+        "Ananda {panggilan} kerap dapat menyebutkan penyebab perasaannya, walau masih perlu dibantu dengan pertanyaan.",
+        "Ananda {panggilan} sering mampu menyesuaikan diri dengan perubahan kecil di kelas setelah diberi penjelasan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali dan menamai perasaan yang sedang ia alami.",
+        "Ananda sesekali sudah mengenali emosi dasar, tetapi masih kesulitan memahami penyebabnya.",
+        "Ananda masih belajar menghadapi perubahan suasana dan memerlukan penjelasan serta waktu untuk menyesuaikan diri."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat bermain tebak ekspresi wajah bersama Ananda menggunakan gambar atau cermin.",
+        "Di rumah, Ayah/Bunda dapat membantu Ananda menamai perasaannya, misalnya \"Kamu sedih karena mainannya rusak, ya?\"",
+        "Ayah/Bunda dapat memberi tahu Ananda lebih awal bila akan ada perubahan rencana agar ia lebih siap."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenali emosinya, namun masih perlu dilatih menjelaskan sebab dan akibatnya.",
+        "Ananda cukup mampu membaca perasaan teman, tetapi masih perlu dibiasakan merespons dengan tepat."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat membacakan buku cerita bertema perasaan dan menanyakan kepada Ananda apa yang dirasakan tokohnya.",
+        "Di rumah, Ayah/Bunda dapat berbagi cerita tentang perasaan Ayah/Bunda sendiri agar Ananda belajar mengenalinya."
+      ]
+    },
+    {
+      "kode": "2.C.II",
+      "judul": "Mengekspresikan Emosi",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengungkapkan perasaannya dengan kata-kata secara tepat dan tenang.",
+        "Ananda {panggilan} dapat mengekspresikan emosi melalui berbagai cara, seperti bercerita, menggambar, atau bermain peran.",
+        "Ananda {panggilan} konsisten menyampaikan apa yang ia rasakan kepada guru dan teman tanpa menyakiti orang lain.",
+        "Ananda {panggilan} memahami hubungan antara perasaannya dengan reaksi tubuhnya dan dapat menceritakannya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menyampaikan perasaannya dengan kata-kata, walau kadang masih diwarnai tangisan atau rajukan.",
+        "Ananda {panggilan} sudah sering mengungkapkan emosi melalui gambar atau permainan peran.",
+        "Ananda {panggilan} kerap memberi tahu guru ketika sedang sedih atau kesal.",
+        "Ananda {panggilan} sering mengekspresikan rasa senangnya dengan cara yang wajar dan menyenangkan bagi teman."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menyampaikan perasaannya dengan kata-kata, bukan dengan menangis atau berteriak.",
+        "Ananda sesekali sudah mengungkapkan emosinya, tetapi masih memendam perasaan ketika sedang tidak nyaman.",
+        "Ananda masih belajar mengenal berbagai cara mengekspresikan emosi dan membutuhkan contoh dari orang dewasa."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajarkan kalimat sederhana untuk mengungkapkan perasaan, misalnya \"Aku kesal karena...\".",
+        "Di rumah, Ayah/Bunda dapat menyediakan kertas dan krayon agar Ananda bisa menggambar perasaannya.",
+        "Ayah/Bunda dapat tetap tenang ketika Ananda meluapkan emosi, lalu mengajaknya bicara setelah ia lebih tenang."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengungkapkan perasaannya, namun masih perlu dilatih melakukannya dengan tenang.",
+        "Ananda cukup mampu bercerita tentang emosinya, tetapi masih perlu dibiasakan memilih waktu dan cara yang tepat."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat menyediakan waktu khusus setiap hari untuk mendengarkan cerita perasaan Ananda tanpa menyela.",
+        "Di rumah, Ayah/Bunda dapat memuji Ananda ketika ia menyampaikan perasaannya dengan kata-kata yang baik."
+      ]
+    },
+    {
+      "kode": "2.C.III",
+      "judul": "Mengelola Emosi",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menenangkan diri ketika marah atau kecewa, misalnya dengan menarik napas atau menjauh sejenak.",
+        "Ananda {panggilan} dapat memilih cara yang tepat untuk mengelola emosinya dan menyelesaikan masalah kecil dengan teman.",
+        "Ananda {panggilan} konsisten mengendalikan diri ketika keinginannya belum terpenuhi dan mau menunggu dengan sabar.",
+        "Ananda {panggilan} memahami penyebab emosinya dan mampu memikirkan cara meresponsnya dengan baik."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering dapat menenangkan diri setelah diberi waktu dan pendampingan singkat.",
+        "Ananda {panggilan} sudah sering mengenali reaksinya saat marah dan mulai mencoba cara sederhana untuk tenang.",
+        "Ananda {panggilan} kerap mau berdamai dengan teman setelah terjadi perselisihan kecil.",
+        "Ananda {panggilan} sering menunjukkan kesabaran saat menunggu giliran, walau sesekali masih perlu diingatkan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu didampingi untuk menenangkan diri ketika sedang marah, sedih, atau kecewa.",
+        "Ananda sesekali sudah mengenali reaksi emosinya, tetapi belum mampu memilih cara yang tepat untuk mengendalikannya.",
+        "Ananda masih belajar menghadapi rasa kecewa dan memerlukan bimbingan yang sabar dan konsisten."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajarkan teknik sederhana untuk tenang, seperti menarik napas dalam sambil berhitung sampai lima.",
+        "Di rumah, Ayah/Bunda dapat menyediakan sudut tenang dengan bantal atau buku tempat Ananda menenangkan diri.",
+        "Ayah/Bunda dapat membantu Ananda memikirkan jalan keluar setelah ia tenang, misalnya \"Apa yang bisa kita lakukan sekarang?\""
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mampu mengelola emosinya, namun masih perlu dilatih menyelesaikan masalah tanpa bantuan orang dewasa.",
+        "Ananda cukup sabar dalam banyak situasi, tetapi masih perlu dibiasakan menerima kekalahan saat bermain."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat bermain permainan giliran atau permainan menang-kalah bersama Ananda untuk melatih sportivitas.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda mengingat kembali cara ia berhasil menenangkan diri dan memujinya."
+      ]
+    },
+    {
+      "kode": "2.C.IV",
+      "judul": "Membangun Hubungan Sosial secara Sehat",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu bermain dan bekerja sama dengan teman, berbagi tugas, serta berkomunikasi dengan baik.",
+        "Ananda {panggilan} senang berteman dengan banyak anak dan dapat memulai maupun menerima ajakan bermain.",
+        "Ananda {panggilan} konsisten bersikap ramah dan memahami pentingnya beraktivitas bersama teman.",
+        "Ananda {panggilan} mampu berkolaborasi dalam kegiatan kelompok dan menghargai peran setiap teman."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menerima ajakan teman dan ikut bermain bersama dengan gembira.",
+        "Ananda {panggilan} sudah sering berinteraksi dengan teman saat kegiatan kelompok, walau kadang masih memilih bermain sendiri.",
+        "Ananda {panggilan} kerap mau berbagi dan bergantian dalam permainan bersama.",
+        "Ananda {panggilan} sering berbicara dan bertukar ide dengan teman saat mengerjakan kegiatan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu didampingi untuk mulai bermain dan berinteraksi dengan teman.",
+        "Ananda sesekali sudah ikut bermain bersama, tetapi masih lebih nyaman bermain sendiri atau dengan orang dewasa.",
+        "Ananda masih belajar bergiliran dan berbagi dalam permainan kelompok."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengundang satu atau dua teman Ananda bermain di rumah agar ia terbiasa berinteraksi.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda bermain permainan yang menuntut kerja sama, seperti menyusun balok bersama.",
+        "Ayah/Bunda dapat mencontohkan cara mengajak bermain, misalnya \"Boleh aku ikut main?\", lalu berlatih bersama Ananda."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering bermain bersama teman, namun masih perlu dilatih memulai ajakan dan berbagi peran.",
+        "Ananda cukup mudah bergaul, tetapi masih perlu dibiasakan mendengarkan pendapat teman dalam kegiatan kelompok."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda mengikuti kegiatan bersama anak-anak lain, misalnya bermain di taman atau kegiatan lingkungan.",
+        "Di rumah, Ayah/Bunda dapat menanyakan kepada Ananda siapa teman bermainnya hari itu dan apa yang mereka lakukan."
+      ]
+    },
+    {
+      "kode": "2.D.I",
+      "judul": "Mengenali Perannya sebagai Bagian dari Keluarga, Sekolah, dan Masyarakat",
+      "capaian_K": [
+        "Ananda {panggilan} sudah memahami perannya di keluarga, sekolah, dan masyarakat, serta menjalankan tugas-tugas kecil dengan tanggung jawab.",
+        "Ananda {panggilan} mampu membedakan aturan di rumah, sekolah, dan masyarakat, lalu menerapkannya dengan baik.",
+        "Ananda {panggilan} konsisten menaati aturan dan norma yang berlaku serta menjelaskan alasannya dengan bahasanya sendiri.",
+        "Ananda {panggilan} bangga menjadi bagian dari keluarga dan kelasnya, dan ditunjukkan dengan sikap peduli terhadap sesama."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menjalankan tugas kecil di kelas, seperti membagikan alat atau merapikan meja.",
+        "Ananda {panggilan} sudah sering menaati aturan di sekolah dan mulai menyebutkan aturan di rumahnya.",
+        "Ananda {panggilan} kerap menunjukkan pemahaman tentang perannya sebagai anak, teman, dan murid.",
+        "Ananda {panggilan} sering membedakan kebiasaan yang boleh dan tidak boleh dilakukan di tempat yang berbeda."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk memahami perannya di rumah dan di sekolah.",
+        "Ananda sesekali sudah mengenal aturan, tetapi masih sering lupa menaatinya ketika tidak diawasi.",
+        "Ananda masih belajar membedakan aturan yang berlaku di tempat yang berbeda dan memerlukan penjelasan berulang."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat memberi Ananda tugas rutin sederhana di rumah, misalnya merapikan sepatu atau menyiram tanaman.",
+        "Di rumah, Ayah/Bunda dapat membuat aturan keluarga bersama Ananda dan menempelnya di tempat yang mudah dilihat.",
+        "Ayah/Bunda dapat bercerita kepada Ananda tentang peran setiap anggota keluarga dan bagaimana mereka saling membantu."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menjalankan perannya, namun masih perlu dilatih menyelesaikan tugas sampai tuntas.",
+        "Ananda cukup memahami aturan, tetapi masih perlu dibiasakan menaatinya tanpa diingatkan."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mempercayakan tanggung jawab yang sedikit lebih besar kepada Ananda dan memujinya bila berhasil.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda membicarakan apa yang terjadi bila sebuah aturan dilanggar."
+      ]
+    },
+    {
+      "kode": "2.D.II",
+      "judul": "Mengenali Perannya sebagai Warga Negara Indonesia dan Mengetahui Keberadaan Negara Lain di Dunia",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mengenal simbol-simbol negara, seperti bendera Merah Putih, Garuda Pancasila, dan lagu Indonesia Raya.",
+        "Ananda {panggilan} mampu menyebutkan identitas negaranya dan memahami bahwa ada negara lain di dunia.",
+        "Ananda {panggilan} konsisten bersikap hormat saat upacara atau menyanyikan lagu kebangsaan.",
+        "Ananda {panggilan} bangga sebagai anak Indonesia dan senang mengenal budaya dari negara lain."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali bendera Merah Putih dan lambang Garuda Pancasila ketika melihatnya.",
+        "Ananda {panggilan} sudah sering ikut menyanyikan lagu kebangsaan dan lagu daerah bersama teman.",
+        "Ananda {panggilan} kerap menyebutkan nama negaranya dan mulai mengetahui nama negara lain.",
+        "Ananda {panggilan} sering bersikap tertib saat kegiatan bertema kebangsaan di sekolah."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenal simbol-simbol negara Indonesia.",
+        "Ananda sesekali sudah mengenali bendera Merah Putih, tetapi belum mengenal simbol negara lainnya.",
+        "Ananda masih belajar memahami bahwa dirinya adalah warga negara Indonesia dan bagian dari dunia yang lebih luas."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menunjukkan bendera, lambang Garuda, dan peta Indonesia kepada Ananda sambil bercerita sederhana.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda menyanyikan lagu kebangsaan dan lagu daerah bersama.",
+        "Ayah/Bunda dapat memperkenalkan negara lain kepada Ananda melalui gambar, makanan, atau cerita anak."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenal simbol negara, namun masih perlu dilatih menyebutkan makna sederhananya.",
+        "Ananda cukup mengenal Indonesia, tetapi masih perlu dibiasakan mengenal keberagaman negara lain di dunia."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda melihat globe atau peta dunia dan mencari letak Indonesia bersama.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda mengikuti peringatan hari besar nasional di lingkungan sekitar."
+      ]
+    },
+    {
+      "kode": "2.E.I",
+      "judul": "Motorik Kasar",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengontrol gerakan tubuhnya dengan baik, seperti berlari, melompat, memanjat, dan menjaga keseimbangan.",
+        "Ananda {panggilan} lincah dan percaya diri melakukan berbagai gerakan yang membutuhkan kekuatan dan koordinasi.",
+        "Ananda {panggilan} konsisten bersemangat mengikuti kegiatan olahraga dan permainan fisik di luar kelas.",
+        "Ananda {panggilan} terampil mengoordinasikan gerakan tangan dan kaki, misalnya saat menangkap bola atau berjalan di titian."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering melakukan gerakan berlari, melompat, dan memanjat dengan baik.",
+        "Ananda {panggilan} sudah sering menjaga keseimbangan tubuhnya, walau masih perlu latihan untuk gerakan yang lebih sulit.",
+        "Ananda {panggilan} kerap menunjukkan minat untuk bergerak bebas dan aktif dalam permainan fisik.",
+        "Ananda {panggilan} sering mampu menangkap dan melempar bola dengan arah yang cukup tepat."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing dan disemangati untuk mengikuti kegiatan gerak badan.",
+        "Ananda sesekali sudah melakukan gerakan dasar seperti melompat, tetapi keseimbangan dan kekuatannya masih perlu dilatih.",
+        "Ananda masih belajar mengoordinasikan gerakan tangan dan kaki dalam permainan fisik."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda bermain lompat tali, engklek, atau lempar tangkap bola di halaman.",
+        "Di rumah, Ayah/Bunda dapat menyediakan waktu bermain di luar setiap hari agar Ananda bebas bergerak.",
+        "Ayah/Bunda dapat membuat jalur rintangan sederhana dari bantal dan kursi untuk melatih keseimbangan Ananda."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering aktif bergerak, namun masih perlu dilatih untuk gerakan yang memerlukan keseimbangan dan ketepatan.",
+        "Ananda cukup lincah, tetapi masih perlu dibiasakan mengikuti aturan gerak dalam permainan bersama."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda bersepeda, berenang, atau bermain bola secara rutin di akhir pekan.",
+        "Di rumah, Ayah/Bunda dapat menantang Ananda dengan permainan gerak baru, misalnya berjalan di atas garis lurus."
+      ]
+    },
+    {
+      "kode": "2.E.II",
+      "judul": "Motorik Halus",
+      "capaian_K": [
+        "Ananda {panggilan} sudah terampil menggunakan jari dan pergelangan tangan, seperti menggunting, meronce, dan memegang pensil dengan benar.",
+        "Ananda {panggilan} mampu mengoordinasikan mata dan tangan dengan baik saat menempel, mewarnai, dan membentuk plastisin.",
+        "Ananda {panggilan} konsisten menyelesaikan kegiatan yang membutuhkan ketelitian tangan dengan rapi.",
+        "Ananda {panggilan} terampil mengancingkan baju, membuka tutup botol, dan menggunakan alat tulis secara mandiri."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menggunting dan menempel dengan cukup rapi, walau sesekali masih keluar garis.",
+        "Ananda {panggilan} sudah sering memegang pensil dan krayon dengan benar saat menggambar.",
+        "Ananda {panggilan} kerap menunjukkan minat pada kegiatan meronce, meremas, dan membentuk.",
+        "Ananda {panggilan} sering mampu mengoordinasikan mata dan tangan saat menyusun balok atau puzzle."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk memegang alat tulis dan gunting dengan cara yang benar.",
+        "Ananda sesekali sudah mencoba kegiatan menggunting dan meronce, tetapi gerakan jarinya masih perlu dilatih.",
+        "Ananda masih belajar mengoordinasikan mata dan tangan sehingga kegiatan yang membutuhkan ketelitian terasa sulit baginya."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda meremas adonan, memindahkan biji-bijian dengan sendok, atau meronce manik-manik besar.",
+        "Di rumah, Ayah/Bunda dapat menyediakan kertas bekas dan gunting anak agar Ananda bisa berlatih menggunting bebas.",
+        "Ayah/Bunda dapat memberi Ananda kesempatan mengancingkan baju dan membuka bekal makanannya sendiri."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menggunakan jari dengan terampil, namun masih perlu dilatih menyelesaikan karya dengan rapi.",
+        "Ananda cukup mampu memegang alat tulis, tetapi masih perlu dibiasakan menebalkan garis dan mewarnai di dalam bidang."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda membuat prakarya sederhana dari kertas lipat atau bahan bekas di rumah.",
+        "Di rumah, Ayah/Bunda dapat menyediakan buku mewarnai dan puzzle yang tingkat kesulitannya bertahap."
+      ]
+    },
+    {
+      "kode": "2.E.III",
+      "judul": "Taktil",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengenali dan membedakan berbagai tekstur, seperti kasar, halus, lembut, dan licin.",
+        "Ananda {panggilan} merespons sentuhan dan tekstur dengan tepat sesuai kegiatan dan lingkungannya.",
+        "Ananda {panggilan} konsisten nyaman bermain dengan berbagai bahan, seperti pasir, air, tanah liat, dan kain.",
+        "Ananda {panggilan} dapat menjelaskan perbedaan rasa saat menyentuh berbagai benda dengan kata-kata yang tepat."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali tekstur benda yang ia sentuh dan menyebutkan namanya.",
+        "Ananda {panggilan} sudah sering mau bermain dengan pasir, air, dan bahan alam lainnya.",
+        "Ananda {panggilan} kerap membedakan benda yang kasar dan halus ketika diminta mengelompokkannya.",
+        "Ananda {panggilan} sering menunjukkan respons yang wajar terhadap sentuhan saat beraktivitas."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali berbagai jenis tekstur di sekitarnya.",
+        "Ananda sesekali sudah mau menyentuh bahan yang berbeda, tetapi masih ragu terhadap bahan yang basah atau lengket.",
+        "Ananda masih belajar membedakan tekstur dan memerlukan pengalaman bermain sensori yang lebih sering."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membuat kotak sensori berisi beras, pasir, atau kain berbeda tekstur untuk dijelajahi Ananda.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda menebak benda dengan mata tertutup hanya dari sentuhannya.",
+        "Ayah/Bunda dapat membiarkan Ananda bermain air, tanah, atau adonan sambil menyebutkan rasanya saat disentuh."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenali tekstur, namun masih perlu dilatih menjelaskan perbedaannya dengan kata-kata.",
+        "Ananda cukup nyaman bermain dengan berbagai bahan, tetapi masih perlu dibiasakan dengan bahan yang belum ia kenal."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda mengumpulkan benda dari halaman, lalu mengelompokkannya berdasarkan tekstur.",
+        "Di rumah, Ayah/Bunda dapat melibatkan Ananda dalam kegiatan memasak sederhana seperti mengaduk dan menguleni adonan."
+      ]
+    }
+  ]
+}

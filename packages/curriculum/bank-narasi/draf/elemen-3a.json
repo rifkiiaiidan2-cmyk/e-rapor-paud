@@ -1,0 +1,482 @@
+{
+  "elemen": "3",
+  "judul": "Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni (bagian Literasi dan Matematika)",
+  "slot": [
+    {
+      "kode": "3.A.I",
+      "judul": "Mengenali, Menyimak, dan Memahami Berbagai Informasi",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menyimak cerita dan penjelasan yang panjang dengan tekun, lalu memahami isinya dengan baik.",
+        "Ananda {panggilan} dapat menangkap informasi yang disampaikan guru dan menceritakannya kembali dengan runtut.",
+        "Ananda {panggilan} konsisten menunjukkan minat yang besar terhadap cerita, dongeng, dan teks informasi yang dibacakan.",
+        "Ananda {panggilan} memahami pesan dari berbagai tuturan dan mampu menjawab pertanyaan tentang isi cerita dengan tepat."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menyimak cerita pendek dengan baik dan mengingat bagian-bagian pentingnya.",
+        "Ananda {panggilan} sudah sering menunjukkan ketertarikan pada informasi yang disampaikan kepadanya.",
+        "Ananda {panggilan} kerap dapat menjawab pertanyaan sederhana tentang cerita yang baru didengarnya.",
+        "Ananda {panggilan} sering bertahan mendengarkan cerita yang lebih panjang, walau sesekali perhatiannya masih teralihkan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk memusatkan perhatian saat mendengarkan cerita atau penjelasan.",
+        "Ananda sesekali sudah menyimak informasi singkat, tetapi masih kesulitan memahami tuturan yang lebih panjang.",
+        "Ananda masih belajar menangkap isi pesan yang disampaikan dan sering memerlukan pengulangan."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membacakan cerita pendek setiap hari dan menanyakan satu hal sederhana tentang isinya kepada Ananda.",
+        "Di rumah, Ayah/Bunda dapat berbicara dengan Ananda sambil bertatap muka agar ia terbiasa menyimak dengan saksama.",
+        "Ayah/Bunda dapat memberi pesan singkat kepada Ananda, lalu memintanya mengulangi pesan itu dengan kata-katanya sendiri."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menyimak dengan baik, namun masih perlu dilatih memahami cerita yang lebih panjang dan kompleks.",
+        "Ananda cukup mampu memahami informasi, tetapi masih perlu dibiasakan menceritakannya kembali secara berurutan."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat membacakan buku cerita bergambar yang lebih panjang dan berhenti sejenak untuk menanyakan apa yang terjadi selanjutnya.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda mendengarkan dongeng atau siniar anak, lalu membicarakannya bersama."
+      ]
+    },
+    {
+      "kode": "3.A.II",
+      "judul": "Mengomunikasikan Perasaan dan Pikiran",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menjelaskan perasaan dan pikirannya dengan kalimat yang jelas beserta alasannya.",
+        "Ananda {panggilan} dapat merespons petunjuk bertingkat dengan tepat, misalnya mengambil dua benda lalu meletakkannya di tempat tertentu.",
+        "Ananda {panggilan} konsisten menyampaikan ide dan pendapatnya secara lisan dengan percaya diri.",
+        "Ananda {panggilan} terampil menyesuaikan cara berkomunikasi dengan situasi, misalnya berbicara pelan saat teman sedang beristirahat."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menyampaikan perasaan dan pikirannya dengan kalimat sederhana.",
+        "Ananda {panggilan} sudah sering mengikuti petunjuk sederhana dengan benar, walau petunjuk yang bertingkat masih perlu diulang.",
+        "Ananda {panggilan} kerap menjelaskan keinginannya dengan kata-kata, bukan hanya dengan isyarat.",
+        "Ananda {panggilan} sering merespons pesan dari guru dan teman dengan cara yang sesuai."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menyampaikan pikirannya dengan kata atau kalimat, bukan hanya dengan isyarat.",
+        "Ananda sesekali sudah mengikuti petunjuk sederhana, tetapi masih kesulitan memahami petunjuk yang terdiri atas beberapa langkah.",
+        "Ananda masih belajar menjelaskan perasaannya dan sering memerlukan bantuan pertanyaan dari orang dewasa."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda bercakap-cakap tentang kegiatannya dan sabar menunggu ia menyelesaikan kalimatnya.",
+        "Di rumah, Ayah/Bunda dapat memberi petunjuk dua langkah dalam permainan, misalnya \"ambil bola lalu taruh di kotak\".",
+        "Ayah/Bunda dapat memperkaya kosakata Ananda dengan menyebutkan nama benda dan perasaan dalam percakapan sehari-hari."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengungkapkan pikirannya, namun masih perlu dilatih menyertakan alasan dalam penjelasannya.",
+        "Ananda cukup mampu mengikuti petunjuk, tetapi masih perlu dibiasakan dengan instruksi yang lebih panjang."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat sering bertanya \"mengapa\" kepada Ananda dan memberinya waktu untuk menjelaskan.",
+        "Di rumah, Ayah/Bunda dapat melibatkan Ananda dalam tugas berurutan, seperti membantu menyiapkan bahan masakan."
+      ]
+    },
+    {
+      "kode": "3.A.III",
+      "judul": "Membangun Percakapan",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu bercakap-cakap dua arah dengan lancar, bergantian berbicara dan mendengarkan.",
+        "Ananda {panggilan} dapat mengungkapkan kebutuhan, perasaan, dan idenya dengan kalimat yang lebih panjang dan jelas.",
+        "Ananda {panggilan} konsisten menyampaikan pendapatnya dengan suara yang terdengar jelas oleh lawan bicara.",
+        "Ananda {panggilan} senang memulai percakapan dengan guru dan teman serta menanggapi pertanyaan sesuai topik."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menjawab pertanyaan dan menanggapi pernyataan sesuai pikiran dan perasaannya.",
+        "Ananda {panggilan} sudah sering bercakap-cakap secara bergantian, walau kadang masih memotong pembicaraan.",
+        "Ananda {panggilan} kerap menyampaikan pendapatnya dengan kata atau frasa yang cukup jelas.",
+        "Ananda {panggilan} sering mau mengobrol dengan teman dan guru tentang kegiatan yang sedang dilakukan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menjawab pertanyaan dan ikut serta dalam percakapan.",
+        "Ananda sesekali sudah merespons secara singkat, tetapi masih ragu menyampaikan pendapatnya dengan suara yang jelas.",
+        "Ananda masih belajar bergantian berbicara dan mendengarkan dalam sebuah percakapan."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajukan pertanyaan terbuka kepada Ananda, misalnya \"Tadi main apa saja di sekolah?\"",
+        "Di rumah, Ayah/Bunda dapat bermain telepon-teleponan bersama Ananda untuk melatih percakapan bergantian.",
+        "Ayah/Bunda dapat menanggapi setiap ucapan Ananda dengan antusias agar ia semakin berani berbicara."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering bercakap-cakap, namun masih perlu dilatih menunggu giliran berbicara.",
+        "Ananda cukup lancar berbicara, tetapi masih perlu dibiasakan menjaga topik percakapan tetap sama."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat menjadikan waktu makan bersama sebagai saat bercerita bergiliran antaranggota keluarga.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda menceritakan pengalamannya kepada kakek, nenek, atau kerabat lewat telepon."
+      ]
+    },
+    {
+      "kode": "3.A.IV",
+      "judul": "Minat terhadap Teks",
+      "capaian_K": [
+        "Ananda {panggilan} sangat menyukai buku dan sering mengomentari atau bertanya tentang isi bacaan dengan kosakata dari buku itu.",
+        "Ananda {panggilan} memahami bahwa teks dan gambar dalam buku mewakili makna cerita, dan senang menebak isinya.",
+        "Ananda {panggilan} konsisten memilih buku sendiri dan membolak-balik halamannya dengan penuh perhatian.",
+        "Ananda {panggilan} menunjukkan minat yang tinggi terhadap tulisan di sekitarnya, seperti label, papan nama, dan judul buku."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering tertarik pada buku bergambar dan meminta dibacakan cerita.",
+        "Ananda {panggilan} sudah sering memperhatikan teks sederhana yang disertai gambar.",
+        "Ananda {panggilan} kerap mengajukan pertanyaan tentang gambar atau kejadian dalam buku yang dibacakan.",
+        "Ananda {panggilan} sering membuka buku sendiri di sudut baca, walau belum lama bertahan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu didorong untuk tertarik pada buku dan gambar yang diperlihatkan kepadanya.",
+        "Ananda sesekali sudah memperhatikan gambar dalam buku, tetapi minatnya pada teks masih perlu ditumbuhkan.",
+        "Ananda masih belajar memahami bahwa gambar dan tulisan di buku memiliki makna."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membacakan buku bergambar setiap hari dengan suara yang ekspresif agar Ananda tertarik.",
+        "Di rumah, Ayah/Bunda dapat menyediakan rak buku rendah yang mudah dijangkau Ananda.",
+        "Ayah/Bunda dapat mengajak Ananda menunjuk gambar di buku sambil menyebutkan namanya bersama-sama."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering tertarik pada buku, namun masih perlu dilatih mengomentari isi bacaan dengan kata-katanya sendiri.",
+        "Ananda cukup senang dibacakan cerita, tetapi masih perlu dibiasakan memperhatikan tulisan, bukan hanya gambar."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda ke perpustakaan atau toko buku dan membiarkannya memilih buku sendiri.",
+        "Di rumah, Ayah/Bunda dapat menunjuk kata-kata pada buku saat membacakan cerita agar Ananda mengenal tulisan."
+      ]
+    },
+    {
+      "kode": "3.A.V",
+      "judul": "Kemampuan Membaca",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mengenal huruf beserta bunyinya dan mulai merangkai beberapa bunyi menjadi kata sederhana.",
+        "Ananda {panggilan} memahami makna kata-kata sederhana yang sering ia lihat, seperti namanya sendiri dan nama benda di kelas.",
+        "Ananda {panggilan} konsisten mengenali simbol dan tanda di sekitarnya serta mengetahui maknanya.",
+        "Ananda {panggilan} percaya diri mencoba membaca kata-kata pendek dan senang menunjukkan kemampuannya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali beberapa huruf, terutama huruf-huruf pada namanya.",
+        "Ananda {panggilan} sudah sering memahami bahwa simbol dan tanda memiliki makna tertentu.",
+        "Ananda {panggilan} kerap menyebutkan bunyi huruf awal dari nama benda di sekitarnya.",
+        "Ananda {panggilan} sering mencoba membaca tulisan pendek, walau masih membutuhkan bantuan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenal bahwa simbol dan huruf memiliki makna.",
+        "Ananda sesekali sudah mengenali beberapa huruf, tetapi masih sering tertukar antara huruf yang bentuknya mirip.",
+        "Ananda masih belajar mengenal bunyi huruf dan memerlukan permainan huruf yang menyenangkan."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menuliskan nama Ananda dengan huruf besar dan mengajaknya mengenali huruf-hurufnya.",
+        "Di rumah, Ayah/Bunda dapat bermain tebak bunyi awal benda, misalnya \"bola dimulai dengan bunyi b\".",
+        "Ayah/Bunda dapat menunjukkan rambu, logo, dan tulisan di jalan kepada Ananda sambil menjelaskan artinya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenali huruf, namun masih perlu dilatih merangkai bunyi huruf menjadi kata.",
+        "Ananda cukup mengenal simbol dan huruf, tetapi masih perlu dibiasakan memahami makna kata sederhana."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat menempelkan label nama pada benda-benda di rumah dan membacanya bersama Ananda.",
+        "Di rumah, Ayah/Bunda dapat bermain menyusun kartu huruf menjadi nama anggota keluarga bersama Ananda."
+      ]
+    },
+    {
+      "kode": "3.A.VI",
+      "judul": "Kemampuan Dasar untuk Menulis",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menulis beberapa kata dan merangkainya menjadi kalimat sederhana yang bermakna.",
+        "Ananda {panggilan} dapat meniru bentuk huruf dengan baik dan menulis namanya sendiri tanpa contoh.",
+        "Ananda {panggilan} konsisten menunjukkan minat menulis, misalnya membuat kartu ucapan atau memberi judul pada gambarnya.",
+        "Ananda {panggilan} terampil membuat coretan bermakna dan dapat menjelaskan maksud dari tulisannya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering meniru bentuk huruf dan simbol, walau ukurannya masih belum teratur.",
+        "Ananda {panggilan} sudah sering membuat coretan yang bermakna dan menjelaskan maksudnya.",
+        "Ananda {panggilan} kerap mencoba menulis namanya sendiri dengan melihat contoh.",
+        "Ananda {panggilan} sering senang memegang alat tulis dan mencoba menuliskan kata-kata yang ia kenal."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk membuat coretan yang bermakna dan meniru bentuk sederhana.",
+        "Ananda sesekali sudah meniru bentuk huruf, tetapi masih memerlukan contoh dan bantuan yang dekat.",
+        "Ananda masih belajar memegang alat tulis dengan nyaman dan perlu kegiatan menulis yang menyenangkan."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menyediakan kertas, papan tulis kecil, atau pasir agar Ananda bebas mencoret dan menggambar.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda menebalkan huruf-huruf pada namanya dengan krayon.",
+        "Ayah/Bunda dapat mengajak Ananda membuat daftar belanja bergambar dan membiarkannya ikut menulis."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering meniru tulisan, namun masih perlu dilatih menulis kata secara mandiri.",
+        "Ananda cukup mampu menulis namanya, tetapi masih perlu dibiasakan merangkai kata menjadi kalimat."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda menulis kartu ucapan sederhana untuk anggota keluarga atau teman.",
+        "Di rumah, Ayah/Bunda dapat meminta Ananda menuliskan judul pada gambar yang ia buat."
+      ]
+    },
+    {
+      "kode": "3.B.I",
+      "judul": "Kepekaan Bilangan",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu membilang benda dengan tepat dan memahami bahwa bilangan terakhir menunjukkan jumlahnya.",
+        "Ananda {panggilan} dapat menghubungkan jumlah benda dengan lambang bilangannya secara tepat.",
+        "Ananda {panggilan} konsisten menyebutkan bilangan secara berurutan dan membandingkan banyak-sedikit benda dengan cepat.",
+        "Ananda {panggilan} memahami berbagai bentuk lambang bilangan dan senang menggunakannya dalam permainan."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering membilang benda secara berurutan, walau sesekali masih ada yang terlewat.",
+        "Ananda {panggilan} sudah sering mengenali dan menunjuk lambang bilangan yang disebutkan.",
+        "Ananda {panggilan} kerap membandingkan jumlah benda, mana yang lebih banyak dan lebih sedikit.",
+        "Ananda {panggilan} sering mencocokkan satu benda dengan satu hitungan saat membilang."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menyebutkan bilangan secara berurutan.",
+        "Ananda sesekali sudah mengenali beberapa lambang bilangan, tetapi belum dapat menghubungkannya dengan jumlah benda.",
+        "Ananda masih belajar membilang benda satu per satu dan memerlukan benda konkret sebagai alat bantu."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda menghitung benda sehari-hari, seperti anak tangga, sendok, atau buah.",
+        "Di rumah, Ayah/Bunda dapat bernyanyi lagu berhitung bersama Ananda sambil menggunakan jari.",
+        "Ayah/Bunda dapat menunjukkan angka di kalender, jam, atau rumah tetangga dan menyebutkannya bersama Ananda."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering membilang, namun masih perlu dilatih menghubungkan jumlah benda dengan lambang bilangannya.",
+        "Ananda cukup mengenal bilangan, tetapi masih perlu dibiasakan membilang dengan teliti tanpa terlewat."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat bermain kartu angka bersama Ananda dan memintanya mengambil benda sesuai angka di kartu.",
+        "Di rumah, Ayah/Bunda dapat melibatkan Ananda menghitung jumlah piring atau gelas yang dibutuhkan saat makan bersama."
+      ]
+    },
+    {
+      "kode": "3.B.II",
+      "judul": "Operasi Hitung",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu melakukan penjumlahan dan pengurangan sederhana dengan bantuan benda atau gambar.",
+        "Ananda {panggilan} memahami bahwa menambah berarti menggabungkan dan mengurangi berarti memisahkan, serta dapat menjelaskannya.",
+        "Ananda {panggilan} konsisten menyelesaikan soal berhitung sederhana dalam permainan dengan tepat.",
+        "Ananda {panggilan} senang memecahkan masalah berhitung sehari-hari, misalnya menghitung sisa kue setelah dibagi."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menggabungkan dan memisahkan kelompok benda, lalu menghitung hasilnya.",
+        "Ananda {panggilan} sudah sering melakukan penjumlahan sederhana dengan benda konkret.",
+        "Ananda {panggilan} kerap memahami konsep berkurang ketika benda diambil dari kelompoknya.",
+        "Ananda {panggilan} sering mencoba berhitung dalam permainan, walau masih membutuhkan bantuan sesekali."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk memahami makna menggabungkan dan memisahkan benda.",
+        "Ananda sesekali sudah ikut berhitung dalam permainan, tetapi belum memahami penjumlahan dan pengurangan sederhana.",
+        "Ananda masih belajar konsep bertambah dan berkurang dan memerlukan benda nyata untuk memahaminya."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat bermain jual-jualan dengan Ananda menggunakan benda nyata, seperti kancing atau batu kecil.",
+        "Di rumah, Ayah/Bunda dapat bertanya kepada Ananda, misalnya \"Ada tiga jeruk, kalau ditambah satu jadi berapa?\"",
+        "Ayah/Bunda dapat mengajak Ananda membagi makanan kepada anggota keluarga sambil menghitung sisanya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering berhitung dengan benda, namun masih perlu dilatih menggunakan gambar sebagai alat bantu.",
+        "Ananda cukup memahami penjumlahan, tetapi masih perlu dibiasakan dengan konsep pengurangan."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda bermain ular tangga atau permainan papan yang melibatkan berhitung maju dan mundur.",
+        "Di rumah, Ayah/Bunda dapat membuat cerita berhitung sederhana bergambar dan memecahkannya bersama Ananda."
+      ]
+    },
+    {
+      "kode": "3.B.III",
+      "judul": "Bentuk",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengenali dan membandingkan bentuk dua dimensi seperti segitiga, lingkaran, dan persegi, serta bentuk tiga dimensi seperti kubus, bola, dan tabung.",
+        "Ananda {panggilan} kreatif menggabungkan dan mengurai berbagai bentuk geometri menjadi bentuk baru saat membangun.",
+        "Ananda {panggilan} konsisten menemukan bentuk-bentuk geometri pada benda di sekitarnya dan menyebutkan namanya.",
+        "Ananda {panggilan} memahami persamaan dan perbedaan berbagai bentuk dan dapat mengelompokkannya dengan tepat."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali bentuk lingkaran, segitiga, dan persegi pada benda di sekitarnya.",
+        "Ananda {panggilan} sudah sering menyebutkan nama bentuk tiga dimensi seperti bola dan kubus.",
+        "Ananda {panggilan} kerap membandingkan bentuk-bentuk sederhana dan menyebutkan perbedaannya.",
+        "Ananda {panggilan} sering menyusun balok menjadi bangunan dengan memanfaatkan berbagai bentuk."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali bentuk-bentuk geometri sederhana.",
+        "Ananda sesekali sudah mengenali bentuk lingkaran, tetapi masih tertukar antara segitiga dan persegi.",
+        "Ananda masih belajar membedakan bentuk dua dimensi dan tiga dimensi melalui benda nyata."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat bermain mencari benda berbentuk bulat, segitiga, dan kotak di rumah bersama Ananda.",
+        "Di rumah, Ayah/Bunda dapat menyediakan balok atau kardus bekas untuk dibangun menjadi berbagai bentuk.",
+        "Ayah/Bunda dapat menggambar bentuk-bentuk sederhana dan meminta Ananda menebak namanya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenali bentuk, namun masih perlu dilatih menggabungkan bentuk menjadi karya baru.",
+        "Ananda cukup mengenal bentuk dua dimensi, tetapi masih perlu dibiasakan dengan nama bentuk tiga dimensi."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda membuat gambar atau kolase dari potongan kertas berbagai bentuk.",
+        "Di rumah, Ayah/Bunda dapat bermain tangram atau puzzle bentuk bersama Ananda."
+      ]
+    },
+    {
+      "kode": "3.B.IV",
+      "judul": "Kesadaran Ruang dan Lokasi",
+      "capaian_K": [
+        "Ananda {panggilan} sudah memahami istilah posisi dan arah, seperti atas, bawah, depan, belakang, samping, dalam, dan luar.",
+        "Ananda {panggilan} dapat mengikuti perintah lokasi yang kompleks dengan tepat, misalnya meletakkan buku di samping kotak di atas meja.",
+        "Ananda {panggilan} konsisten menggunakan kata-kata posisi dengan benar saat bercerita atau memberi petunjuk.",
+        "Ananda {panggilan} mampu memperkirakan letak benda dan menemukan jalan di lingkungan sekolah dengan baik."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali posisi atas, bawah, depan, dan belakang dengan benar.",
+        "Ananda {panggilan} sudah sering mengikuti petunjuk letak sederhana saat merapikan mainan.",
+        "Ananda {panggilan} kerap menggunakan istilah samping, dalam, dan luar ketika bercerita.",
+        "Ananda {panggilan} sering memahami arah yang ditunjukkan, walau perintah yang lebih rumit masih perlu diulang."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali posisi dasar seperti atas, bawah, depan, dan belakang.",
+        "Ananda sesekali sudah memahami posisi benda, tetapi masih bingung dengan istilah samping, dalam, dan luar.",
+        "Ananda masih belajar mengikuti petunjuk letak benda dan memerlukan contoh langsung."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat bermain \"Simon berkata\" dengan Ananda, misalnya \"letakkan tangan di atas kepala\".",
+        "Di rumah, Ayah/Bunda dapat meminta Ananda menaruh mainan di dalam, di atas, atau di samping kotak.",
+        "Ayah/Bunda dapat menyembunyikan mainan kecil lalu memberi petunjuk letak agar Ananda menemukannya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering memahami posisi benda, namun masih perlu dilatih mengikuti perintah lokasi yang bertingkat.",
+        "Ananda cukup mengenal istilah posisi, tetapi masih perlu dibiasakan menggunakannya ketika berbicara."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda menggambar denah sederhana kamar atau rumahnya.",
+        "Di rumah, Ayah/Bunda dapat meminta Ananda memberi petunjuk arah saat berjalan ke warung atau rumah tetangga."
+      ]
+    },
+    {
+      "kode": "3.B.V",
+      "judul": "Pengukuran",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu membandingkan panjang, besar, dan banyak benda, lalu mengukurnya dengan satuan tidak baku seperti jengkal atau langkah.",
+        "Ananda {panggilan} mengenal bentuk, simbol, dan fungsi uang serta memahami bahwa uang digunakan untuk memenuhi kebutuhan.",
+        "Ananda {panggilan} konsisten menggunakan bilangan untuk menyatakan hasil pengukuran sederhana dengan tepat.",
+        "Ananda {panggilan} senang mengukur benda di sekitarnya dan dapat menjelaskan mana yang lebih panjang atau lebih berat."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering membandingkan dua benda berdasarkan panjang atau besarnya.",
+        "Ananda {panggilan} sudah sering mengenali uang dan menggunakannya dalam permainan jual beli.",
+        "Ananda {panggilan} kerap mengukur benda dengan jengkal, langkah, atau tali bersama teman.",
+        "Ananda {panggilan} sering menyebutkan istilah panjang-pendek dan besar-kecil dengan tepat."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk membandingkan ukuran benda, seperti panjang-pendek dan besar-kecil.",
+        "Ananda sesekali sudah mengenal bentuk uang, tetapi belum memahami fungsi dan nilainya.",
+        "Ananda masih belajar mengukur benda dengan satuan tidak baku dan memerlukan kegiatan langsung."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda membandingkan tinggi anggota keluarga atau panjang sepatu di rumah.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda mengukur meja atau pintu dengan jengkal tangannya.",
+        "Ayah/Bunda dapat memperkenalkan uang kepada Ananda saat berbelanja dan menjelaskan kegunaannya dengan sederhana."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering membandingkan ukuran benda, namun masih perlu dilatih menyatakan hasilnya dengan bilangan.",
+        "Ananda cukup mengenal uang, tetapi masih perlu dibiasakan memahami perbedaan nilainya."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat bermain warung-warungan dengan Ananda menggunakan uang mainan bernilai berbeda.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda menimbang atau menakar bahan saat memasak bersama."
+      ]
+    },
+    {
+      "kode": "3.B.VI",
+      "judul": "Waktu",
+      "capaian_K": [
+        "Ananda {panggilan} sudah memahami konsep pagi, siang, dan malam serta mengaitkannya dengan kegiatan sehari-hari.",
+        "Ananda {panggilan} mampu mengurutkan kejadian dengan tepat, misalnya urutan kegiatannya dari bangun tidur sampai berangkat sekolah.",
+        "Ananda {panggilan} konsisten menggunakan istilah waktu seperti hari, minggu, kemarin, dan besok dengan benar.",
+        "Ananda {panggilan} dapat memperkirakan kegiatan yang bisa dilakukan dalam waktu tertentu dan mengenal satuan waktu baku."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering membedakan waktu pagi, siang, dan malam beserta kegiatannya.",
+        "Ananda {panggilan} sudah sering mengurutkan dua atau tiga kejadian dengan benar.",
+        "Ananda {panggilan} kerap menyebutkan nama hari dan istilah kemarin atau besok, walau sesekali masih tertukar.",
+        "Ananda {panggilan} sering memahami urutan kegiatan di kelas dan tahu apa yang akan dilakukan berikutnya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenal konsep pagi, siang, dan malam.",
+        "Ananda sesekali sudah mengenal urutan kegiatan, tetapi masih bingung dengan istilah kemarin, hari ini, dan besok.",
+        "Ananda masih belajar mengurutkan kejadian dan memerlukan gambar sebagai alat bantu."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membuat jadwal harian bergambar dan membicarakannya bersama Ananda setiap pagi.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda mengamati langit pagi, siang, dan malam sambil menyebutkan waktunya.",
+        "Ayah/Bunda dapat menggunakan istilah waktu dalam percakapan, misalnya \"Besok kita ke rumah nenek.\""
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengenal urutan waktu, namun masih perlu dilatih menggunakan nama hari dengan benar.",
+        "Ananda cukup memahami konsep waktu, tetapi masih perlu dibiasakan memperkirakan lamanya sebuah kegiatan."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat membuat kalender keluarga dan mengajak Ananda menandai hari-hari penting.",
+        "Di rumah, Ayah/Bunda dapat menggunakan pengatur waktu saat Ananda merapikan mainan agar ia mengenal lama waktu."
+      ]
+    },
+    {
+      "kode": "3.B.VII",
+      "judul": "Pola (bentuk sederhana dari konsep aljabar)",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mengenali, melanjutkan, dan membuat pola sendiri dari warna, bentuk, bunyi, maupun gerakan.",
+        "Ananda {panggilan} dapat mengenali pola bilangan sederhana dan melanjutkannya dengan tepat.",
+        "Ananda {panggilan} konsisten melanjutkan pola berulang secara mandiri saat meronce atau menyusun balok.",
+        "Ananda {panggilan} kreatif mengembangkan pola baru dan menjelaskan aturan pola yang ia buat."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali pola berulang sederhana seperti merah-biru-merah-biru.",
+        "Ananda {panggilan} sudah sering melanjutkan pola dua unsur dengan benar.",
+        "Ananda {panggilan} kerap menirukan pola tepukan atau gerakan yang dicontohkan guru.",
+        "Ananda {panggilan} sering mencoba membuat pola sendiri, walau masih sesekali tidak konsisten."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali pola berulang yang sederhana.",
+        "Ananda sesekali sudah meniru pola, tetapi belum dapat melanjutkannya secara mandiri.",
+        "Ananda masih belajar memahami keteraturan dalam pola dan memerlukan contoh yang diulang-ulang."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda menyusun benda berpola, misalnya sendok-garpu-sendok-garpu, di meja makan.",
+        "Di rumah, Ayah/Bunda dapat bermain pola tepuk tangan dan hentakan kaki bersama Ananda.",
+        "Ayah/Bunda dapat mengajak Ananda meronce manik-manik dengan dua warna secara bergantian."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering melanjutkan pola, namun masih perlu dilatih membuat pola sendiri yang lebih rumit.",
+        "Ananda cukup memahami pola sederhana, tetapi masih perlu dibiasakan mengenali pola bilangan."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda mencari pola pada motif kain, lantai, atau pagar di sekitar rumah.",
+        "Di rumah, Ayah/Bunda dapat menantang Ananda membuat pola tiga warna dari balok atau tutup botol."
+      ]
+    },
+    {
+      "kode": "3.B.VIII",
+      "judul": "Analisis Data",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menyortir dan mengelompokkan benda berdasarkan atribut yang sama, lalu menyimpulkan hasilnya.",
+        "Ananda {panggilan} dapat mengenali berbagai atribut benda, seperti warna, ukuran, dan bentuk, dengan tepat.",
+        "Ananda {panggilan} konsisten mengelompokkan benda secara teliti dan menjelaskan alasan pengelompokannya.",
+        "Ananda {panggilan} senang membandingkan jumlah benda dalam kelompok dan menyampaikan kelompok mana yang paling banyak."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menyortir benda berdasarkan warna atau ukuran dengan benar.",
+        "Ananda {panggilan} sudah sering mengenali bahwa setiap benda memiliki ciri-ciri tertentu.",
+        "Ananda {panggilan} kerap mengelompokkan mainan sesuai jenisnya saat merapikan kelas.",
+        "Ananda {panggilan} sering membandingkan kelompok benda, walau belum selalu menyimpulkan hasilnya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali ciri-ciri benda seperti warna, ukuran, dan bentuk.",
+        "Ananda sesekali sudah menyortir benda, tetapi masih mencampur benda yang cirinya berbeda.",
+        "Ananda masih belajar mengelompokkan benda dan memerlukan contoh serta petunjuk yang jelas."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda memilah cucian berdasarkan warna atau memisahkan sendok dan garpu.",
+        "Di rumah, Ayah/Bunda dapat menyediakan wadah berwarna dan meminta Ananda memasukkan mainan sesuai warnanya.",
+        "Ayah/Bunda dapat bermain tebak ciri benda bersama Ananda, misalnya \"Benda apa yang bulat dan berwarna merah?\""
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengelompokkan benda, namun masih perlu dilatih menyimpulkan hasil pengelompokannya.",
+        "Ananda cukup mengenal ciri benda, tetapi masih perlu dibiasakan mengelompokkan berdasarkan lebih dari satu ciri."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda menghitung jenis buah yang dibeli, lalu menyebutkan mana yang paling banyak.",
+        "Di rumah, Ayah/Bunda dapat membuat tabel bergambar sederhana bersama Ananda, misalnya cuaca selama seminggu."
+      ]
+    }
+  ]
+}

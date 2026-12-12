@@ -1,0 +1,279 @@
+{
+  "elemen": "K",
+  "judul": "Kokurikuler (8 dimensi profil lulusan)",
+  "catatan": "Paragraf kokurikuler dibuka kalimat tetap \"Ananda {panggilan} mengikuti kegiatan kokurikuler {kegiatan}.\" (PRD). Kalimat di sini berlaku untuk kegiatan apa pun, jadi menyebut \"kegiatan ini\" tanpa nama kegiatan.",
+  "slot": [
+    {
+      "kode": "K.1",
+      "judul": "Keimanan dan Ketakwaan terhadap Tuhan YME",
+      "capaian_K": [
+        "Ananda {panggilan} selalu mengawali dan mengakhiri kegiatan ini dengan berdoa serta menunjukkan rasa syukur atas apa yang ia peroleh.",
+        "Ananda {panggilan} konsisten bersikap jujur dan santun selama kegiatan, sesuai ajaran agama yang dianutnya.",
+        "Ananda {panggilan} mampu mengaitkan pengalamannya dalam kegiatan ini dengan kebesaran Tuhan, misalnya saat mengenal ciptaan-Nya.",
+        "Ananda {panggilan} menunjukkan sikap menghormati teman yang berbeda keyakinan selama bekerja bersama dalam kegiatan."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering ikut berdoa sebelum dan sesudah kegiatan, walau kadang masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering mengucapkan rasa syukur atas hal-hal menyenangkan yang ia alami dalam kegiatan.",
+        "Ananda {panggilan} kerap bersikap jujur ketika bermain dan bekerja bersama teman.",
+        "Ananda {panggilan} sering menunjukkan perilaku baik yang sesuai ajaran agama selama kegiatan berlangsung."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk berdoa dan bersyukur di awal maupun akhir kegiatan.",
+        "Ananda sesekali sudah menunjukkan perilaku baik, tetapi masih perlu diingatkan untuk bersikap jujur dan santun.",
+        "Ananda masih belajar mengaitkan kegiatan sehari-hari dengan rasa syukur kepada Tuhan."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membiasakan Ananda berdoa sebelum memulai kegiatan di rumah, seperti makan, belajar, dan bermain.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda menyebutkan satu hal yang ia syukuri setiap malam.",
+        "Ayah/Bunda dapat memberi contoh sikap jujur dalam keseharian dan membicarakannya dengan Ananda."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering berdoa dan bersyukur, namun masih perlu dilatih melakukannya atas kesadaran sendiri.",
+        "Ananda cukup santun, tetapi masih perlu dibiasakan berkata jujur ketika berbuat salah."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat memberi Ananda kesempatan memimpin doa keluarga sebelum kegiatan bersama.",
+        "Di rumah, Ayah/Bunda dapat menghargai kejujuran Ananda dengan pujian, meskipun ia sedang mengakui kesalahan."
+      ]
+    },
+    {
+      "kode": "K.2",
+      "judul": "Kewargaan",
+      "capaian_K": [
+        "Ananda {panggilan} konsisten menaati kesepakatan bersama dan menjalankan perannya dengan tanggung jawab selama kegiatan.",
+        "Ananda {panggilan} peduli terhadap lingkungan dan orang-orang di sekitarnya, misalnya membantu teman dan menjaga kebersihan tempat kegiatan.",
+        "Ananda {panggilan} memahami bahwa ia bagian dari kelompok dan masyarakat, serta menunjukkannya dengan sikap menghargai sesama.",
+        "Ananda {panggilan} mampu mengikuti aturan kegiatan dan mengingatkan teman untuk menaatinya dengan cara yang baik."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menaati aturan dan kesepakatan dalam kegiatan, walau sesekali masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering menjalankan tugas yang diberikan kepadanya dalam kelompok.",
+        "Ananda {panggilan} kerap menunjukkan kepedulian dengan membantu teman yang kesulitan.",
+        "Ananda {panggilan} sering menjaga kebersihan dan kerapian tempat kegiatan bersama teman."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menaati kesepakatan dan aturan dalam kegiatan bersama.",
+        "Ananda sesekali sudah menjalankan perannya, tetapi masih sering meninggalkan tugas sebelum selesai.",
+        "Ananda masih belajar peduli terhadap teman dan lingkungan di sekitar kegiatan."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membuat kesepakatan sederhana bersama Ananda di rumah dan membiasakannya menepati kesepakatan itu.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda peran kecil dalam kegiatan keluarga dan menghargai usahanya.",
+        "Ayah/Bunda dapat mengajak Ananda ikut kegiatan di lingkungan, seperti kerja bakti, agar ia mengenal arti kebersamaan."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menaati aturan, namun masih perlu dilatih menyelesaikan tanggung jawabnya sampai tuntas.",
+        "Ananda cukup peduli kepada teman, tetapi masih perlu dibiasakan peduli juga pada kebersihan lingkungan."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat melibatkan Ananda dalam keputusan keluarga yang sederhana agar ia belajar bermusyawarah.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda membantu tetangga atau kerabat yang sedang membutuhkan."
+      ]
+    },
+    {
+      "kode": "K.3",
+      "judul": "Penalaran Kritis",
+      "capaian_K": [
+        "Ananda {panggilan} aktif bertanya dan mencari tahu dalam kegiatan ini, lalu menyimpulkan apa yang ia pelajari dengan bahasanya sendiri.",
+        "Ananda {panggilan} mampu membandingkan, memilih, dan memberi alasan atas keputusannya selama kegiatan berlangsung.",
+        "Ananda {panggilan} konsisten mengamati dengan teliti dan menyampaikan pendapat yang didukung alasan sederhana.",
+        "Ananda {panggilan} cermat menemukan masalah dalam kegiatan dan memikirkan cara terbaik untuk mengatasinya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengajukan pertanyaan tentang hal-hal baru yang ia temui dalam kegiatan.",
+        "Ananda {panggilan} sudah sering membandingkan benda atau pilihan sebelum memutuskan sesuatu.",
+        "Ananda {panggilan} kerap menyampaikan alasan atas pilihannya, walau masih sederhana.",
+        "Ananda {panggilan} sering mengamati dengan saksama sebelum mencoba sesuatu dalam kegiatan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk bertanya dan mencari tahu tentang hal-hal dalam kegiatan.",
+        "Ananda sesekali sudah membuat pilihan, tetapi belum terbiasa memberi alasan atas pilihannya.",
+        "Ananda masih belajar mengamati dengan teliti dan memerlukan pertanyaan pemandu dari guru."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat sering bertanya \"Menurutmu mengapa?\" kepada Ananda dan sabar menunggu jawabannya.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda membandingkan dua benda dan menyebutkan perbedaannya.",
+        "Ayah/Bunda dapat membiarkan Ananda memilih sendiri di antara dua pilihan, lalu menanyakan alasannya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering bertanya dan membandingkan, namun masih perlu dilatih menarik kesimpulan sendiri.",
+        "Ananda cukup kritis, tetapi masih perlu dibiasakan menerima bahwa pendapat orang lain bisa berbeda."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda menebak akhir cerita sebelum selesai dibacakan, lalu membahas alasannya.",
+        "Di rumah, Ayah/Bunda dapat melibatkan Ananda memecahkan teka-teki atau permainan logika sederhana."
+      ]
+    },
+    {
+      "kode": "K.4",
+      "judul": "Kreativitas",
+      "capaian_K": [
+        "Ananda {panggilan} kaya gagasan dalam kegiatan ini dan mampu mewujudkannya menjadi karya yang unik.",
+        "Ananda {panggilan} berani mencoba cara-cara baru dan memanfaatkan bahan yang ada dengan kreatif.",
+        "Ananda {panggilan} konsisten mengembangkan ide teman menjadi sesuatu yang lebih menarik dalam kerja kelompok.",
+        "Ananda {panggilan} luwes mengubah rencana ketika menghadapi kendala, lalu menemukan jalan keluar yang tidak biasa."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering memunculkan ide baru saat kegiatan, walau belum selalu diwujudkan sampai selesai.",
+        "Ananda {panggilan} sudah sering mencoba menggunakan bahan dengan cara yang berbeda dari contoh.",
+        "Ananda {panggilan} kerap menambahkan sentuhan pribadinya pada karya yang ia buat.",
+        "Ananda {panggilan} sering berani mencoba hal baru dengan dorongan dari guru."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu didorong untuk memunculkan gagasannya sendiri dalam kegiatan.",
+        "Ananda sesekali sudah mencoba cara baru, tetapi masih lebih sering meniru contoh yang diberikan.",
+        "Ananda masih belajar berani bereksperimen dan memerlukan suasana yang bebas dari rasa takut salah."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menyediakan bahan bekas di rumah dan membiarkan Ananda membuat apa saja yang ia bayangkan.",
+        "Di rumah, Ayah/Bunda dapat bertanya \"Kalau dibuat berbeda, jadinya seperti apa?\" saat Ananda bermain.",
+        "Ayah/Bunda dapat menghargai setiap ide Ananda, sekecil apa pun, agar ia berani mengungkapkannya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering memunculkan ide, namun masih perlu dilatih menuntaskannya menjadi karya utuh.",
+        "Ananda cukup kreatif, tetapi masih perlu dibiasakan menggabungkan idenya dengan ide teman."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda membuat proyek kecil di rumah, seperti membuat mainan sendiri dari kardus.",
+        "Di rumah, Ayah/Bunda dapat bermain mengarang cerita bersambung bersama Ananda secara bergantian."
+      ]
+    },
+    {
+      "kode": "K.5",
+      "judul": "Kolaborasi",
+      "capaian_K": [
+        "Ananda {panggilan} mampu bekerja sama dengan baik dalam kelompok, berbagi tugas, dan mendengarkan pendapat teman.",
+        "Ananda {panggilan} konsisten membantu teman dan menyelesaikan tugas kelompok bersama-sama hingga tuntas.",
+        "Ananda {panggilan} pandai menyesuaikan diri dalam kelompok dan menghargai peran setiap anggota.",
+        "Ananda {panggilan} dapat mengajak teman bekerja sama dan menyelesaikan perbedaan pendapat dengan cara yang baik."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mau berbagi alat dan bahan dengan teman selama kegiatan kelompok.",
+        "Ananda {panggilan} sudah sering ikut mengerjakan tugas bersama, walau kadang masih ingin bekerja sendiri.",
+        "Ananda {panggilan} kerap mendengarkan pendapat teman sebelum memutuskan sesuatu.",
+        "Ananda {panggilan} sering menawarkan bantuan kepada teman dalam kelompoknya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk bekerja sama dan berbagi dalam kegiatan kelompok.",
+        "Ananda sesekali sudah ikut bekerja dalam kelompok, tetapi masih sulit menerima pendapat teman yang berbeda.",
+        "Ananda masih belajar berbagi peran dan menunggu giliran dalam kerja kelompok."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda mengerjakan sesuatu bersama, seperti merapikan kamar atau memasak, dengan pembagian tugas yang jelas.",
+        "Di rumah, Ayah/Bunda dapat bermain permainan kelompok yang menuntut kerja sama, misalnya menyusun puzzle besar bersama.",
+        "Ayah/Bunda dapat mencontohkan cara meminta dan menawarkan bantuan dalam kegiatan keluarga."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering bekerja sama, namun masih perlu dilatih menyelesaikan perbedaan pendapat dengan tenang.",
+        "Ananda cukup suka bekerja dalam kelompok, tetapi masih perlu dibiasakan memberi kesempatan teman untuk memimpin."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda bermusyawarah kecil saat menentukan kegiatan keluarga di akhir pekan.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda dan saudaranya tugas bersama dan memuji kerja sama mereka."
+      ]
+    },
+    {
+      "kode": "K.6",
+      "judul": "Kemandirian",
+      "capaian_K": [
+        "Ananda {panggilan} mampu menyiapkan dan merapikan perlengkapannya sendiri serta menyelesaikan tugas dalam kegiatan tanpa bergantung pada orang lain.",
+        "Ananda {panggilan} percaya diri mengambil keputusan sederhana dan bertanggung jawab atas pilihannya.",
+        "Ananda {panggilan} konsisten tekun menyelesaikan bagiannya dalam kegiatan dan tidak mudah menyerah.",
+        "Ananda {panggilan} berinisiatif melakukan hal yang perlu dilakukan tanpa menunggu diperintah."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menyiapkan dan merapikan perlengkapannya sendiri, walau sesekali masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering menyelesaikan tugasnya sendiri dengan sedikit bantuan.",
+        "Ananda {panggilan} kerap mencoba mengatasi kesulitan sendiri sebelum meminta tolong.",
+        "Ananda {panggilan} sering menunjukkan rasa percaya diri saat mengerjakan bagiannya dalam kegiatan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih memerlukan bantuan orang dewasa untuk menyiapkan perlengkapan dan menyelesaikan tugasnya.",
+        "Ananda sesekali sudah mencoba sendiri, tetapi masih cepat meminta tolong ketika menemui kesulitan.",
+        "Ananda masih belajar bertanggung jawab atas barang dan tugasnya sendiri."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat memberi Ananda kesempatan menyiapkan tas dan perlengkapannya sendiri setiap pagi.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda tugas harian sederhana dan menahan diri untuk tidak langsung membantu.",
+        "Ayah/Bunda dapat memuji setiap usaha Ananda menyelesaikan sesuatu sendiri, meskipun hasilnya belum sempurna."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mandiri, namun masih perlu dilatih berinisiatif tanpa menunggu diperintah.",
+        "Ananda cukup bertanggung jawab, tetapi masih perlu dibiasakan menyelesaikan tugas yang terasa sulit."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mempercayakan tanggung jawab yang lebih besar kepada Ananda, seperti merawat tanaman atau hewan peliharaan.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda membuat daftar tugas hariannya sendiri dan mencentangnya setelah selesai."
+      ]
+    },
+    {
+      "kode": "K.7",
+      "judul": "Kesehatan",
+      "capaian_K": [
+        "Ananda {panggilan} konsisten menjaga kebersihan diri dan memilih makanan sehat selama kegiatan berlangsung.",
+        "Ananda {panggilan} aktif bergerak dan bersemangat mengikuti seluruh rangkaian kegiatan dengan tubuh yang bugar.",
+        "Ananda {panggilan} memahami pentingnya hidup sehat dan mengajak teman mencuci tangan serta membuang sampah pada tempatnya.",
+        "Ananda {panggilan} mampu mengenali kondisi tubuhnya dan menyampaikan bila merasa lelah atau kurang sehat."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mencuci tangan sebelum makan dan setelah kegiatan, walau kadang masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering memilih bekal dan minuman yang sehat.",
+        "Ananda {panggilan} kerap mengikuti kegiatan fisik dengan semangat.",
+        "Ananda {panggilan} sering menjaga kebersihan dirinya selama kegiatan berlangsung."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menjaga kebersihan diri selama kegiatan.",
+        "Ananda sesekali sudah memilih makanan sehat, tetapi masih lebih tertarik pada jajanan yang kurang bergizi.",
+        "Ananda masih belajar memahami kebiasaan hidup sehat dan memerlukan contoh dari orang dewasa."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat menyiapkan bekal sehat bersama Ananda dan menjelaskan manfaat setiap makanannya.",
+        "Di rumah, Ayah/Bunda dapat membiasakan cuci tangan dengan sabun sebelum makan sebagai kegiatan bersama.",
+        "Ayah/Bunda dapat mengajak Ananda bergerak aktif setiap hari, seperti bermain di luar atau berjalan pagi."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menjaga kesehatan, namun masih perlu dilatih melakukannya tanpa diingatkan.",
+        "Ananda cukup aktif bergerak, tetapi masih perlu dibiasakan menyukai sayur dan buah."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda menanam sayuran sederhana di rumah agar ia lebih tertarik memakannya.",
+        "Di rumah, Ayah/Bunda dapat membuat jadwal tidur dan bermain yang seimbang bersama Ananda."
+      ]
+    },
+    {
+      "kode": "K.8",
+      "judul": "Komunikasi",
+      "capaian_K": [
+        "Ananda {panggilan} mampu menyampaikan ide dan pengalamannya dalam kegiatan ini dengan jelas dan runtut.",
+        "Ananda {panggilan} konsisten mendengarkan teman dan guru dengan baik, lalu menanggapi sesuai topik pembicaraan.",
+        "Ananda {panggilan} percaya diri berbicara di depan teman, misalnya saat menceritakan hasil kegiatan kelompok.",
+        "Ananda {panggilan} pandai memilih kata yang santun dan mudah dipahami ketika berkomunikasi dengan orang lain."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menceritakan pengalamannya dalam kegiatan, walau belum selalu runtut.",
+        "Ananda {panggilan} sudah sering mendengarkan dan menanggapi ucapan teman dengan baik.",
+        "Ananda {panggilan} kerap berani bertanya atau meminta bantuan dengan kata-kata yang jelas.",
+        "Ananda {panggilan} sering berbicara dengan santun kepada guru dan teman selama kegiatan."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menyampaikan ide dan pengalamannya dengan kata-kata.",
+        "Ananda sesekali sudah ikut berbicara, tetapi masih malu atau ragu saat berada di depan teman.",
+        "Ananda masih belajar mendengarkan dan menunggu giliran berbicara dalam percakapan kelompok."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda menceritakan kegiatannya di sekolah dan mendengarkannya dengan penuh perhatian.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda kesempatan menyampaikan pesan kepada anggota keluarga lain.",
+        "Ayah/Bunda dapat bermain peran bersama Ananda, misalnya menjadi penjual dan pembeli, untuk melatih percakapan."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering berkomunikasi dengan baik, namun masih perlu dilatih bercerita dengan urutan yang jelas.",
+        "Ananda cukup lancar berbicara, tetapi masih perlu dibiasakan mendengarkan sampai teman selesai berbicara."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat meminta Ananda menceritakan kembali isi buku atau film anak yang baru dinikmati bersama.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda kesempatan berbicara saat acara keluarga, misalnya memperkenalkan diri."
+      ]
+    }
+  ]
+}

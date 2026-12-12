@@ -1,0 +1,312 @@
+{
+  "elemen": "1",
+  "judul": "Nilai Agama dan Budi Pekerti",
+  "slot": [
+    {
+      "kode": "1.A.I",
+      "judul": "Mengenal Ajaran Agama/Kepercayaan yang Dianut",
+      "capaian_K": [
+        "Ananda {panggilan} sudah konsisten menyebutkan nama Tuhan dan agama yang dianutnya, serta mengenali berbagai ciptaan Tuhan di sekitarnya.",
+        "Ananda {panggilan} mampu membedakan simbol dan kegiatan ibadah agamanya, lalu menerapkan nilai-nilai ajaran agama dalam kegiatan sehari-hari.",
+        "Ananda {panggilan} senang mendengarkan kisah tentang Tuhan Sang Pencipta dan dengan yakin menceritakan kembali ciptaan-Nya yang ia lihat.",
+        "Ananda {panggilan} telah memahami ajaran pokok agamanya dengan baik; ia mengenal nama Tuhan, simbol agama, dan bentuk-bentuk ibadahnya."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menyebutkan nama Tuhan dan agama yang dipeluknya, meski sesekali masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering mengenali ciptaan Tuhan dan simbol agamanya ketika melihatnya di lingkungan sekitar.",
+        "Ananda {panggilan} kerap menunjukkan rasa senang saat mendengar cerita tentang Tuhan dan mulai mengaitkannya dengan alam di sekitarnya.",
+        "Ananda {panggilan} sering dapat membedakan kegiatan ibadah agamanya dari kegiatan lain dalam keseharian di sekolah."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk menyebutkan nama Tuhan dan agama yang dianutnya dengan percaya diri.",
+        "Ananda sesekali sudah mengenali ciptaan Tuhan, tetapi masih memerlukan contoh nyata untuk memahami simbol dan kegiatan ibadah agamanya.",
+        "Ananda masih belajar mengaitkan ajaran agama dengan perbuatan baik sehari-hari dan membutuhkan pendampingan yang sabar."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membacakan cerita singkat tentang ciptaan Tuhan sebelum tidur, lalu mengajak Ananda menyebutkan kembali apa yang ia dengar.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda mengamati langit, tanaman, atau hewan sambil bercerita bahwa semuanya adalah ciptaan Tuhan.",
+        "Ayah/Bunda dapat memperkenalkan simbol dan tempat ibadah agama keluarga saat bepergian, lalu menanyakan namanya kepada Ananda."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah mulai mengenal ajaran agamanya, namun masih perlu dilatih menerapkan nilai-nilainya secara konsisten setiap hari.",
+        "Ananda cukup sering mengenali ciptaan Tuhan, tetapi masih perlu didorong untuk menceritakannya dengan kata-katanya sendiri."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda bersyukur bersama atas hal-hal kecil yang terjadi hari itu sebelum tidur.",
+        "Di rumah, Ayah/Bunda dapat memberi pujian setiap kali Ananda menunjukkan perbuatan baik yang sesuai ajaran agama keluarga."
+      ]
+    },
+    {
+      "kode": "1.A.II",
+      "judul": "Mempraktikkan Ajaran Pokok Sesuai Agama/Kepercayaan",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu mempraktikkan ibadah sederhana sesuai agamanya secara mandiri dan tertib.",
+        "Ananda {panggilan} lancar mengucapkan doa sehari-hari, misalnya sebelum makan dan sesudah belajar, tanpa perlu diingatkan.",
+        "Ananda {panggilan} memahami urutan kegiatan ibadah agamanya dan dapat menjelaskannya kepada teman dengan bahasanya sendiri.",
+        "Ananda {panggilan} konsisten mengikuti kegiatan ibadah di sekolah dengan sikap tenang dan sungguh-sungguh."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengikuti praktik ibadah sederhana dengan baik, walau kadang masih memerlukan bimbingan guru.",
+        "Ananda {panggilan} sudah sering mengucapkan doa sehari-hari bersama teman, dan mulai hafal beberapa doa pendek.",
+        "Ananda {panggilan} kerap dapat menyebutkan kegiatan ibadah agamanya ketika ditanya oleh guru.",
+        "Ananda {panggilan} sering meniru gerakan dan bacaan ibadah dengan semangat saat kegiatan bersama di kelas."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih memerlukan contoh dan pendampingan ketika mempraktikkan ibadah sederhana sesuai agamanya.",
+        "Ananda sesekali sudah ikut mengucapkan doa sehari-hari, tetapi belum hafal dan masih perlu dituntun.",
+        "Ananda masih belajar mengenali urutan kegiatan ibadah dan lebih mudah mengikutinya bila ada teman yang dicontoh."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membiasakan doa bersama sebelum makan dan sebelum tidur agar Ananda semakin hafal.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda ikut beribadah bersama keluarga sambil menjelaskan setiap langkahnya dengan sederhana.",
+        "Ayah/Bunda dapat memutar lagu atau cerita bertema doa harian untuk Ananda, lalu mengajaknya menirukan bersama."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mengikuti kegiatan ibadah, namun masih perlu dilatih agar dapat melakukannya secara mandiri.",
+        "Ananda mulai hafal beberapa doa harian, tetapi masih perlu pengulangan agar bacaannya lancar."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat memberi Ananda kesempatan memimpin doa sebelum makan bersama keluarga.",
+        "Di rumah, Ayah/Bunda dapat membuat jadwal ibadah sederhana bergambar yang bisa Ananda tandai sendiri setiap hari."
+      ]
+    },
+    {
+      "kode": "1.B.I",
+      "judul": "Kebersihan Diri",
+      "capaian_K": [
+        "Ananda {panggilan} sudah terbiasa menjaga kebersihan diri secara mandiri, seperti mencuci tangan, menggosok gigi, dan buang air di toilet.",
+        "Ananda {panggilan} peka terhadap kebersihan dirinya; ia segera merapikan diri ketika merasa kotor atau tidak nyaman.",
+        "Ananda {panggilan} mampu menjelaskan cara merawat kebersihan tubuh dan mempraktikkannya tanpa perlu diingatkan.",
+        "Ananda {panggilan} memahami bahwa menjaga tubuh tetap bersih adalah wujud syukur kepada Tuhan dan menunjukkannya setiap hari."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mencuci tangan sebelum makan dan sesudah bermain, meski sesekali masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering melakukan kegiatan bina diri seperti memakai pakaian sendiri dengan sedikit bantuan.",
+        "Ananda {panggilan} kerap dapat menyebutkan ciri tubuh yang bersih dan mulai merasa tidak nyaman bila tubuhnya kotor.",
+        "Ananda {panggilan} sering merapikan diri sendiri setelah kegiatan di luar kelas dengan arahan singkat dari guru."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih memerlukan bantuan orang dewasa saat melakukan kegiatan bina diri seperti ke toilet dan menggosok gigi.",
+        "Ananda sesekali sudah mencuci tangan sendiri, tetapi belum menjadi kebiasaan dan masih perlu diingatkan berulang kali.",
+        "Ananda masih belajar mengenali kapan tubuhnya perlu dibersihkan dan bagaimana cara melakukannya dengan benar."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membuat urutan gambar cara mencuci tangan dan menggosok gigi di dekat wastafel agar Ananda mudah mengikutinya.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda waktu memakai pakaian sendiri tanpa terburu-buru, lalu membantu hanya bila perlu.",
+        "Ayah/Bunda dapat menjadikan mandi dan sikat gigi kegiatan yang menyenangkan, misalnya sambil bernyanyi bersama Ananda."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menjaga kebersihan diri, namun masih perlu dilatih agar melakukannya tanpa diingatkan.",
+        "Ananda cukup terampil dalam bina diri, tetapi masih perlu pembiasaan untuk merapikan pakaian setelah ke toilet."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat memberi pujian khusus setiap kali Ananda mencuci tangan atau menggosok gigi atas kemauannya sendiri.",
+        "Di rumah, Ayah/Bunda dapat mempercayakan Ananda menyiapkan perlengkapan mandinya sendiri setiap pagi."
+      ]
+    },
+    {
+      "kode": "1.B.II",
+      "judul": "Kesehatan Diri",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menjelaskan cara merawat kesehatan diri, seperti makan makanan bergizi, cukup istirahat, dan berolahraga.",
+        "Ananda {panggilan} terbiasa menyampaikan kebutuhan tubuhnya, misalnya lapar, haus, atau merasa kurang sehat, kepada orang dewasa.",
+        "Ananda {panggilan} konsisten memilih bekal dan minuman yang sehat serta senang ikut kegiatan gerak badan.",
+        "Ananda {panggilan} memahami bahwa menjaga kesehatan adalah bentuk syukur kepada Tuhan dan menerapkannya dalam kebiasaan sehari-hari."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengungkapkan rasa lapar, haus, atau tidak nyaman kepada guru dengan jelas.",
+        "Ananda {panggilan} sudah sering menyebutkan makanan dan minuman yang menyehatkan tubuh ketika bercakap-cakap di kelas.",
+        "Ananda {panggilan} kerap mengenali ciri tubuh yang sehat dan mulai mengikuti anjuran untuk beristirahat dengan cukup.",
+        "Ananda {panggilan} sering ikut berolahraga dan bermain di luar dengan gembira, walau kadang masih perlu diajak."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibantu untuk menyampaikan kebutuhan tubuhnya, misalnya ketika lapar atau merasa sakit.",
+        "Ananda sesekali sudah mengenal makanan bergizi, tetapi masih memerlukan dorongan untuk mencoba sayur dan buah.",
+        "Ananda masih belajar memahami kebiasaan yang menjaga tubuh tetap sehat dan membutuhkan contoh dari orang dewasa."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda memilih dan menyiapkan buah atau sayur bersama agar ia lebih tertarik mencobanya.",
+        "Di rumah, Ayah/Bunda dapat membiasakan Ananda mengatakan apa yang ia rasakan, misalnya \"aku lapar\" atau \"perutku sakit\".",
+        "Ayah/Bunda dapat menjaga jam tidur Ananda tetap teratur dan mengajaknya bergerak aktif setiap sore."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menjaga kesehatan diri, namun masih perlu dilatih memilih makanan sehat atas kemauannya sendiri.",
+        "Ananda cukup mampu mengenali kebutuhan tubuhnya, tetapi masih perlu diingatkan untuk minum air putih dan beristirahat."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat melibatkan Ananda menyusun menu bekal sehat untuk sekolah setiap minggu.",
+        "Di rumah, Ayah/Bunda dapat menyediakan botol minum khusus untuk Ananda dan mengajaknya menghabiskannya setiap hari."
+      ]
+    },
+    {
+      "kode": "1.B.III",
+      "judul": "Keselamatan Diri",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu membedakan hal yang berbahaya dan yang aman bagi dirinya, lalu memilih tindakan yang aman.",
+        "Ananda {panggilan} konsisten berhati-hati saat bermain, misalnya menjauhi benda tajam, listrik, dan tempat yang licin.",
+        "Ananda {panggilan} memahami pentingnya menjaga keselamatan diri sebagai rasa syukur kepada Tuhan dan mengingatkan temannya untuk berhati-hati.",
+        "Ananda {panggilan} sudah mengerti aturan keselamatan sederhana dan menerapkannya di sekolah tanpa perlu diawasi terus-menerus."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengenali benda atau tempat yang berbahaya dan menjauhinya, walau sesekali masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering mengikuti aturan keselamatan saat bermain di luar kelas.",
+        "Ananda {panggilan} kerap dapat menyebutkan contoh hal yang mengancam keselamatan dirinya ketika diajak berdiskusi.",
+        "Ananda {panggilan} sering berhati-hati ketika menggunakan alat bermain dan mulai memahami alasannya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk mengenali hal-hal yang dapat membahayakan dirinya saat bermain.",
+        "Ananda sesekali sudah berhati-hati, tetapi masih sering lupa aturan keselamatan ketika sedang asyik bermain.",
+        "Ananda masih belajar membedakan tindakan yang aman dan berbahaya, sehingga memerlukan pengawasan yang dekat."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat berkeliling rumah bersama Ananda sambil menunjukkan benda-benda yang berbahaya dan alasannya.",
+        "Di rumah, Ayah/Bunda dapat membuat aturan keselamatan sederhana bergambar dan membacanya bersama Ananda setiap hari.",
+        "Ayah/Bunda dapat bermain peran tentang apa yang harus dilakukan bila Ananda terpisah dari orang tuanya di tempat ramai."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering berhati-hati, namun masih perlu dilatih untuk menjaga keselamatan diri tanpa diingatkan.",
+        "Ananda cukup memahami bahaya di sekitarnya, tetapi masih perlu dibiasakan menjelaskan alasan sebuah tindakan itu aman."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda membuat daftar \"boleh dan tidak boleh\" di dapur atau jalan raya, lalu menempelnya di rumah.",
+        "Di rumah, Ayah/Bunda dapat menanyakan kepada Ananda bagaimana cara bermain yang aman sebelum ia mulai bermain."
+      ]
+    },
+    {
+      "kode": "1.C.I",
+      "judul": "Menghargai Sesama Manusia",
+      "capaian_K": [
+        "Ananda {panggilan} sudah mampu menerima perbedaan dirinya dengan teman dan mau bermain dengan siapa saja.",
+        "Ananda {panggilan} dapat mengenali persamaan dan perbedaan ciri fisik maupun kebiasaan antara dirinya dan orang lain dengan sikap menghargai.",
+        "Ananda {panggilan} konsisten bersikap ramah kepada teman yang berbeda suku, agama, atau kebiasaan.",
+        "Ananda {panggilan} memahami bahwa setiap orang berbeda dan menunjukkannya dengan tidak mengejek atau membeda-bedakan teman."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mau bermain dan bekerja bersama teman yang berbeda-beda di kelas.",
+        "Ananda {panggilan} sudah sering menyebutkan persamaan dan perbedaan dirinya dengan teman ketika berbincang.",
+        "Ananda {panggilan} kerap menunjukkan sikap menerima perbedaan, walau sesekali masih memilih teman yang sama.",
+        "Ananda {panggilan} sering menghargai pendapat dan kebiasaan teman yang berbeda dengan arahan guru."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu didampingi untuk mau bermain dengan teman di luar kelompok yang biasa ia pilih.",
+        "Ananda sesekali sudah mengenali perbedaan dirinya dengan orang lain, tetapi masih belajar menerimanya dengan sikap terbuka.",
+        "Ananda masih belajar menghargai teman yang berbeda dan memerlukan contoh nyata dari orang dewasa di sekitarnya."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membacakan buku cerita tentang anak-anak dari berbagai daerah, lalu mengajak Ananda membicarakan perbedaannya.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda bermain bersama anak tetangga atau saudara yang belum begitu ia kenal.",
+        "Ayah/Bunda dapat menunjukkan sikap menghargai orang lain di depan Ananda, karena anak belajar dari apa yang ia lihat."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering mau bermain dengan teman yang berbeda, namun masih perlu dilatih untuk memulai ajakan sendiri.",
+        "Ananda cukup mampu menerima perbedaan, tetapi masih perlu dibiasakan menyampaikannya dengan kata-kata yang baik."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda mengenal makanan atau lagu dari daerah lain dan membicarakan keunikannya.",
+        "Di rumah, Ayah/Bunda dapat memuji Ananda setiap kali ia bersikap baik kepada orang yang berbeda dengannya."
+      ]
+    },
+    {
+      "kode": "1.C.II",
+      "judul": "Perilaku Akhlak Mulia dalam Kehidupan Sehari-Hari",
+      "capaian_K": [
+        "Ananda {panggilan} sudah terbiasa mengucapkan salam, terima kasih, dan maaf dengan tulus kepada guru maupun teman.",
+        "Ananda {panggilan} konsisten menunjukkan perilaku baik, seperti menolong teman, berbagi, dan berkata santun.",
+        "Ananda {panggilan} mampu menjelaskan contoh perilaku baik dan memahami mengapa perilaku itu penting dalam kehidupan sehari-hari.",
+        "Ananda {panggilan} menjadi teladan kecil di kelas; ia sering mengingatkan teman dengan cara yang baik bila ada yang berbuat kurang sopan."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering mengucap dan menjawab salam dengan benar, walau kadang masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering menunjukkan perilaku baik seperti berbagi mainan dan menunggu giliran.",
+        "Ananda {panggilan} kerap dapat menyebutkan contoh perilaku baik dan buruk ketika guru bercerita.",
+        "Ananda {panggilan} sering berkata sopan kepada orang yang lebih tua dan mulai memahami alasannya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu diingatkan untuk mengucapkan salam, tolong, terima kasih, dan maaf pada saat yang tepat.",
+        "Ananda sesekali sudah menunjukkan perilaku baik, tetapi masih belajar mengendalikan diri ketika keinginannya tidak terpenuhi.",
+        "Ananda masih belajar mengenal contoh perilaku baik dan membutuhkan penguatan setiap kali ia melakukannya."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat membiasakan kata tolong, terima kasih, dan maaf dalam percakapan sehari-hari di rumah.",
+        "Di rumah, Ayah/Bunda dapat membacakan cerita tentang perbuatan baik dan menanyakan kepada Ananda apa yang bisa ia tiru.",
+        "Ayah/Bunda dapat memberi pujian yang jelas ketika Ananda berbagi atau menolong, misalnya \"Terima kasih sudah membantu adik.\""
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering berperilaku baik, namun masih perlu dilatih agar konsisten juga di luar pengawasan guru.",
+        "Ananda cukup santun dalam berbicara, tetapi masih perlu dibiasakan meminta maaf ketika berbuat salah."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat memberi Ananda tugas kecil untuk membantu anggota keluarga, lalu mengucapkan terima kasih atas bantuannya.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda menceritakan satu perbuatan baik yang ia lakukan hari itu."
+      ]
+    },
+    {
+      "kode": "1.D.I",
+      "judul": "Menghargai Alam",
+      "capaian_K": [
+        "Ananda {panggilan} sudah terbiasa menjaga alam di sekitarnya, misalnya membuang sampah pada tempatnya dan menyiram tanaman.",
+        "Ananda {panggilan} mampu menjelaskan cara merawat lingkungan dan akibat yang terjadi bila alam dirusak.",
+        "Ananda {panggilan} konsisten menghemat air dan menjaga kebersihan kelas tanpa perlu diingatkan.",
+        "Ananda {panggilan} menunjukkan rasa sayang terhadap alam dan mengajak teman ikut menjaga kebersihan lingkungan."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering membuang sampah pada tempatnya, meski sesekali masih perlu diingatkan.",
+        "Ananda {panggilan} sudah sering menyebutkan cara menjaga alam ketika berdiskusi tentang lingkungan.",
+        "Ananda {panggilan} kerap ikut merawat tanaman di sekolah dengan senang hati.",
+        "Ananda {panggilan} sering mengenali benda-benda alam di sekitarnya dan mulai memahami cara menjaganya."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk membuang sampah pada tempatnya dan menjaga kebersihan sekitar.",
+        "Ananda sesekali sudah mengenali alam di sekitarnya, tetapi belum memahami cara-cara sederhana untuk menjaganya.",
+        "Ananda masih belajar memahami akibat dari merusak alam dan memerlukan kegiatan pengamatan langsung."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda menanam dan merawat satu tanaman kecil di rumah setiap hari.",
+        "Di rumah, Ayah/Bunda dapat menyediakan tempat sampah kecil untuk Ananda dan membiasakannya membuang sampah sendiri.",
+        "Ayah/Bunda dapat berjalan-jalan bersama Ananda di taman sambil membicarakan cara menjaga kebersihan tempat itu."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menjaga lingkungan, namun masih perlu dilatih untuk melakukannya atas kesadarannya sendiri.",
+        "Ananda cukup memahami cara merawat alam, tetapi masih perlu dibiasakan menghemat air dan listrik."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat mengajak Ananda memilah sampah kering dan basah di rumah sebagai kegiatan bersama.",
+        "Di rumah, Ayah/Bunda dapat memberi Ananda tanggung jawab mematikan keran dan lampu yang tidak dipakai."
+      ]
+    },
+    {
+      "kode": "1.D.II",
+      "judul": "Menghargai Seluruh Makhluk Hidup Ciptaan Tuhan Yang Maha Esa",
+      "capaian_K": [
+        "Ananda {panggilan} sudah terbiasa menyayangi hewan dan tumbuhan, misalnya memberi makan ikan dan tidak memetik bunga sembarangan.",
+        "Ananda {panggilan} mampu menjelaskan cara merawat makhluk hidup ciptaan Tuhan dan mempraktikkannya dengan penuh perhatian.",
+        "Ananda {panggilan} konsisten bersikap lembut kepada hewan dan mengingatkan teman agar tidak menyakiti makhluk hidup.",
+        "Ananda {panggilan} memahami bahwa semua makhluk hidup adalah ciptaan Tuhan yang perlu dirawat, dan menunjukkannya dalam kegiatan sehari-hari."
+      ],
+      "capaian_SM": [
+        "Ananda {panggilan} sering menunjukkan rasa sayang kepada hewan dan tumbuhan di sekitar sekolah.",
+        "Ananda {panggilan} sudah sering menyebutkan nama dan kebutuhan makhluk hidup yang ia kenal.",
+        "Ananda {panggilan} kerap ikut merawat hewan atau tanaman kelas, walau kadang masih perlu diajak.",
+        "Ananda {panggilan} sering berhati-hati saat menyentuh hewan dan mulai memahami cara memperlakukannya dengan baik."
+      ],
+      "dikembangkan_KM": [
+        "Ananda masih perlu dibimbing untuk memperlakukan hewan dan tumbuhan dengan lembut.",
+        "Ananda sesekali sudah mengenal makhluk hidup di sekitarnya, tetapi belum memahami cara merawatnya.",
+        "Ananda masih belajar menyayangi makhluk hidup dan memerlukan pengalaman merawat secara langsung."
+      ],
+      "saran_KM": [
+        "Ayah/Bunda dapat mengajak Ananda memberi makan hewan peliharaan atau ikan bersama setiap hari.",
+        "Di rumah, Ayah/Bunda dapat membacakan buku tentang hewan dan tumbuhan, lalu membicarakan kebutuhan mereka.",
+        "Ayah/Bunda dapat mengajak Ananda mengamati semut, burung, atau kupu-kupu di halaman tanpa mengganggunya."
+      ],
+      "dikembangkan_SM": [
+        "Ananda sudah sering menyayangi makhluk hidup, namun masih perlu dilatih merawatnya secara teratur.",
+        "Ananda cukup mengenal kebutuhan hewan dan tumbuhan, tetapi masih perlu dibiasakan bertanggung jawab merawatnya."
+      ],
+      "saran_SM": [
+        "Ayah/Bunda dapat memberi Ananda tanggung jawab merawat satu tanaman atau hewan kecil di rumah.",
+        "Di rumah, Ayah/Bunda dapat mengajak Ananda mencatat dengan gambar pertumbuhan tanaman yang ia rawat setiap minggu."
+      ]
+    }
+  ]
+}
