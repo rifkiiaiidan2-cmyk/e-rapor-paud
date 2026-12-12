@@ -51,6 +51,10 @@ Pekerjaan ini ditinjau oleh model lain yang hanya membaca ringkasan, bukan selur
 3. Semua yang menyimpang, belum selesai, atau berisiko ditulis di laporan. Yang tidak ditulis dianggap tidak ada, dan bila ditemukan peninjau, laporan dianggap tidak jujur.
 4. `docs/kerja/TINJAUAN.md` hanya ditulis peninjau. Agent tidak mengubahnya.
 5. Rancangan tugas (mulai langkah 5): peninjau menulis `docs/kerja/tugas/LNN-n-judul.md` sebelum tugas dikerjakan. Rancangan itu kontrak: keputusan desain, skema, kasus tepi, dan tes penerimaannya diikuti apa adanya. Tes di folder `tes/` rancangan disalin tanpa mengubah `expect`. Kalau rancangan bertentangan dengan kode, PRD, atau DESIGN.md, berhenti di bagian itu, tulis di laporan "Butuh keputusan", dan kerjakan bagian lain. Agent tidak mengubah berkas rancangan.
+6. Misi kecil (mulai 9 Des 2026). Prompt yang menyebut "Kerjakan HANYA MISI n" berarti:
+   - kerjakan misi itu saja, lalu commit dan berhenti, walau misi berikutnya terlihat mudah;
+   - sentuh hanya berkas di daftar misi itu; berkas lain = berhenti dan tulis "Butuh keputusan";
+   - tes yang gagal sesudah 2 kali perbaikan = berhenti dan tulis "Butuh keputusan". Jangan menaikkan timeout, jangan membuat skrip coretan `.tmp-*`. Jangan `git commit --amend` atau menulis ulang commit yang sudah ada; perbaikan = commit baru.
 
 ## Perintah
 

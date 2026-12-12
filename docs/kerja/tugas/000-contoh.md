@@ -1,6 +1,6 @@
 # L00-1 Contoh: Simpan satu sel ceklis
 
-Ditulis: peninjau (Claude Opus), 2026-12-08  |  Langkah PRD: 5  |  Skill: backend-rapor  |  Model: DeepSeek flash (v4-pro bila logikanya rumit)  |  Effort: tinggi
+Ditulis: peninjau (Claude Opus), 2026-12-08  |  Langkah PRD: 5  |  Skill: backend-rapor  |  Model: DeepSeek v4.1-flash (tugas besar dipecah jadi beberapa sesi)  |  Effort: tinggi
 
 Rancangan ini kontrak. Ikuti keputusan dan tesnya. Kalau rancangan bertentangan dengan kode, PRD, atau DESIGN.md, BERHENTI di bagian itu, tulis di laporan "Butuh keputusan", dan kerjakan bagian lain. Jangan menebak, jangan mengubah keputusan sendiri.
 
